@@ -1,4 +1,6 @@
-<h1 align="center">条件单 · A 股参数计算器</h1>
+<h1 align="center">
+  <img src="docs/assets/condition-order-cover.svg" width="100%" alt="条件单 · A 股个股与 ETF 参数计算与券商 App 字段映射" />
+</h1>
 
 <p align="center">
   <a href="#快速开始"><strong>快速开始</strong></a>　·　<a href="#三种场景"><strong>三种场景</strong></a>　·　<a href="#一次交付长什么样"><strong>交付样例</strong></a>　·　<a href="#默认条件与成本口径"><strong>成本口径</strong></a>　·　<a href="#跨-agent-安装"><strong>跨 Agent</strong></a>　·　<a href="#技术文档"><strong>技术文档</strong></a>

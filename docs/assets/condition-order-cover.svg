@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 300" width="1200" height="300" role="img">
+  <title>条件单 · A 股参数计算器</title>
+  <desc>封面：输入标的代码，输出触发价、止损、止盈与交易成本，翻译成券商 App 字段。</desc>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0f172a"/>
+      <stop offset="1" stop-color="#1e293b"/>
+    </linearGradient>
+    <linearGradient id="line" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#38bdf8"/>
+      <stop offset="0.5" stop-color="#a78bfa"/>
+      <stop offset="1" stop-color="#34d399"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="1200" height="300" fill="url(#bg)"/>
+  <rect x="0" y="0" width="1200" height="4" fill="url(#line)"/>
+
+  <text x="60" y="92" font-family="'PingFang SC','Microsoft YaHei',sans-serif" font-size="46" font-weight="700" fill="#f8fafc">条件单</text>
+  <text x="60" y="132" font-family="'PingFang SC','Microsoft YaHei',sans-serif" font-size="20" fill="#94a3b8">A 股个股与 ETF · 参数计算与券商 App 字段映射</text>
+
+  <rect x="60" y="162" width="164" height="34" rx="17" fill="#0ea5e9" fill-opacity="0.15" stroke="#0ea5e9" stroke-opacity="0.5"/>
+  <text x="142" y="184" font-family="'PingFang SC','Microsoft YaHei',sans-serif" font-size="14" fill="#7dd3fc" text-anchor="middle">只算参数 · 不下单</text>
+
+  <rect x="236" y="162" width="150" height="34" rx="17" fill="#a78bfa" fill-opacity="0.12" stroke="#a78bfa" stroke-opacity="0.45"/>
+  <text x="311" y="184" font-family="'PingFang SC','Microsoft YaHei',sans-serif" font-size="14" fill="#c4b5fd" text-anchor="middle">佣金万 1 最低 5</text>
+
+  <rect x="398" y="162" width="150" height="34" rx="17" fill="#34d399" fill-opacity="0.12" stroke="#34d399" stroke-opacity="0.45"/>
+  <text x="473" y="184" font-family="'PingFang SC','Microsoft YaHei',sans-serif" font-size="14" fill="#6ee7b7" text-anchor="middle">Python 3.8+</text>
+
+  <text x="60" y="248" font-family="'PingFang SC','Microsoft YaHei',sans-serif" font-size="15" fill="#cbd5e1">代码 → 22 日结构 → 触发 / 止损 / 止盈 → 手数与手续费 → 一页纸</text>
+  <text x="60" y="278" font-family="'PingFang SC','Microsoft YaHei',sans-serif" font-size="13" fill="#64748b">WorkBuddy · Claude Code · Cursor 通用　|　前复权 qfq　|　测算仅供客户沟通，不构成投资建议</text>
+
+  <g transform="translate(700,42)">
+    <rect x="0" y="0" width="440" height="216" rx="12" fill="#020617" fill-opacity="0.55" stroke="#334155"/>
+    <text x="20" y="28" font-family="'PingFang SC','Microsoft YaHei',sans-serif" font-size="13" fill="#94a3b8">输出参数卡</text>
+
+    <line x1="20" y1="52" x2="420" y2="52" stroke="#1e293b"/>
+    <text x="20" y="76" font-family="'PingFang SC','Microsoft YaHei',sans-serif" font-size="14" fill="#94a3b8">触发价</text>
+    <text x="420" y="76" font-family="'SFMono-Regular',Consolas,monospace" font-size="18" fill="#38bdf8" text-anchor="end">25.25</text>
+
+    <line x1="20" y1="94" x2="420" y2="94" stroke="#1e293b"/>
+    <text x="20" y="118" font-family="'PingFang SC','Microsoft YaHei',sans-serif" font-size="14" fill="#94a3b8">止损价</text>
+    <text x="420" y="118" font-family="'SFMono-Regular',Consolas,monospace" font-size="18" fill="#f87171" text-anchor="end">24.92</text>
+
+    <line x1="20" y1="136" x2="420" y2="136" stroke="#1e293b"/>
+    <text x="20" y="160" font-family="'PingFang SC','Microsoft YaHei',sans-serif" font-size="14" fill="#94a3b8">止盈价</text>
+    <text x="420" y="160" font-family="'SFMono-Regular',Consolas,monospace" font-size="18" fill="#34d399" text-anchor="end">25.88</text>
+
+    <line x1="20" y1="178" x2="420" y2="178" stroke="#1e293b"/>
+    <text x="20" y="202" font-family="'PingFang SC','Microsoft YaHei',sans-serif" font-size="14" fill="#94a3b8">往返成本</text>
+    <text x="420" y="202" font-family="'SFMono-Regular',Consolas,monospace" font-size="18" fill="#fbbf24" text-anchor="end">19.42 元</text>
+  </g>
+</svg>
