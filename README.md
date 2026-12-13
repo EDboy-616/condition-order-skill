@@ -15,7 +15,7 @@ WorkBuddy 用户级 Skill：给 A 股个股与 ETF 出可直接落地的条件�
 ## 安装
 
 ```bash
-git clone https://github.com/EDboy-616/skill-dev.git "$HOME/.workbuddy/skills/条件单"
+git clone https://github.com/EDboy-616/condition-order-skill.git "$HOME/.workbuddy/skills/条件单"
 ```
 
 已安装则 `git pull` 更新。Windows 路径：`C:\Users\<用户>\.workbuddy\skills\条件单`。
