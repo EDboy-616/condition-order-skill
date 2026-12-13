@@ -1,0 +1,862 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""A股条件单参数计算器（确定性计算，禁止手工拍脑袋改数）
+
+用法:
+    python calc_params.py input.json
+    python calc_params.py input.json --pretty
+
+输入 JSON 字段:
+    code        股票代码，如 sh600519（必填）
+    name        名称（可选）
+    mode        breakout | pullback | protect | swing_t（必填）
+    equity      账户总权益，元（必填）
+    risk_pct    单笔风险占总权益百分比，默认 1.5（本技能独立默认值）
+    max_pos_pct 单票最大仓位占总权益百分比，默认 20（本技能独立默认值）
+    daily       日线数组，时间升序，至少 22 根，字段 date/open/high/low/close
+    m60         60分钟线数组，时间升序，至少 40 根（breakout/pullback 建议提供）
+    quote       {last, prev_close}（可选，缺省取 daily 最后一根 close）
+    entry       protect / swing_t 模式必填：持仓成本价
+    shares      protect / swing_t 模式必填：持仓股数
+    hold_days   条件单有效期（交易日），默认 10
+
+    swing_t 专用可选字段:
+    t_ratio         做T股数占底仓比例，默认 0.4
+    fee_buy         买入综合费率，默认 0.00026
+    fee_sell        卖出综合费率（含印花税），默认 0.00076
+    min_spread_atr  期望价差门槛（×60分钟ATR），默认 1.5
+
+输出: JSON（参数卡 + 计算明细 + 警告清单）
+"""
+
+import json
+import math
+import sys
+from datetime import date, timedelta
+
+PRICE_TICK = 0.01
+
+
+def r2(x):
+    return round(float(x) + 1e-9, 2)
+
+
+def fail(msg):
+    print(json.dumps({"error": msg}, ensure_ascii=False))
+    sys.exit(1)
+
+
+def need(d, k, ctx):
+    if k not in d or d[k] in (None, "", []):
+        fail("缺少必填字段: %s（%s）" % (k, ctx))
+    return d[k]
+
+
+def atr_wilder(bars, n=14):
+    """Wilder ATR。bars 需按时间升序，含 high/low/close。"""
+    if len(bars) < n + 1:
+        fail("K线不足：ATR(%d) 至少需要 %d 根，当前 %d 根" % (n, n + 1, len(bars)))
+    trs = []
+    for i in range(1, len(bars)):
+        h, l, pc = bars[i]["high"], bars[i]["low"], bars[i - 1]["close"]
+        trs.append(max(h - l, abs(h - pc), abs(l - pc)))
+    atr = sum(trs[:n]) / n
+    for tr in trs[n:]:
+        atr = (atr * (n - 1) + tr) / n
+    return atr
+
+
+def ma(bars, n, key="close"):
+    if len(bars) < n:
+        return None
+    return sum(b[key] for b in bars[-n:]) / n
+
+
+def swing_points(bars, k=3):
+    """识别已确认摆动高低点（右侧需 k 根确认，尾部 k 根不参与）。"""
+    highs, lows = [], []
+    if len(bars) < 2 * k + 1:
+        return highs, lows
+    for i in range(k, len(bars) - k):
+        seg = bars[i - k:i + k + 1]
+        if bars[i]["high"] >= max(b["high"] for b in seg):
+            highs.append(bars[i]["high"])
+        if bars[i]["low"] <= min(b["low"] for b in seg):
+            lows.append(bars[i]["low"])
+    return highs, lows
+
+
+def floor_lot(n, lot=100):
+    return int(math.floor(n / lot) * lot)
+
+
+def feasible_target(bars, lo_pct, hi_pct, step=0.5, min_rate=0.5, max_h=60):
+    """反推：历史达成率 ≥ min_rate 的最大目标幅度。用于当前止盈不可达时给替代位。"""
+    best = None
+    d = lo_pct
+    while d <= hi_pct + 1e-9:
+        med, cnt, rate = empirical_horizon(bars, d, "up", max_h=max_h, min_samples=5)
+        if rate is not None and rate >= min_rate:
+            best = (round(d, 2), med, rate)
+        d += step
+    return best
+
+
+def compute_expire(as_of, trade_days, n):
+    """按真实交易日历算截止日：as_of 之后的第 n 个交易日。"""
+    if not trade_days:
+        return None
+    nxt = sorted(x for x in trade_days if str(x) > str(as_of))
+    return nxt[n - 1] if len(nxt) >= n else None
+
+
+def estimate_expire(as_of, n):
+    """日历不足时的兜底：按 1 个交易日 ≈ 1.4 个自然日估算。"""
+    try:
+        d = date.fromisoformat(str(as_of)[:10])
+        return (d + timedelta(days=int(round(n * 1.4)))).isoformat()
+    except Exception:
+        return None
+
+
+def empirical_horizon(bars, target_pct, direction="up", max_h=60, min_samples=12):
+    """历史实证：从任意起点出发，首次走完 target_pct 所需交易日的中位数。
+
+    返回 (中位数, 成功样本数, 达成率)。达成率 = 成功起点 ÷ 全部起点。
+    达成率过低说明该目标在观察窗口内多数时候走不到，中位数只反映幸存者，不可采信。
+    """
+    hits = []
+    starts = 0
+    n = len(bars)
+    if n < 20:
+        return None, 0, 0.0
+    for i in range(n - 1):
+        base = bars[i]["close"]
+        if base <= 0:
+            continue
+        starts += 1
+        tgt = base * (1 + target_pct / 100.0) if direction == "up" \
+            else base * (1 - target_pct / 100.0)
+        for j in range(i + 1, min(i + 1 + max_h, n)):
+            if direction == "up" and bars[j]["high"] >= tgt:
+                hits.append(j - i)
+                break
+            if direction == "down" and bars[j]["low"] <= tgt:
+                hits.append(j - i)
+                break
+    if not starts:
+        return None, 0, 0.0
+    rate = len(hits) / starts
+    if len(hits) < min_samples:
+        return None, len(hits), rate
+    hits.sort()
+    return hits[len(hits) // 2], len(hits), rate
+
+
+def auto_hold_days(target_pct, atr_pct, long_bars, direction, lo, hi, k=1.5):
+    """有效期 = 走完目标幅度所需时间。优先历史实证，缺失或达成率过低时用随机游走估算。
+
+    随机游走首次通过时间的期望 ≈ (目标幅度 / 日波动率)^2。
+    """
+    basis = None
+    h = None
+    rate = None
+    if long_bars and len(long_bars) >= 40:
+        med, cnt, rate = empirical_horizon(long_bars, target_pct, direction)
+        if med and rate is not None and rate >= 0.5:
+            h = med
+            basis = "实证中位数 %d 日（达成率 %.0f%%，样本 %d）" % (med, rate * 100, cnt)
+        elif med and rate is not None and rate < 0.5:
+            basis = "实证达成率仅 %.0f%%，中位数 %d 日只反映幸存者，改用理论" % (
+                rate * 100, med)
+    if h is None:
+        if not atr_pct or atr_pct <= 0:
+            return None, None, rate
+        raw = (target_pct / atr_pct) ** 2
+        h = raw * k
+        if basis:
+            basis = basis + "；理论随机游走 %.1f 日 × %.1f" % (raw, k)
+        else:
+            basis = "理论随机游走 %.1f 日 × %.1f" % (raw, k)
+    h = int(max(lo, min(hi, round(h))))
+    return h, basis, rate
+
+
+def price_of(x):
+    return r2(round(x / PRICE_TICK) * PRICE_TICK)
+
+
+def build_common(daily, m60, atr, last):
+    highs20 = [b["high"] for b in daily[-20:]]
+    lows20 = [b["low"] for b in daily[-20:]]
+    highs60 = [b["high"] for b in daily[-60:]] if len(daily) >= 60 else None
+    lows60 = [b["low"] for b in daily[-60:]] if len(daily) >= 60 else None
+    sh, sl = swing_points(m60, k=3) if m60 and len(m60) >= 10 else ([], [])
+    box_width = max(highs20) - min(lows20)
+    box_atr = box_width / atr if atr else None
+    if box_atr is None:
+        verdict = None
+    elif box_atr < 3:
+        verdict = "box_tight"
+    elif box_atr < 6:
+        verdict = "box_normal"
+    else:
+        verdict = "box_wide"
+    return {
+        "atr14": atr,
+        "atr_pct": atr / last * 100 if last else None,
+        "high20": max(highs20),
+        "low20": min(lows20),
+        "high60": max(highs60) if highs60 else None,
+        "low60": min(lows60) if lows60 else None,
+        "ma10": ma(daily, 10),
+        "ma20": ma(daily, 20),
+        "ma60": ma(daily, 60),
+        "m60_swing_highs": sh[-3:],
+        "m60_swing_lows": sl[-3:],
+        "vol5_ratio": vol_ratio(daily, 5),
+        "box_width": round(box_width, 2),
+        "box_atr": round(box_atr, 2) if box_atr else None,
+        "verdict": verdict,
+        "bars": len(daily),
+        "long_ok": len(daily) >= 60,
+    }
+
+
+def size_position(equity, risk_pct, max_pos_pct, order_price, stop, lot=100):
+    risk_amount = equity * risk_pct / 100.0
+    per_share = order_price - stop
+    if per_share <= 0:
+        return 0, risk_amount, ["委托价不高于止损价，无法计算仓位"]
+    raw = risk_amount / per_share
+    shares = floor_lot(raw, lot)
+    max_shares = floor_lot(equity * max_pos_pct / 100.0 / order_price, lot)
+    warn = []
+    if shares > max_shares:
+        warn.append("受单票 %.0f%% 仓位上限约束，数量由 %d 股下调至 %d 股"
+                    % (max_pos_pct, shares, max_shares))
+        shares = max_shares
+    if shares < lot:
+        warn.append("风险预算不足以覆盖 1 手（%d 股），需提高风险比例或放弃该笔" % lot)
+        shares = 0
+    return shares, risk_amount, warn
+
+
+def normalize_bars(bars):
+    """兼容 westock MCP 原始返回：data.nodes 倒序、收盘字段为 last。"""
+    if isinstance(bars, dict):
+        bars = bars.get("nodes") or bars.get("data") or []
+    if not isinstance(bars, list):
+        fail("K线数据格式无法识别，需为数组或 {nodes:[...]}")
+    out = []
+    for b in bars:
+        close = b.get("close", b.get("last", b.get("c")))
+        if close is None:
+            continue
+        out.append({
+            "date": str(b.get("date") or b.get("time") or b.get("d") or ""),
+            "open": float(b.get("open", b.get("o", close))),
+            "high": float(b.get("high", b.get("h", close))),
+            "low": float(b.get("low", b.get("l", close))),
+            "close": float(close),
+            "volume": float(b.get("volume", b.get("vol", 0)) or 0),
+            "amount": float(b.get("amount", 0) or 0),
+        })
+    dates = [x["date"] for x in out if x["date"]]
+    if len(dates) >= 2 and dates[0] > dates[-1]:
+        out.reverse()
+    return out
+
+
+def vol_ratio(bars, n=5):
+    if len(bars) < n + 1:
+        return None
+    prev = bars[-n - 1:-1]
+    avg = sum(b.get("volume", 0) for b in prev) / n
+    if avg <= 0:
+        return None
+    return bars[-1].get("volume", 0) / avg
+
+
+def main():
+    if len(sys.argv) < 2:
+        fail("用法: python calc_params.py input.json")
+    with open(sys.argv[1], "r", encoding="utf-8") as f:
+        d = json.load(f)
+
+    code = need(d, "code", "股票代码")
+    mode = need(d, "mode", "breakout / pullback / protect")
+    equity = float(need(d, "equity", "账户权益"))
+    risk_pct = float(d.get("risk_pct", 1.5))
+    max_pos_pct = float(d.get("max_pos_pct", 20))
+    hold_days = int(d.get("hold_days", 10))
+    trade_days = d.get("trade_days") or []
+    daily = normalize_bars(need(d, "daily", "日线数组"))
+    m60 = normalize_bars(d["m60"]) if d.get("m60") else []
+    daily_long = normalize_bars(d["daily_long"]) if d.get("daily_long") else []
+
+    # 盘中触发时，最后一根日 K 尚未收盘，振幅未闭合会压低 ATR、扭曲箱体。
+    # 传 drop_incomplete=true 即剔除，结构改用完整收盘数据计算。
+    dropped_date = None
+    if d.get("drop_incomplete") and len(daily) > 1:
+        dropped_date = daily[-1].get("date")
+        daily = daily[:-1]
+    if daily_long and d.get("drop_incomplete") and len(daily_long) > 40:
+        if daily_long[-1].get("date") == dropped_date:
+            daily_long = daily_long[:-1]
+    if len(daily) < 22:
+        fail("日线不足 22 根（当前 %d）。%s" % (
+            len(daily),
+            "盘中触发需多取一根：limit 设 23，剔除未收盘那根后仍留 22 根"
+            if d.get("drop_incomplete") else "ATR14 与 20 日结构位均无法成立"))
+
+    last = float((d.get("quote") or {}).get("last") or daily[-1]["close"])
+    atr = atr_wilder(daily, 14)
+    s = build_common(daily, m60, atr, last)
+
+    warnings = []
+    if not s["long_ok"]:
+        warnings.append("日线仅 %d 根（<60），未纳入 MA60 与 60 日高低点，上方压力位判断缺失" % s["bars"])
+    if s["atr_pct"] and s["atr_pct"] > 6:
+        warnings.append("日波动 ATR 达 %.1f%%，波动过大，条件单易被插针触发，建议降低仓位" % s["atr_pct"])
+    if m60 and len(m60) < 10:
+        warnings.append("60分钟数据不足 10 根，未纳入分钟级结构位")
+    if s["verdict"] == "box_tight" and mode in ("breakout", "pullback"):
+        warnings.append("20 日箱体仅 %.1f×ATR（宽 %.2f 元），上下空间不足，"
+                        "条件单容易两头打脸，建议观望或缩小仓位" % (s["box_atr"], s["box_width"]))
+
+    if dropped_date:
+        warnings.append("盘中触发：已剔除未收盘的 %s 日 K 线，结构与 ATR 按完整收盘数据计算，"
+                        "现价取实时报价" % dropped_date)
+
+    lot = 100
+    plan = {}
+    shares = 0
+    risk_amount = 0.0
+    force_exit = False
+
+    if mode == "breakout":
+        platform_top = s["high20"]
+        if last > platform_top * 1.02:
+            warnings.append("现价已高于 20 日高点 2%% 以上，此处追突破性价比低，建议改回踩模式")
+        base = max(platform_top, last)
+        trigger = price_of(base * 1.002)
+        if trigger - base < PRICE_TICK:
+            trigger = price_of(base + PRICE_TICK)
+        order_price = price_of(trigger * 1.003)
+        if order_price > price_of(trigger * 1.02):
+            order_price = price_of(trigger * 1.02)
+
+        struct_stop = price_of(s["low20"] * 0.998)
+        atr_stop = price_of(trigger - 1.5 * atr)
+        gap = trigger - struct_stop
+        if gap > 2.5 * atr:
+            stop = atr_stop
+            warnings.append("箱体下沿距触发价 %.2f 个 ATR，止损过宽，改用 1.5×ATR 止损" % (gap / atr))
+        elif gap < 0.8 * atr:
+            stop = atr_stop
+            warnings.append("箱体下沿距触发价不足 0.8 个 ATR，易被噪音扫损，改用 1.5×ATR 止损")
+        else:
+            stop = struct_stop
+
+        r_unit = trigger - stop
+        tp = price_of(trigger + 3 * r_unit)
+        if s["high60"] and s["high60"] > trigger and s["high60"] < tp:
+            tp = price_of(s["high60"])
+            warnings.append("上方 60 日高点 %.2f 形成压力，止盈下调至该位" % s["high60"])
+
+        shares, risk_amount, w = size_position(equity, risk_pct, max_pos_pct, order_price, stop, lot)
+        warnings += w
+        plan = {"trigger": trigger, "order_price": order_price, "stop": stop, "take_profit": tp}
+
+    elif mode == "pullback":
+        cands = []
+        for label, val in (("MA20", s["ma20"]), ("MA60", s["ma60"])):
+            if val and val < last * 0.999:
+                cands.append((label, price_of(val)))
+        if s["high20"] < last * 0.999 and s["high20"] > last * 0.9:
+            cands.append(("前高转支撑", price_of(s["high20"])))
+        for v in s["m60_swing_lows"]:
+            if v < last * 0.999:
+                cands.append(("60分钟前低", price_of(v)))
+        if not cands:
+            fail("现价下方未找到有效支撑位，不具备回踩接货条件（建议观望）")
+
+        cands.sort(key=lambda x: x[1], reverse=True)
+        sup_label, support = cands[0]
+        trigger = price_of(support * 1.003)
+        if trigger >= last:
+            trigger = price_of(last * 0.998)
+        order_price = price_of(trigger)
+
+        stop = price_of(support - 1.0 * atr)
+        if trigger - stop > 2.5 * atr:
+            stop = price_of(trigger - 2.5 * atr)
+            warnings.append("支撑位距触发价过远，止损压缩至 2.5×ATR")
+        if trigger - stop < 0.6 * atr:
+            stop = price_of(trigger - 0.6 * atr)
+            warnings.append("支撑位过近，止损放宽至 0.6×ATR 避免噪音扫损")
+
+        r_unit = trigger - stop
+        tp = price_of(trigger + 3 * r_unit)
+        if s["high20"] > trigger and s["high20"] < tp:
+            tp = price_of(s["high20"])
+
+        shares, risk_amount, w = size_position(equity, risk_pct, max_pos_pct, order_price, stop, lot)
+        warnings += w
+        plan = {"trigger": trigger, "order_price": order_price, "stop": stop,
+                "take_profit": tp, "support_from": sup_label}
+
+    elif mode == "protect":
+        entry = float(need(d, "entry", "protect 模式需提供持仓成本价"))
+        shares_in = int(need(d, "shares", "protect 模式需提供持仓股数"))
+        atr_stop = price_of(entry - 1.5 * atr)
+        struct_stop = price_of(s["low20"] * 0.998) if s["low20"] < entry else atr_stop
+        stop = max(atr_stop, struct_stop)
+        if stop >= last:
+            warnings.append("现价 %.2f 已跌破止损位 %.2f，条件单失去意义，应立即处理持仓" % (last, stop))
+            force_exit = True
+
+        stage = "初始止损"
+        if last >= entry + 2 * atr:
+            stop = max(stop, price_of(last - 1.5 * atr))
+            stage = "移动止损（2ATR 后跟随）"
+        elif last >= entry + 1 * atr:
+            stop = max(stop, price_of(entry))
+            stage = "保本止损（1ATR 后上移）"
+        if not force_exit and stop >= last * 0.995:
+            warnings.append("止损价距现价不足 0.5%，注意改用即时委托而非预埋条件单")
+
+        tp = price_of(entry + 3 * atr)
+        if last >= entry + 2 * atr:
+            tp = None
+            stage = "移动止损跟随（不设固定止盈）"
+        plan = {"entry": entry, "trigger": stop, "order_price": price_of(stop * 0.997),
+                "stop": stop, "take_profit": tp, "shares": shares_in, "stage": stage}
+        shares = shares_in
+        risk_amount = max(0.0, (entry - stop) * shares_in) if stop < entry else 0.0
+
+    elif mode == "swing_t":
+        entry = float(need(d, "entry", "swing_t 模式需提供底仓成本价"))
+        pos_shares = int(need(d, "shares", "swing_t 模式需提供底仓股数"))
+        t_ratio = float(d.get("t_ratio", 0.4))
+        min_atr_mult = float(d.get("min_spread_atr", 1.5))
+
+        if m60 and len(m60) >= 15:
+            atr60 = atr_wilder(m60, 14)
+            atr_src = "60分钟ATR14"
+        else:
+            atr60 = atr / 3.5
+            atr_src = "日线ATR/3.5（60分钟数据不足，退化估算）"
+            warnings.append("60分钟数据不足 15 根，无法计算分钟级 ATR，改用日线 ATR/3.5 估算，"
+                            "分时价差精度下降")
+
+        # 边界候选：现价上方最近压力 / 下方最近支撑
+        # 单边最小距离 0.5×atr60，滤掉贴着现价的伪结构位，保证价差至少 1×ATR
+        edge_min = 0.5 * atr60
+        ups, downs = {}, {}
+        for v in s["m60_swing_highs"]:
+            if v >= last + edge_min:
+                ups.setdefault(round(v, 2), "60分钟前高")
+        for v in s["m60_swing_lows"]:
+            if v <= last - edge_min:
+                downs.setdefault(round(v, 2), "60分钟前低")
+        for b in daily[-5:]:
+            if b["high"] >= last + edge_min:
+                ups.setdefault(round(b["high"], 2), "近5日日内高")
+            if b["low"] <= last - edge_min:
+                downs.setdefault(round(b["low"], 2), "近5日日内低")
+        if s["high20"] >= last + edge_min:
+            ups.setdefault(round(s["high20"], 2), "20日高点")
+        if s["low20"] <= last - edge_min:
+            downs.setdefault(round(s["low20"], 2), "20日低点")
+
+        if not ups:
+            ups = {round(last + 0.75 * atr60, 2): "波动率外推"}
+            warnings.append("现价上方无有效结构位，卖出边界为波动率外推值，非真实压力")
+        if not downs:
+            downs = {round(last - 0.75 * atr60, 2): "波动率外推"}
+            warnings.append("现价下方无有效结构位，买入边界为波动率外推值，非真实支撑")
+
+        # 在所有压力×支撑组合里，取「价差达标且最贴近现价」的一组
+        target = min_atr_mult * atr60
+        pairs = []
+        for sp in sorted(ups):
+            for bp in sorted(downs, reverse=True):
+                spr = round(sp - bp, 2)
+                if spr > 0:
+                    pairs.append((spr, sp, ups[sp], bp, downs[bp]))
+        if not pairs:
+            fail("现价上下边界无法构成正向价差，不具备做 T 空间")
+        valid = [p for p in pairs if p[0] >= target]
+        spread, sell_raw, sell_label, buy_raw, buy_label = (
+            min(valid, key=lambda x: x[0]) if valid else max(pairs, key=lambda x: x[0])
+        )
+
+        sell_px = price_of(sell_raw)
+        buy_px = price_of(buy_raw)
+        if sell_px <= buy_px:
+            fail("买卖边界重叠（卖 %.2f / 买 %.2f），当前结构不具备做 T 空间" % (sell_px, buy_px))
+
+        spread = round(sell_px - buy_px, 2)
+
+        # 做 T 有效期：走完一个价差所需时间，上限 15 天
+        hold_source = "manual" if "hold_days" in d else "auto"
+        hit_rate = None
+        if hold_source == "manual":
+            t_hold = int(d["hold_days"])
+            t_basis = "手动指定"
+        else:
+            t_hold, t_basis, hit_rate = auto_hold_days(spread / last * 100, s["atr_pct"],
+                                                       daily_long, "up", 3, 15)
+            if t_hold is None:
+                t_hold, t_basis = 3, "缺省 3 日（历史数据不足）"
+            elif hit_rate is not None and hit_rate < 0.5:
+                warnings.append("价差 %.2f 元在历史样本中达成率仅 %.0f%%，做 T 触发概率偏低"
+                                % (spread, hit_rate * 100))
+
+        t_shares = floor_lot(pos_shares * t_ratio, lot)
+        if t_shares < lot:
+            t_shares = floor_lot(pos_shares, lot)
+        if t_shares < lot:
+            fail("底仓 %d 股不足 1 手，无法做 T" % pos_shares)
+
+        # 费用：优先用 A 股真实费用结构（佣金+最低佣金+印花税+过户费）
+        buy_amt = t_shares * buy_px
+        sell_amt = t_shares * sell_px
+        if d.get("fee_buy") is not None or d.get("fee_sell") is not None:
+            # 兼容旧调用：直接指定综合费率
+            fee_buy = float(d.get("fee_buy", 0.00026))
+            fee_sell = float(d.get("fee_sell", 0.00076))
+            fee_total = round(sell_amt * fee_sell + buy_amt * fee_buy, 2)
+            fee_mode = "固定费率（买 %.3f%% / 卖 %.3f%%）" % (fee_buy * 100, fee_sell * 100)
+            eff_comm_buy = eff_comm_sell = None
+        else:
+            comm = float(d.get("commission_rate", 0.0001))
+            min_comm = float(d.get("min_commission", 5.0))
+            stamp = float(d.get("stamp_rate", 0.0005))
+            transfer = float(d.get("transfer_rate", 0.0))
+            c_buy = max(buy_amt * comm, min_comm)
+            c_sell = max(sell_amt * comm, min_comm)
+            fee_total = round(c_buy + c_sell
+                              + (buy_amt + sell_amt) * transfer
+                              + sell_amt * stamp, 2)
+            if transfer > 0:
+                fee_mode = "净佣万%.2f + 规费另收 %.5f%% + 最低 %.0f 元/笔 + 印花税 0.05%%（卖出）" % (
+                    comm * 10000, transfer * 100, min_comm)
+            else:
+                fee_mode = "全佣万%.2f（含经手费/证管费/过户费）+ 最低 %.0f 元/笔 + 印花税 0.05%%（卖出）" % (
+                    comm * 10000, min_comm)
+            eff_comm_buy = c_buy / buy_amt * 10000 if buy_amt else None
+            eff_comm_sell = c_sell / sell_amt * 10000 if sell_amt else None
+            # 最低佣金临界单笔金额
+            comm_threshold = min_comm / comm if comm else None
+            if comm_threshold and buy_amt < comm_threshold:
+                need_shares = int(math.ceil(comm_threshold / buy_px / lot) * lot)
+                warnings.append(
+                    "单笔买入额 %.0f 元低于 %.0f 元临界值，最低佣金 %.0f 元把实际佣金抬到万 %.2f"
+                    "（名义万 %.2f）；做到 %d 股以上才真正按万 %.2f 计价"
+                    % (buy_amt, comm_threshold, min_comm, eff_comm_buy, comm * 10000,
+                       need_shares, comm * 10000))
+
+        fee_ps = round(fee_total / t_shares, 4)
+        net_ps = round(spread - fee_ps, 4)
+
+        net_total = round(net_ps * t_shares, 2)
+        thin = round(net_total / pos_shares, 4) if pos_shares else 0.0
+        new_cost = r2(entry - thin)
+        gap_to_breakeven = entry - last
+        rounds = None
+        if thin > 0 and gap_to_breakeven > 0:
+            rounds = int(math.ceil(gap_to_breakeven / thin))
+
+        t_stop_line = price_of(s["low20"] * 0.998)
+        if last < t_stop_line:
+            warnings.append("现价 %.2f 已跌破箱体下沿 %.2f，停止做 T，优先降仓位"
+                            % (last, t_stop_line))
+            action_s = "stop_t"
+        else:
+            action_s = "place_order"
+
+        if net_ps <= 0:
+            warnings.append("价差扣除双边费用后为负（%.2f 元/股），硬做必亏，放弃该笔" % net_ps)
+        elif spread < min_atr_mult * atr60:
+            warnings.append("价差 %.2f 元仅 %.2f×60分钟ATR，低于 %.1f×ATR 门槛，"
+                            "单次利润薄、容错空间小"
+                            % (spread, spread / atr60, min_atr_mult))
+        if spread < last * 0.006:
+            warnings.append("价差不足现价的 0.6%，扣费后利润过薄，不建议执行")
+        if t_ratio > 0.5:
+            warnings.append("做 T 比例 %.0f%% 超过底仓一半，一旦单边反向会显著改变成本结构"
+                            % (t_ratio * 100))
+        if rounds and rounds > 20:
+            warnings.append("按当前价差需连续 %d 次全对才能把成本摊至现价，"
+                            "实际成功率远低于此，不能作为解套方案向客户承诺" % rounds)
+        if t_ratio * pos_shares * buy_px > equity:
+            warnings.append("正 T 买入段需可用资金约 %.0f 元，超过账户权益，需核实现金余额"
+                            % (t_shares * buy_px))
+
+        out = {
+            "code": code,
+            "name": d.get("name", ""),
+            "mode": mode,
+            "as_of": daily[-1].get("date", ""),
+            "action": action_s,
+            "last": r2(last),
+            "plan": {
+                "sell_trigger": sell_px,
+                "buy_trigger": buy_px,
+                "spread": spread,
+                "t_shares": t_shares,
+                "t_stop_line": t_stop_line,
+                "sell_from": sell_label,
+                "buy_from": buy_label,
+                "hold_days": t_hold,
+                "expire_date": compute_expire(daily[-1].get("date", ""), trade_days, t_hold),
+                "review_date": compute_expire(daily[-1].get("date", ""), trade_days,
+                                              min(5, t_hold)),
+                "hold_basis": t_basis,
+                "hold_source": hold_source,
+            },
+            "metrics": {
+                "atr14": r2(atr),
+                "atr60": r2(atr60),
+                "atr_src": atr_src,
+                "atr_pct": round(s["atr_pct"], 2) if s["atr_pct"] else None,
+                "vol5_ratio": round(s["vol5_ratio"], 2) if s["vol5_ratio"] else None,
+                "sell_pct": round((sell_px / last - 1) * 100, 2),
+                "buy_pct": round((buy_px / last - 1) * 100, 2),
+                "spread_pct": round(spread / last * 100, 2),
+                "spread_atr": round(spread / atr60, 2),
+                "fee_per_share": fee_ps,
+                "fee_total": fee_total,
+                "fee_mode": fee_mode,
+                "eff_comm_buy_wan": round(eff_comm_buy, 2) if eff_comm_buy else None,
+                "eff_comm_sell_wan": round(eff_comm_sell, 2) if eff_comm_sell else None,
+                "net_per_share": net_ps,
+                "net_total": net_total,
+                "thin_per_share": thin,
+                "new_cost": new_cost,
+                "cost_gap": round(gap_to_breakeven, 2),
+                "rounds_to_breakeven": rounds,
+                "position_shares": pos_shares,
+                "position_value": round(last * pos_shares, 2),
+                "entry": r2(entry),
+            },
+            "structure": {
+                "high20": r2(s["high20"]), "low20": r2(s["low20"]),
+                "ma20": r2(s["ma20"]) if s["ma20"] else None,
+                "bars_used": s["bars"],
+                "box_width": s["box_width"],
+                "box_atr": s["box_atr"],
+                "verdict": s["verdict"],
+            },
+            "warnings": warnings,
+            "checks": [
+                "反 T：先卖底仓老股（当日可卖），再低位买回同等股数，总股数不变",
+                "正 T：先买新股（当日不可卖），再卖底仓老股；卖出部分必须是底仓，不是当日买入",
+                "两张条件单互不联动：单边成交后必须手动执行另一边，否则变成单边加仓或裸卖",
+                "费用口径：%s；一次做 T 两笔委托合计 %.2f 元" % (fee_mode, fee_total),
+                "每笔委托独立计最低佣金：做 T 固定 2 笔（买 1 卖 1）；拆单执行会让佣金按笔数倍增",
+                "除权除息：持仓期间如发生分红送转，成本价与边界需按除权价重设",
+            ],
+        }
+        print(json.dumps(out, ensure_ascii=False, indent=2))
+        return
+
+    else:
+        fail("mode 仅支持 breakout / pullback / protect / swing_t，收到: %s" % mode)
+
+    trigger = plan["trigger"]
+    stop = plan["stop"]
+    tp = plan["take_profit"]
+    order_price = plan["order_price"]
+
+    # 激进版：不追高赔率，改追「可达 + 正期望」。
+    # 止损压到 0.8×ATR，止盈改到历史达成率≥50% 的位置，用胜率×盈亏算期望。
+    ev = None
+    win_rate = None
+    aggressive = bool(d.get("aggressive"))
+    if aggressive and mode in ("pullback", "breakout") and s["atr14"]:
+        agg_stop = price_of(trigger - 0.8 * atr)
+        if agg_stop > stop:
+            stop = agg_stop
+            plan["stop"] = stop
+        agg_tp = None
+        if daily_long and len(daily_long) >= 40:
+            fb = feasible_target(daily_long, 1.0, 20.0, step=0.5, min_rate=0.42)
+            if fb:
+                d_pct, med_d, rate = fb
+                cand = price_of(trigger * (1 + d_pct / 100))
+                if cand > trigger:
+                    agg_tp = cand
+                    win_rate = rate
+                    plan["tp_rate_basis"] = "达成率 %.0f%%，中位 %d 日" % (rate * 100, med_d)
+        if agg_tp:
+            tp = agg_tp
+            plan["take_profit"] = tp
+        if tp and stop < trigger:
+            ev = round(win_rate * (tp - trigger) - (1 - win_rate) * (trigger - stop), 2) \
+                if win_rate is not None else None
+
+    r_unit = trigger - stop
+    rr = (tp - trigger) / r_unit if r_unit > 0 else 0
+
+    # 有效期：按标的自身波动自动推，不写死。显式给了 hold_days 才用手动值。
+    hold_basis = None
+    hold_source = "manual" if "hold_days" in d else "auto"
+    if hold_source == "auto" and mode != "protect":
+        tgt_ref = tp if tp else None
+        tgt_pct = abs(tgt_ref - last) / last * 100 if tgt_ref else (s["atr_pct"] or 3) * 2
+        hd, hold_basis, hit_rate = auto_hold_days(tgt_pct, s["atr_pct"], daily_long, "up", 5, 30)
+        if hd:
+            hold_days = hd
+        plan["hold_days"] = hold_days
+        if hit_rate is not None and hit_rate < 0.5:
+            warnings.append("止盈距现价 %.1f%%，历史样本中仅 %.0f%% 的情形能走到，目标偏远；"
+                            "有效期已按上限给，建议下调止盈或改移动止损"
+                            % (tgt_pct, hit_rate * 100))
+            fb = feasible_target(daily_long, 1.0, tgt_pct) if daily_long else None
+            if fb:
+                d_pct, med_d, rate = fb
+                sug = price_of(last * (1 + d_pct / 100))
+                if sug <= trigger:
+                    warnings.append("历史达成率≥50%% 的最大涨幅只到 %.2f，低于本方案触发价 %.2f，"
+                                    "该方向无可行目标，不建议执行" % (sug, trigger))
+                else:
+                    sug_rr = (sug - trigger) / (trigger - stop) if stop < trigger else None
+                    plan["suggested_tp"] = sug
+                    plan["suggested_tp_rate"] = round(rate * 100, 1)
+                    plan["suggested_tp_days"] = med_d
+                    plan["suggested_tp_rr"] = round(sug_rr, 2) if sug_rr else None
+                    warnings.append("按历史，止盈设在 %.2f（%+.1f%%）达成率 %.0f%%、中位 %d 日，赔率 %s，"
+                                    "建议改用该位"
+                                    % (sug, d_pct, rate * 100, med_d,
+                                       ("%.2f" % sug_rr) if sug_rr else "N/A"))
+                    if sug_rr is not None and sug_rr < 1.5:
+                        warnings.append("替代止盈的赔率仅 %.2f，低于 1.5，这套方案本身不成立，建议放弃"
+                                        % sug_rr)
+
+    if mode != "protect":
+        if aggressive and ev is not None:
+            if ev > 0:
+                if round(rr, 2) < 2:
+                    warnings.append("激进版：赔率 %.2f 低于 2.0，止损压缩至 0.8×ATR 后"
+                                    "按达成率 %.0f%% 粗估期望 %+.2f 元/股，正期望可执行"
+                                    "（期望值用达成率近似胜率，未区分先止损与到期未触及，仅作粗筛）"
+                                    % (rr, win_rate * 100, ev))
+                else:
+                    warnings.append("激进版：赔率 %.2f 已达标，止损压缩至 0.8×ATR，"
+                                    "达成率 %.0f%% 粗估期望 %+.2f 元/股"
+                                    % (rr, win_rate * 100, ev))
+            else:
+                warnings.append("激进版：期望 %+.2f 元/股 ≤ 0，即使放宽赔率也不成立，放弃" % ev)
+        elif rr < 2:
+            warnings.append("风险回报比 %.2f 低于 2.0，按纪律应放弃该笔" % rr)
+            if mode == "pullback" and rr >= 1.5 and tp and stop < trigger:
+                need_trigger = price_of((tp + 2 * stop) / 3)
+                if need_trigger < trigger:
+                    gap_pct = (need_trigger / trigger - 1) * 100
+                    if gap_pct <= -0.3:
+                        warnings.append("触发价下移至 %.2f 可让赔率达到 2.0（距现价 %.1f%%），"
+                                        "代价是该价位更难成交"
+                                        % (need_trigger, (need_trigger / last - 1) * 100))
+                    else:
+                        warnings.append("赔率 %.2f 处于临界区（1.9–2.0），再下移不到 0.3%% 即可达标，"
+                                        "属精度边界，由顾问判断是否放宽" % rr)
+        dist = (order_price / last - 1) * 100
+        if dist > 8:
+            warnings.append("委托价距现价 %.1f%%，触发概率低且追高风险大" % dist)
+
+    if mode == "protect":
+        ref = plan["entry"]
+        fixed_tp = plan["take_profit"]
+        risk_per_share = max(0.0, ref - stop)
+        risk_amount = risk_per_share * shares
+        rr = (fixed_tp - ref) / (ref - stop) if (fixed_tp and ref > stop) else None
+        metrics = {
+            "atr14": r2(atr),
+            "atr_pct": round(s["atr_pct"], 2) if s["atr_pct"] else None,
+            "vol5_ratio": round(s["vol5_ratio"], 2) if s["vol5_ratio"] else None,
+            "risk_per_share": r2(risk_per_share),
+            "risk_amount": round(risk_amount, 2),
+            "risk_pct_actual": round(risk_amount / equity * 100, 2) if equity else None,
+            "position_value": round(last * shares, 2),
+            "position_pct": round(last * shares / equity * 100, 2) if equity else None,
+            "risk_reward": round(rr, 2) if rr is not None else None,
+            "stop_pct": round((stop / last - 1) * 100, 2),
+            "target_pct": round((fixed_tp / last - 1) * 100, 2) if fixed_tp else None,
+            "unrealized_pnl": round((last - ref) * shares, 2),
+            "unrealized_pct": round((last / ref - 1) * 100, 2),
+            "locked_profit": round(max(0.0, stop - ref) * shares, 2),
+        }
+    else:
+        risk_per_share = order_price - stop
+        risk_amount = risk_per_share * shares
+        metrics = {
+            "atr14": r2(atr),
+            "atr_pct": round(s["atr_pct"], 2) if s["atr_pct"] else None,
+            "vol5_ratio": round(s["vol5_ratio"], 2) if s["vol5_ratio"] else None,
+            "risk_per_share": r2(risk_per_share),
+            "risk_amount": round(risk_amount, 2),
+            "risk_pct_actual": round(risk_amount / equity * 100, 2) if equity else None,
+            "position_value": round(order_price * shares, 2),
+            "position_pct": round(order_price * shares / equity * 100, 2) if equity else None,
+            "risk_reward": round(rr, 2),
+            "stop_pct": round((stop / trigger - 1) * 100, 2),
+            "target_pct": round((tp / trigger - 1) * 100, 2),
+            "expectancy": ev,
+            "win_rate": round(win_rate * 100, 1) if win_rate is not None else None,
+            "aggressive": aggressive,
+        }
+
+    out = {
+        "code": code,
+        "name": d.get("name", ""),
+        "mode": mode,
+        "as_of": daily[-1].get("date", ""),
+        "action": "immediate_exit" if force_exit else "place_order",
+        "last": r2(last),
+        "plan": {
+            "trigger": r2(trigger),
+            "order_price": r2(order_price),
+            "shares": shares,
+            "stop": r2(stop),
+            "take_profit": r2(tp) if tp is not None else None,
+            "hold_days": hold_days,
+            "expire_date": compute_expire(daily[-1].get("date", ""), trade_days, hold_days)
+            or estimate_expire(daily[-1].get("date", ""), hold_days),
+            "expire_is_estimate": compute_expire(daily[-1].get("date", ""), trade_days, hold_days) is None,
+            "review_date": compute_expire(daily[-1].get("date", ""), trade_days,
+                                          min(5, hold_days))
+            or estimate_expire(daily[-1].get("date", ""), min(5, hold_days)),
+            "hold_basis": hold_basis,
+            "hold_source": hold_source,
+        },
+        "metrics": metrics,
+        "structure": {
+            "high20": r2(s["high20"]), "low20": r2(s["low20"]),
+            "high60": r2(s["high60"]) if s["high60"] else None,
+            "low60": r2(s["low60"]) if s["low60"] else None,
+            "ma20": r2(s["ma20"]) if s["ma20"] else None,
+            "ma60": r2(s["ma60"]) if s["ma60"] else None,
+            "bars_used": s["bars"],
+            "box_width": s["box_width"],
+            "box_atr": s["box_atr"],
+            "verdict": s["verdict"],
+            "support_from": plan.get("support_from"),
+            "stage": plan.get("stage"),
+        },
+        "warnings": warnings,
+        "checks": [
+            "T+1：当日买入的仓位今日无法卖出，止损只能次日生效",
+            "价格笼子：限价委托不得偏离基准价超 2%，券商端已按此约束",
+            "数量单位：%d 股整数倍（科创板最低 200 股，需自行调整）" % lot,
+            "除权除息：持仓期间如发生分红送转，需按除权价重设条件单",
+        ],
+    }
+    print(json.dumps(out, ensure_ascii=False, indent=2))
+
+
+if __name__ == "__main__":
+    main()

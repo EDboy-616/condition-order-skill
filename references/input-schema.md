@@ -1,0 +1,76 @@
+# calc_params.py 输入规范
+
+## 最简流程
+把 westock MCP 的返回值**原样**塞进 `daily` / `m60` 字段，脚本自动处理倒序与 `last` 字段。
+
+```json
+{
+  "code": "sz000001",
+  "name": "平安银行",
+  "mode": "breakout",
+  "equity": 105000,
+  "risk_pct": 1.5,
+  "max_pos_pct": 20,
+  "hold_days": 10,
+  "daily": { "nodes": [ ... data_kline(period=day, limit=22) 的原始返回 ... ] },
+  "m60":   { "nodes": [ ... data_kline(period=m60, limit=90) 的原始返回 ... ] },
+  "quote": { "last": 11.50 }
+}
+```
+
+`data_kline` 返回形如：
+```json
+{"ok":true,"data":{"nodes":[
+  {"date":"2026-12-11","open":1538.68,"last":1542,"high":1550,"low":1510.6,
+   "volume":49685,"amount":7631110000,"exchange":"0.4"}
+]}}
+```
+- 数组**倒序**（最新在前）→ 脚本自动翻转。
+- 收盘字段名是 `last` → 脚本自动映射为 `close`。
+- `volume` 单位是**手**（1 手 = 100 股），`amount` 单位是元。仅用于量比，不参与价格计算。
+
+## 字段说明
+
+| 字段 | 必填 | 说明 |
+|---|---|---|
+| code | 是 | 带市场前缀，如 sh600519 / sz000001 |
+| name | 否 | 仅用于输出 |
+| mode | 是 | breakout / pullback / protect / swing_t |
+| equity | 是 | 账户总权益（元），用于风险反算 |
+| risk_pct | 否 | 单笔风险占比，默认 1.5（%） |
+| max_pos_pct | 否 | 单票仓位上限，默认 20（%） |
+| daily | 是 | 日线，≥22 根（22 个交易日窗口） |
+| m60 | 否 | 60 分钟线，约 90 根；≥10 根才纳入摆动点识别，swing_t 需 ≥15 根算 ATR |
+| quote.last | 否 | 缺省取日线最后一根收盘价 |
+| entry | protect / swing_t 必填 | 持仓成本价 |
+| shares | protect / swing_t 必填 | 持仓股数 |
+| hold_days | 否 | 不填则按波动自动算（见 SKILL 第2节）；填了则强制使用 |
+| daily_long | 否 | 长历史日线（120 根），用于实证估算有效期；缺省走理论公式 |
+| trade_days | 否 | 交易日历日期数组（升序，≥45 个自然日），用于算 expire_date / review_date |
+| t_ratio | 否 | swing_t 做 T 股数占底仓比例，默认 0.4 |
+| commission_rate | 否 | swing_t 佣金率，默认 0.0001（万 1） |
+| min_commission | 否 | swing_t 单笔最低佣金（元），默认 5 |
+| stamp_rate | 否 | swing_t 印花税（仅卖出），默认 0.0005 |
+| transfer_rate | 否 | swing_t 过户费（双向），默认 0.00001 |
+| min_spread_atr | 否 | swing_t 价差门槛（×60 分钟 ATR），默认 1.5 |
+| fee_buy / fee_sell | 否 | 兼容旧口径：直接指定综合费率，填了则不再拆算佣金/最低佣金 |
+
+## 输出字段
+- `plan`：trigger / order_price / shares / stop / take_profit / hold_days
+- `plan` 有效期相关：`hold_days`（交易日数）/ `hold_basis`（依据说明）/ `hold_source`（auto 或 manual）/ `expire_date`（到期日）/ `expire_is_estimate`（日历不足时为 true）/ `review_date`（第 5 个交易日）
+- `plan` 目标修正相关（仅当止盈不可达时出现）：`suggested_tp` / `suggested_tp_rate`（达成率%）/ `suggested_tp_days`（中位天数）/ `suggested_tp_rr`（替代赔率）
+- `metrics`：atr14、atr_pct、vol5_ratio、risk_amount、risk_pct_actual、risk_reward、position_pct、locked_profit（保护模式）
+- `structure`：high20 / low20 / high60 / low60 / ma20 / ma60 / box_width / box_atr / verdict（box_tight / box_normal / box_wide）/ support_from / stage
+- `warnings`：必须全部转述给用户
+- `action`：`place_order` / `immediate_exit`（跌破止损）/ `stop_t`（跌破箱体下沿）
+
+swing_t 输出结构不同：
+- `plan`：sell_trigger / buy_trigger / spread / t_shares / t_stop_line / sell_from / buy_from / hold_days / expire_date / review_date / hold_basis / hold_source
+- `metrics`：atr60、atr_src、spread_atr、fee_per_share、fee_total、fee_mode、eff_comm_buy_wan、eff_comm_sell_wan、net_per_share、net_total、thin_per_share、new_cost、rounds_to_breakeven、position_shares、entry
+- `action`：`place_order` 或 `stop_t`
+
+## 直接调用
+```bash
+python scripts/calc_params.py input.json
+```
+退出码非 0 时 stdout 是 `{"error": "..."}`，把该错误原样告知用户，不要自行补数。
