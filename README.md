@@ -1,18 +1,35 @@
-# skill开发 · 条件单 Skill
+<h1 align="center">条件单 · A 股参数计算器</h1>
 
-WorkBuddy 用户级 Skill：给 A 股个股与 ETF 出可直接落地的条件单方案，含价位计算、费用测算、券商 App 字段映射与顾问讲解底稿。**只算参数，不下单。**
+<p align="center">
+  <a href="#快速开始"><strong>快速开始</strong></a>　·　<a href="#三种场景"><strong>三种场景</strong></a>　·　<a href="#一次交付长什么样"><strong>交付样例</strong></a>　·　<a href="#默认条件与成本口径"><strong>成本口径</strong></a>　·　<a href="#跨-agent-安装"><strong>跨 Agent</strong></a>　·　<a href="#技术文档"><strong>技术文档</strong></a>
+</p>
 
-## 能做什么
+**条件单**把一只 A 股的价格结构算出可直接填进券商 App 的条件单参数，并生成顾问拿着就能讲的一页纸。价位、仓位、有效期、手续费都由 `calc_params.py` 确定性计算。**只算参数，不下单；不连接券商，不发送任何委托。**
 
-| 场景 | 模式 | 输入 |
-|---|---|---|
-| 空仓建仓 | `breakout` / `pullback` | 代码（权益默认 10 万） |
-| 持仓保护 | `protect` | 成本价、股数 |
-| 底仓做 T | `swing_t` | 成本价、股数、比例（默认 40%） |
+<p align="center">
+  <code>Agent Skills 标准格式</code>　<code>Python 3.8+ 标准库</code>　<code>佣金万 1 · 最低 5 元</code>　<code>前复权 qfq</code>
+</p>
 
-不适用：期货、可转债、期权。
+**v1.3 更新**　每份方案强制披露默认条件与交易成本（手数 / 买卖金额与费用 / 往返合计 / 净赚与总亏）。
 
-## 安装
+> [!IMPORTANT]
+> 默认佣金按**万 1、最低 5 元/笔**测算。单笔低于 5 万元时名义万 1 会被最低佣金反噬（实际费率上升），方案里会写明。不承诺"免五"（证监发〔2002〕21 号）。
+
+---
+
+## 快速开始
+
+### 已装过
+
+在工作区对话里直接说标的：
+
+```text
+@skill:"条件单" 赣锋锂业
+```
+
+有持仓则补一句成本价和股数，出持仓保护卡或做 T 卡。
+
+### 第一次安装
 
 ```bash
 git clone https://github.com/EDboy-616/condition-order-skill.git
@@ -20,95 +37,107 @@ cd condition-order-skill
 python scripts/install.py --agent workbuddy
 ```
 
-已安装则 `git pull` 后重跑安装脚本。Windows 路径：`C:\Users\<用户>\.workbuddy\skills\条件单`。
+<details>
+<summary><strong>其他宿主怎么装</strong>　WorkBuddy / Claude Code / Cursor / 任意 skills 目录</summary>
 
-## 跨 Agent 兼容性
-
-标准 Agent Skills 格式（SKILL.md + frontmatter + references/ + scripts/），计算器仅依赖 Python 3.8+ 标准库。
-
-| Agent | 安装方式 |
-|---|---|
-| WorkBuddy | `python scripts/install.py --agent workbuddy` |
-| Claude Code | `python scripts/install.py --agent claude-code` |
-| Cursor | `python scripts/install.py --agent cursor` |
-| 其他 agent | `python scripts/install.py --target "<skills 目录>/条件单"` |
-
-- `--dry-run` 先看目标路径；`--force` 覆盖已有安装。
-- 无 MCP 连接器时，用本地 JSON 输入直接跑 `scripts/calc_params.py`，详见 `references/agent-adapters.md`。
-- 触发词和文件预览工具按宿主语法；WorkBuddy 为 `@skill:"条件单" 标的` + `present_files`。
-- 已实机验证 WorkBuddy；其他 agent 仅保证格式与脚本通用，路径以宿主当前文档为准。
-
-## 使用
-
-对话中输入：`@skill:"条件单" 赣锋锂业`
-
-- 只给代码 → 默认出建仓卡（四套全算，只呈现唯一可执行方案）。
-- 有持仓 → 给成本价和股数，出持仓保护 / 做 T 卡。
-- 输出文件：`条件单方案/YYYY-MM-DD_名称_代码.md`（相对当前工作目录）。
-
-输出为极简四节（≤30 行）：唯一可执行方案 → App 填写 → 客户三句话 → 到期与坑。剔除方案压成一行原因。
-
-## 目录结构
-
-```
-SKILL.md                  主流程与输出模板
-references/
-  broker-matrix.md        券商条件单能力矩阵、一创智富通字段映射
-  pitfalls.md             坑点库 17 条 + 交付前必问 5 句
-  advisor-scripts.md      顾问讲解稿模板
-  param-tuning.md         调参手册
-  input-schema.md         输入 JSON 字段
-  a-share-rules.md        T+1 / 价格笼子 / 涨跌停 / 除权 / ETF 差异
-  agent-adapters.md      跨 agent 安装、工具名映射、无 MCP 降级
-scripts/
-  calc_params.py         确定性参数计算器
-  install.py             一键安装到各 agent skills 目录
+```bash
+python scripts/install.py --agent claude-code
+python scripts/install.py --agent cursor
+python scripts/install.py --target "<skills 目录>/条件单"
+python scripts/install.py --agent workbuddy --dry-run
 ```
 
-## 默认参数
+`--dry-run` 先看目标路径，`--force` 覆盖已有安装。脚本只复制 `SKILL.md`、`references/`、`scripts/`，跳过 `__pycache__` 与 `.git`。已安装时 `git pull` 后重跑安装脚本即可。
+
+</details>
+
+## 三种场景
+
+| 客户状态 | 模式 | 需要什么 | 给什么 |
+| :--- | :--- | :--- | :--- |
+| 空仓，要建仓 | `breakout` / `pullback` | 标的代码 | 四套全算，只呈现唯一可执行方案 |
+| 有底仓，要守 | `protect` | 成本价、股数 | 止损上移 / 移动止损 / 固定止盈 |
+| 底仓滚动做 T | `swing_t` | 成本价、股数、比例（默认 40%） | 高抛低吸边界、费用与摊薄、停机线 |
+
+不适用期货、可转债、期权。深套客户优先正 T（先买后卖）；反 T 只给能接受丢筹码的客户。
+
+## 一次交付长什么样
+
+以中信证券 sh600030（2026-12-11 收 25.30）为例，唯一可执行方案：
+
+> **回踩 25.25 买 7 手（700 股） → 止损 24.92 → 止盈 25.88**
+> 赔率 1.25，粗估期望 +0.11 元/股（胜率 45.4%），有效期至 2026-12-18。
+
+| 买入 | 卖出 | 往返费用 | 止盈净赚 | 止损总亏 |
+| :--- | :--- | :--- | :--- | :--- |
+| 17,675 元 / 佣金 5.18 元 | 18,116 元 / 佣金 5 + 印花 9.06 + 过户 0.18 | **19.42 元（买入额 0.11%）** | 421.58 元 | 250.07 元 |
+
+<details>
+<summary><strong>完整输出文件</strong>　四节、一屏看完</summary>
+
+输出落在 `条件单方案/YYYY-MM-DD_名称_代码.md`：
+
+1. **默认条件** —— 权益 / 单笔风险 / 单票上限 / 佣金 / 印花税 / 过户费
+2. **唯一可执行方案** —— 触发价、手数、止损、止盈，剔除方案压成一行原因
+3. **App 填写** —— 挂单买入 / 止盈止损两行字段，含方向与数量
+4. **成本与话术** —— 往返费用、止盈净赚、止损总亏；客户三句话；到期与坑
+
+</details>
+
+## 默认条件与成本口径
 
 | 参数 | 默认值 |
-|---|---|
+| :--- | :--- |
 | 账户权益 | 100,000 元（建仓按此；做 T 不需要） |
 | 单笔风险 | 1.5% |
 | 单票上限 | 20% |
 | 赔率下限 | 2.0（不达标转激进版：期望 >0 可执行） |
 | 佣金 | 万 1，最低 5 元/笔（监管硬性） |
-| 印花税 | 0.05%（仅卖出） |
-| 过户费 | 0.001%（双向） |
+| 印花税 / 过户费 | 0.05%（仅卖出） / 0.001%（双向） |
 | 有效期 | 按波动自动算，clamp 到 5–30 个交易日 |
 
-**每份方案必列默认条件与交易成本**：手数、买入额与佣金、卖出额与佣金/印花税/过户费、往返合计及占买入额比例、止盈净赚与止损总亏。万 1 名义佣金在小额单上会被 5 元最低反噬（临界金额 5 ÷ 0.0001 = 5 万元），必须如实计算并说明，禁止口头承诺"免五"。
+> [!NOTE]
+> 数据源为 westock MCP 前复权（`qfq`）日线 22 根 + 长历史 120 根 + 60 分钟线，**禁止 hfq**。盘中取 23 根并剔除未收盘那根。60 分钟线必须传 `start`/`end`，只传 `limit` 会返回当日 4 根、误判"无支撑位"。
+>
+> 有效期先用 120 根日线实证"走完止盈幅度所需中位天数"；达成率 <50% 退化到 `(目标幅度 ÷ ATR14%)² × 1.5`，最后按真实交易日历换算到期日。所有价格只取计算器输出，不手工改数。
 
-## 数据与计算
+## 跨 Agent 安装
 
-- 数据源：westock MCP，前复权（`qfq`）日线 22 根 + 长历史 120 根 + 60 分钟线；**禁止 hfq**。
-- 盘中（15:00 前）取 23 根并剔除未收盘那根；盘后取 22 根。
-- 结构：Wilder ATR(14)、20 日箱体、MA20 / MA60。
-- 有效期：先用 120 根日线实证"走完止盈幅度所需中位天数"；达成率 <50% 退化到随机游走公式 `(目标幅度 ÷ ATR14%)² × 1.5`；最后按真实交易日历换算到期日。
-- 所有价格只取计算器输出，不手工改数、不四舍五入重算。
+标准 Agent Skills 格式（`SKILL.md` + frontmatter + `references/` + `scripts/`），计算器仅依赖 Python 3.8+ 标准库。
 
-**取数坑**：60 分钟线必须传 `start`/`end` 才能拿到多日数据，否则只返回当日 4 根，回踩方案会误判为"无支撑位"。
+| Agent | 安装路径 |
+| :--- | :--- |
+| WorkBuddy | `~/.workbuddy/skills/条件单/` |
+| Claude Code | `~/.claude/skills/条件单/` |
+| Cursor | `~/.cursor/skills/条件单/` |
+| 其他 | `--target "<skills 目录>/条件单"` 指定任意目录 |
 
-## 券商字段（一创智富通）
+无 MCP 连接器时，按 `references/agent-adapters.md` 用本地 OHLC JSON 直接跑 `scripts/calc_params.py`。已实机验证 WorkBuddy；其他宿主仅保证格式与脚本通用，路径以宿主当前文档为准。
 
-路径：`交易 → 智能交易`
+## 技术文档
 
-| 参数 | 策略 | 字段 |
-|---|---|---|
-| 触发买入 | 挂单买入 | 监控价 = 触发价 |
-| 止损 / 止盈 | 止盈止损 | 监控价 = 止损 / 止盈价 |
-| 移动止盈 | 回落卖出 | 生效价格 + 回落幅度 |
+| 文档 | 内容 |
+| :--- | :--- |
+| [SKILL.md](SKILL.md) | 主流程与输出模板 |
+| [calc_params.py](scripts/calc_params.py) | 确定性参数计算器 |
+| [install.py](scripts/install.py) | 一键安装到各 agent skills 目录 |
+| [broker-matrix.md](references/broker-matrix.md) | 券商条件单能力矩阵、一创智富通字段映射 |
+| [agent-adapters.md](references/agent-adapters.md) | 跨 agent 安装、工具名映射、无 MCP 降级 |
+| [input-schema.md](references/input-schema.md) | 输入 JSON 字段 |
+| [pitfalls.md](references/pitfalls.md) | 坑点库 17 条 + 交付前必问 5 句 |
+| [a-share-rules.md](references/a-share-rules.md) | T+1、价格笼子、涨跌停、除权、ETF 差异 |
+| [CHANGELOG.md](CHANGELOG.md) | 版本记录 |
 
-触发≠成交；一律限价；监控时段选连续竞价；App 版本会变，交付前截图核对。
+另有 `advisor-scripts.md`（顾问讲解稿）、`param-tuning.md`（调参手册）在 `references/`。
 
-## 开发约定
+<details>
+<summary><strong>开发约定</strong>　改规则的顺序与红线</summary>
 
 1. 改规则先改 `scripts/calc_params.py`，再同步 `SKILL.md`。禁止手工改数。
-2. 输出模板见 `SKILL.md` 第 5 节：≤30 行、四节、只呈现唯一可执行方案。
+2. 输出模板见 `SKILL.md` 第 5 节：四节 + 默认条件 + 成本，只呈现唯一可执行方案。
 3. `warnings` 核心数字必须全部保留，可压缩进最后一节一行。
-4. 版本记录见 `CHANGELOG.md`。
+4. 券商字段填法以 `broker-matrix.md` 为准，App 版本会变，交付前截图核对。
 
-## 免责声明
+</details>
 
 仅供客户沟通与投教使用，不构成投资建议。不调用任何下单、委托、交易接口。
