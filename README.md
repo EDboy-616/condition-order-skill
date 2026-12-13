@@ -15,10 +15,28 @@ WorkBuddy 用户级 Skill：给 A 股个股与 ETF 出可直接落地的条件�
 ## 安装
 
 ```bash
-git clone https://github.com/EDboy-616/condition-order-skill.git "$HOME/.workbuddy/skills/条件单"
+git clone https://github.com/EDboy-616/condition-order-skill.git
+cd condition-order-skill
+python scripts/install.py --agent workbuddy
 ```
 
-已安装则 `git pull` 更新。Windows 路径：`C:\Users\<用户>\.workbuddy\skills\条件单`。
+已安装则 `git pull` 后重跑安装脚本。Windows 路径：`C:\Users\<用户>\.workbuddy\skills\条件单`。
+
+## 跨 Agent 兼容性
+
+标准 Agent Skills 格式（SKILL.md + frontmatter + references/ + scripts/），计算器仅依赖 Python 3.8+ 标准库。
+
+| Agent | 安装方式 |
+|---|---|
+| WorkBuddy | `python scripts/install.py --agent workbuddy` |
+| Claude Code | `python scripts/install.py --agent claude-code` |
+| Cursor | `python scripts/install.py --agent cursor` |
+| 其他 agent | `python scripts/install.py --target "<skills 目录>/条件单"` |
+
+- `--dry-run` 先看目标路径；`--force` 覆盖已有安装。
+- 无 MCP 连接器时，用本地 JSON 输入直接跑 `scripts/calc_params.py`，详见 `references/agent-adapters.md`。
+- 触发词和文件预览工具按宿主语法；WorkBuddy 为 `@skill:"条件单" 标的` + `present_files`。
+- 已实机验证 WorkBuddy；其他 agent 仅保证格式与脚本通用，路径以宿主当前文档为准。
 
 ## 使用
 
@@ -34,7 +52,6 @@ git clone https://github.com/EDboy-616/condition-order-skill.git "$HOME/.workbud
 
 ```
 SKILL.md                  主流程与输出模板
-scripts/calc_params.py    确定性参数计算器（ATR/结构/仓位/有效期/费用）
 references/
   broker-matrix.md        券商条件单能力矩阵、一创智富通字段映射
   pitfalls.md             坑点库 17 条 + 交付前必问 5 句
@@ -42,6 +59,10 @@ references/
   param-tuning.md         调参手册
   input-schema.md         输入 JSON 字段
   a-share-rules.md        T+1 / 价格笼子 / 涨跌停 / 除权 / ETF 差异
+  agent-adapters.md      跨 agent 安装、工具名映射、无 MCP 降级
+scripts/
+  calc_params.py         确定性参数计算器
+  install.py             一键安装到各 agent skills 目录
 ```
 
 ## 默认参数

@@ -9,6 +9,8 @@ description: 给 A 股个股与 ETF 出可直接落地的条件单方案（建�
 
 输入一个标的代码 → 统计 22 个交易日结构 → 算出条件单参数 → 翻译成客户券商 App 里每个框填什么 → 产出一份顾问拿着就能讲的 Markdown 底稿。
 
+采用标准 Agent Skills 格式（SKILL.md + YAML frontmatter + references/ + scripts/），可在支持该格式的 agent 中运行。**宿主差异（安装路径、工具名、预览能力、无 MCP 降级）统一查 `references/agent-adapters.md`。**
+
 **不做**：不下单、不预测涨跌、不做基本面判断、不处理非股票类标的。
 
 ## 独立性
@@ -47,7 +49,9 @@ description: 给 A 股个股与 ETF 出可直接落地的条件单方案（建�
 - 权益不问，建仓按 10 万默认，参数卡下方标注。做 T 不需要权益。
 - 客户券商不明 → 默认第一创业（一创智富通），并在文档顶部标注"按一创智富通填写，换券商告诉我"。
 
-### 2. 取数（westock MCP）
+### 2. 取数（数据适配层）
+
+下列为逻辑工具名。WorkBuddy 走 westock MCP；其他宿主的工具前缀、连接器配置、**无 MCP 时的本地 JSON 降级方案**统一查 `references/agent-adapters.md`。
 
 ```
 data_quote(code)                                   → 现价、股息率
@@ -56,6 +60,8 @@ data_kline(code, period=day, limit=120, fq=qfq)     → 长历史，算有效期
 data_kline(code, period=m60, limit=100)             → 60 分钟触发位（做 T 必需）
 data_trade_calendar(start, end, trading_only=true)  → 交易日历，end 至少覆盖 45 个自然日
 ```
+
+**取数坑**：60 分钟线必须传 `start`/`end` 才能拿到多日数据；只传 `limit` 时 westock 仅返回当日 4 根，回踩方案会误判为"无支撑位"。
 
 **盘中触发与盘后触发，取数方式不同：**
 
@@ -102,8 +108,10 @@ data_trade_calendar(start, end, trading_only=true)  → 交易日历，end 至�
 组装 JSON（字段见 `references/input-schema.md`），执行：
 
 ```bash
-python scripts/calc_params.py /tmp/cond_input.json
+python scripts/calc_params.py /path/to/cond_input.json
 ```
+
+脚本只用 Python 标准库，Python 3.8+ 可运行；不依赖任何宿主 API。
 
 - 只读脚本输出，**不改数、不四舍五入重算**。
 - 退出码非 0 → 原样转述 `error`，不自行补价。
@@ -131,7 +139,7 @@ python scripts/calc_params.py /tmp/cond_input.json
 **产出物是文件，不是聊天里的碎片。顾问拿着它跟客户讲，一屏看完。正文 ≤30 行（含空行），超了就是没写完。** 用户 2026-12-13 明确反馈旧版 53 行"太复杂"，固化为此模板。
 
 落盘路径：`条件单方案/YYYY-MM-DD_名称_代码.md`（相对当前工作目录）
-聊天里只给一行方案 + 路径 + `present_files`，不重复文档内容。
+聊天里只给一行方案 + 路径，不重复文档内容。宿主支持文件预览时再调用其预览工具（WorkBuddy 为 `present_files`）；无预览工具时只给路径，不阻塞交付。
 
 固定四节：
 
@@ -279,6 +287,7 @@ python scripts/calc_params.py /tmp/cond_input.json
 8. `swing_t` 不假装条件单能自动配对，券商无网格时必须写明手动执行。
 9. 不把 `min_commission` 设为 0，不向客户承诺"免五"（证监发〔2002〕21 号，监管硬性 5 元）。
 10. 券商字段填法以 `broker-matrix.md` 为准，App 版本会变，交付时提醒客户截图核对。
+11. 不依赖单一宿主专属工具：取数与预览都要有降级路径，见 `references/agent-adapters.md`。
 
 ## 参考
 
@@ -288,3 +297,5 @@ python scripts/calc_params.py /tmp/cond_input.json
 - `references/param-tuning.md`：调参手册（佣金、最低佣金、价差门槛、做 T 比例、每笔交易口径）
 - `references/input-schema.md`：输入 JSON 字段
 - `references/a-share-rules.md`：T+1、价格笼子、涨跌停、除权、ETF 差异
+- `references/agent-adapters.md`：跨 agent 安装路径、工具名映射、无 MCP 降级、验证清单
+- `scripts/install.py`：一键安装到 WorkBuddy / Claude Code / Cursor 或任意指定目录

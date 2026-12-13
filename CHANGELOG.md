@@ -1,5 +1,12 @@
 # 更新记录
 
+## v1.2（2026-12-13）
+
+- 跨 agent 通用化：SKILL.md 去除宿主专属调用假设，取数与预览均给出降级路径。
+- 新增 `references/agent-adapters.md`：安装路径表、逻辑工具名映射、无 MCP 本地 JSON 取数、验证清单与边界。
+- 新增 `scripts/install.py`：一键安装到 WorkBuddy / Claude Code / Cursor，或 `--target` 指定目录；支持 `--dry-run` / `--force`。
+- README 增加跨 Agent 兼容性章节与多宿主安装命令。
+
 ## v1.1（2026-12-13）
 
 - 输出模板由"五节 / ≤70 行"压缩为"四节 / ≤30 行"：唯一可执行方案 → App 填写 → 客户三句话 → 到期与坑。
