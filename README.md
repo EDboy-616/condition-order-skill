@@ -145,3 +145,9 @@ python scripts/install.py --agent workbuddy --dry-run
 </details>
 
 仅供客户沟通与投教使用，不构成投资建议。不调用任何下单、委托、交易接口。
+
+---
+
+<p align="center">
+  <strong>condition-order-skill</strong>　 ·　 A 股个股与 ETF <code>v1.6</code>　 ·　 <a href="#快速开始">返回顶部 ↑</a>
+</p>
