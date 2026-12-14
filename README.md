@@ -28,7 +28,7 @@
 在工作区对话里直接说标的：
 
 ```text
-@skill:"条件单" 赣锋锂业
+@skill:"condition-order-skill" 赣锋锂业
 ```
 
 有持仓则补一句成本价和股数，出持仓保护卡或做 T 卡。
@@ -47,7 +47,7 @@ python scripts/install.py --agent workbuddy
 ```bash
 python scripts/install.py --agent claude-code
 python scripts/install.py --agent cursor
-python scripts/install.py --target "<skills 目录>/条件单"
+python scripts/install.py --target "<skills 目录>/condition-order-skill"
 python scripts/install.py --agent workbuddy --dry-run
 ```
 
@@ -111,10 +111,10 @@ python scripts/install.py --agent workbuddy --dry-run
 
 | Agent | 安装路径 |
 | :--- | :--- |
-| WorkBuddy | `~/.workbuddy/skills/条件单/` |
-| Claude Code | `~/.claude/skills/条件单/` |
-| Cursor | `~/.cursor/skills/条件单/` |
-| 其他 | `--target "<skills 目录>/条件单"` 指定任意目录 |
+| WorkBuddy | `~/.workbuddy/skills/condition-order-skill/` |
+| Claude Code | `~/.claude/skills/condition-order-skill/` |
+| Cursor | `~/.cursor/skills/condition-order-skill/` |
+| 其他 | `--target "<skills 目录>/condition-order-skill"` 指定任意目录 |
 
 无 MCP 连接器时，按 `references/agent-adapters.md` 用本地 OHLC JSON 直接跑 `scripts/calc_params.py`。已实机验证 WorkBuddy；其他宿主仅保证格式与脚本通用，路径以宿主当前文档为准。
 

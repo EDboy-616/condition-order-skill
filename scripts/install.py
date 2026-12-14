@@ -6,7 +6,7 @@ Usage:
     python scripts/install.py --agent workbuddy
     python scripts/install.py --agent claude-code
     python scripts/install.py --agent cursor
-    python scripts/install.py --target "D:/myagent/skills/条件单"
+    python scripts/install.py --target "D:/myagent/skills/condition-order-skill"
     python scripts/install.py --agent workbuddy --dry-run
 """
 
@@ -15,7 +15,7 @@ import shutil
 import sys
 from pathlib import Path
 
-SKILL_FOLDER = "条件单"
+SKILL_FOLDER = "condition-order-skill"
 AGENT_PATHS = {
     "workbuddy": ".workbuddy/skills",
     "claude-code": ".claude/skills",

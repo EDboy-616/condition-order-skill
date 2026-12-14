@@ -1,5 +1,5 @@
 ---
-name: 条件单
+name: condition-order-skill
 description: 给 A 股个股与 ETF 出可直接落地的条件单方案（建仓 / 持仓保护 / 底仓做T），产出顾问讲解底稿 md，含价位计算、费用测算、券商 App 字段映射与客户问答。当用户说"给 XX 设个条件单"、"XX 什么价位买"、"帮我算止损止盈"、"挂单参数"、"突破买入价"、"回踩买点"、"这个票怎么挂单"、"我持有 XX 止损设多少"、"被套了怎么做T"、"摊薄成本"、"底仓高抛低吸"、"这单怎么在券商App里设"时使用。数据取 westock MCP，参数由 scripts/calc_params.py 确定性计算，券商填法查 references/broker-matrix.md。不适用于期货、可转债、期权。只算参数，不下单。
 ---
 

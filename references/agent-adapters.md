@@ -6,9 +6,9 @@
 
 | Agent | 个人级路径 | 项目级路径 | 格式支持 |
 |---|---|---|---|
-| WorkBuddy | `~/.workbuddy/skills/条件单/` | `<项目>/.workbuddy/skills/条件单/` | 原生 |
-| Claude Code | `~/.claude/skills/条件单/` | `<项目>/.claude/skills/条件单/` | 原生 |
-| Cursor | `~/.cursor/skills/条件单/` | `<项目>/.cursor/skills/条件单/` | 原生（版本相关） |
+| WorkBuddy | `~/.workbuddy/skills/condition-order-skill/` | `<项目>/.workbuddy/skills/condition-order-skill/` | 原生 |
+| Claude Code | `~/.claude/skills/condition-order-skill/` | `<项目>/.claude/skills/condition-order-skill/` | 原生 |
+| Cursor | `~/.cursor/skills/condition-order-skill/` | `<项目>/.cursor/skills/condition-order-skill/` | 原生（版本相关） |
 | 其他兼容 agent | 用 `--target` 指定任意目录 | — | 以宿主文档为准 |
 
 安装命令：
@@ -17,7 +17,7 @@
 python scripts/install.py --agent workbuddy
 python scripts/install.py --agent claude-code
 python scripts/install.py --agent cursor
-python scripts/install.py --target "D:/myagent/skills/条件单"
+python scripts/install.py --target "D:/myagent/skills/condition-order-skill"
 python scripts/install.py --agent claude-code --dry-run
 ```
 
@@ -59,7 +59,7 @@ python scripts/calc_params.py /path/to/input.json
 | 能力 | 处理方式 |
 |---|---|
 | 自动预览 md | 有预览工具则调用；无则只给路径，不阻塞交付 |
-| 触发词 | `@skill:"条件单" 标的` 是 WorkBuddy 语法；其他宿主按其 skill 调用方式触发 |
+| 触发词 | `@skill:"condition-order-skill" 标的` 是 WorkBuddy 语法；其他宿主按其 skill 调用方式触发 |
 | MCP 连接器授权 | 由宿主决定；未授权时走第三节降级 |
 | 绝对路径 | 统一用绝对路径；Windows 路径用正斜杠或双反斜杠 |
 
