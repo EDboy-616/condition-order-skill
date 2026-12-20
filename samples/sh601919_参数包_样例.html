@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>参数包 · 第 20261220-01 期 · 中远海控 601919</title>
+<style>
+:root{--ink:#171a1f;--sub:#5b6470;--line:#e3e6ea;--bg:#fff;--card:#fafbfc;
+--red:#d6322f;--green:#0a8a4a;--amber:#b97a12;--chip:#f1f3f6}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:"PingFang SC","Microsoft YaHei",system-ui,sans-serif;
+color:var(--ink);background:var(--bg);font-size:16px;line-height:1.55;
+max-width:760px;margin:0 auto;padding:20px 16px 40px}
+.valid-bar{background:var(--ink);color:#fff;border-radius:10px;
+padding:10px 16px;font-size:15px;display:flex;justify-content:space-between;
+flex-wrap:wrap;gap:6px;margin-bottom:14px}
+.valid-bar b{font-size:17px}
+.issue{color:var(--sub);font-size:14px;margin-bottom:14px}
+.issue b{color:var(--ink)}
+h2{font-size:17px;margin:26px 0 10px;padding-left:10px;border-left:4px solid var(--ink)}
+.card{border:1px solid var(--line);border-radius:12px;padding:14px 16px;background:var(--card)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px 18px}
+.kv{font-size:15px}
+.kv .v{font-weight:700;font-size:19px;font-variant-numeric:tabular-nums}
+.up{color:var(--red)}.dn{color:var(--green)}
+.ladder{width:100%;height:auto;display:block;margin:6px 0}
+table{width:100%;border-collapse:collapse;font-size:14.5px}
+th,td{border:1px solid var(--line);padding:7px 9px;text-align:left;
+font-variant-numeric:tabular-nums}
+th{background:#eef1f4;font-weight:600}
+.note{color:var(--sub);font-size:13.5px;margin-top:8px}
+.steps{counter-reset:s;list-style:none}
+.steps li{counter-increment:s;padding:7px 0 7px 34px;position:relative;
+border-bottom:1px dashed var(--line)}
+.steps li:last-child{border-bottom:0}
+.steps li::before{content:counter(s);position:absolute;left:0;top:7px;
+width:22px;height:22px;border-radius:50%;background:var(--ink);color:#fff;
+font-size:13px;display:flex;align-items:center;justify-content:center}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{background:var(--chip);border-radius:999px;padding:5px 13px;font-size:13.5px}
+.chip.warn{background:#fdf1e3;color:var(--amber)}
+.bars .row{display:grid;grid-template-columns:70px 1fr 62px;align-items:center;
+gap:8px;margin:7px 0;font-size:14px;font-variant-numeric:tabular-nums}
+.bars .track{background:#eef1f4;border-radius:6px;height:20px;overflow:hidden}
+.bars .fill{height:100%;border-radius:6px}
+.bars .fill.hl{background:var(--red)}
+.bars .fill.n{background:#9aa6b2}
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:10px 0}
+.kpi{background:var(--chip);border-radius:10px;padding:8px 10px;text-align:center}
+.kpi .n{font-weight:800;font-size:18px;font-variant-numeric:tabular-nums}
+.kpi .t{color:var(--sub);font-size:12px;margin-top:2px}
+.range{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
+.rg{border:1px solid var(--line);border-radius:10px;padding:7px 10px;
+display:flex;justify-content:space-between;align-items:baseline;
+font-variant-numeric:tabular-nums}
+.rg .lb{color:var(--sub);font-size:13px}
+.rg .pc{font-weight:700;font-size:15.5px}
+#tip{position:absolute;pointer-events:none;background:#1d232b;
+color:#fff;border-radius:8px;padding:6px 10px;font-size:12.5px;display:none;
+white-space:nowrap;z-index:5;font-variant-numeric:tabular-nums}
+.chartbox{position:relative}
+.foot{color:var(--sub);font-size:12.5px;margin-top:26px;border-top:1px solid var(--line);
+padding-top:12px}
+@media print{.valid-bar{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
+</style>
+</head>
+<body>
+
+<div class="valid-bar">
+  <span>有效期至 <b>2027-01-29</b>（按个股波动测算，非固定天数）</span>
+  <span>复核日 <b>2026-12-25</b></span>
+</div>
+
+<div class="issue">第 <b>20261220-01</b> 期 ｜ <b>中远海控 601919</b> ｜ 回踩买入
+｜ 数据截至 2026-12-18 收盘 ｜ 示例参数按真实行情计算，未实际下单</div>
+
+<h2>这一期挂什么</h2>
+<div class="card">
+  <svg class="ladder" viewBox="0 0 700 168" role="img" aria-label="价位阶梯">
+    <line x1="70" y1="18" x2="640" y2="18" stroke="#d6322f" stroke-width="2"/>
+    <text x="8" y="23" font-size="14" fill="#d6322f" font-weight="700">止盈</text>
+    <text x="648" y="23" font-size="15" fill="#d6322f" font-weight="800">20.28</text>
+    <line x1="70" y1="76" x2="640" y2="76" stroke="#5b6470" stroke-width="1.5" stroke-dasharray="4 3"/>
+    <text x="8" y="81" font-size="14" fill="#5b6470">现价</text>
+    <text x="648" y="81" font-size="14" fill="#5b6470">17.74</text>
+    <rect x="70" y="98" width="570" height="22" rx="5" fill="#eef4fb" stroke="#3b6ea5" stroke-width="1.5"/>
+    <text x="8" y="113" font-size="14" fill="#3b6ea5" font-weight="700">买入</text>
+    <text x="86" y="114" font-size="13.5" fill="#3b6ea5">定价买入：监控 17.71 ＝ 委托 17.71</text>
+    <line x1="70" y1="134" x2="640" y2="134" stroke="#0a8a4a" stroke-width="2"/>
+    <text x="8" y="139" font-size="14" fill="#0a8a4a" font-weight="700">止损</text>
+    <text x="648" y="139" font-size="15" fill="#0a8a4a" font-weight="800">17.40</text>
+    <line x1="70" y1="156" x2="640" y2="156" stroke="#b97a12" stroke-width="1.2" stroke-dasharray="2 4"/>
+    <text x="8" y="161" font-size="12.5" fill="#b97a12">作废线</text>
+    <text x="648" y="161" font-size="12.5" fill="#b97a12">17.12</text>
+  </svg>
+  <div class="grid2">
+    <div class="kv">动作<span class="note">回踩 20 日均线买入</span></div>
+    <div class="kv">成仓 <span class="v">2 成（20%）</span><span class="note">股数按权益换算，见下表</span></div>
+    <div class="kv">止损幅度 <span class="v dn">1.75%</span><span class="note">基准价 17.71 − 17.40</span></div>
+    <div class="kv">止盈幅度 <span class="v up">14.51%</span><span class="note">基准价 17.71 → 20.28</span></div>
+  </div>
+</div>
+
+<h2>成交后怎么挂</h2>
+<div class="card">
+<table>
+<tr><th>时点</th><th>App 策略</th><th>填写</th></tr>
+<tr><td>现在</td><td>定价买入</td><td>监控价 17.71 ｜ 委托价 17.71 ｜ 数量按下表 ｜ 截止 2027-01-29</td></tr>
+<tr><td>成交当天</td><td>止盈止损</td><td>基准价 17.71 ｜ 止损条件 ≤1.75% ｜ 止盈条件 ≥14.51% ｜ 委托价选「即时买一价」</td></tr>
+<tr><td>备选</td><td>定价卖出 ×2</td><td>一张 17.40、一张 20.28（想写绝对价时用）</td></tr>
+</table>
+<p class="note">触发≠成交：触发只是自动报单，当日未成交收盘作废；只在 9:30–11:30 / 13:00–14:57 监控；触发一次即失效；除权除息自动失效；改交易密码后需重新验证。</p>
+</div>
+
+<h2>下多少（按成仓换算）</h2>
+<div class="card">
+<table>
+<tr><th>账户权益</th><th>2 成仓对应股数</th><th>约多少手</th></tr>
+<tr><td>100,000 元</td><td>1,100 股</td><td>11 手</td></tr>
+<tr><td>300,000 元</td><td>3,300 股</td><td>33 手</td></tr>
+<tr><td>500,000 元</td><td>5,600 股</td><td>56 手</td></tr>
+<tr><td>1,000,000 元</td><td>11,200 股</td><td>112 手</td></tr>
+</table>
+<p class="note">股数 = 账户权益 × 20% ÷ 17.71，向下取整至 100 股；权益低于约 8,855 元不足 1 手，本包不适用。同一标的同一时期只持 1 期。</p>
+</div>
+
+<h2>时间表与作废</h2>
+<div class="card">
+<div class="grid2">
+<div class="kv">开始监控 <span class="v">2026-12-21 9:30</span></div>
+<div class="kv">复核日 <span class="v">2026-12-25</span></div>
+<div class="kv">到期日 <span class="v">2027-01-29</span><span class="note">估算值，2027 年交易日历发布后以更新期为准</span></div>
+<div class="kv">成交后最晚离场 <span class="v">2027-01-29 收盘</span></div>
+</div>
+<p class="note">整包作废（立即全撤）：收盘跌破 20 日低点 17.12；ATR14（0.39）变动超 30%；除权除息；改交易密码；看到更新期号以新期为准。未成交到期作废。</p>
+</div>
+
+<h2>触发之后只有三种结局</h2>
+<div class="card">
+<table>
+<tr><th>结局</th><th>你要做的事</th></tr>
+<tr><td>止盈触发（≥20.28）</td><td>无需动作，自动了结</td></tr>
+<tr><td>止损触发（≤17.40）</td><td>无需动作，自动了结</td></tr>
+<tr><td>到期未触发</td><td>手动撤单，等下一期</td></tr>
+</table>
+</div>
+
+<h2>使用路径</h2>
+<div class="card">
+<ol class="steps">
+<li>一次性开通：智能交易功能需风险承受能力 C3 及以上，签风险揭示书与协议（App 内办理）</li>
+<li>每期挂买入：15:30 后看新一期，按参数挂定价买入（15:00 后挂单次日生效）</li>
+<li>成交当天挂卖出：按「止盈止损」填基准价与两个幅度</li>
+<li>到期撤单或换新期：没成交的买入单、没触发的卖出单全部撤</li>
+</ol>
+</div>
+
+<h2>纪律</h2>
+<div class="chips">
+<span class="chip warn">没成交不改价追</span><span class="chip warn">成交不漏挂止损</span>
+<span class="chip warn">到期不续</span><span class="chip warn">下跌不补仓</span>
+<span class="chip warn">不拆单</span><span class="chip">T+1 当天买不能卖</span>
+</div>
+
+<h2>手续费差多少（按约 9.9 万 元买入额、止盈往返）</h2>
+<div class="card bars">
+<div class="row"><span>万 1</span><div class="track"><div class="fill hl" style="width:49%"></div></div><span>80.19 元</span></div>
+<div class="row"><span>万 2</span><div class="track"><div class="fill n" style="width:61%"></div></div><span>101.46 元</span></div>
+<div class="row"><span>万 3</span><div class="track"><div class="fill n" style="width:74%"></div></div><span>122.73 元</span></div>
+<div class="row"><span>万 5</span><div class="track"><div class="fill n" style="width:100%"></div></div><span>165.28 元</span></div>
+<p class="note">含卖出印花税 0.05% 与过户费 0.001%；佣金不足 5 元按 5 元收。红色为万 1 档。</p>
+</div>
+
+<h2>历史数据回看（2026-09-07 ~ 2026-12-16）</h2>
+<div class="card">
+<div class="kpis">
+<div class="kpi"><div class="n">104.8</div><div class="t">期末净值（起点 100）</div></div>
+<div class="kpi"><div class="n">0.0%</div><div class="t">区间最大回落</div></div>
+<div class="kpi"><div class="n">5 笔</div><div class="t">成交笔数</div></div>
+<div class="kpi"><div class="n">2 成</div><div class="t">每笔仓位（复利）</div></div>
+</div>
+<div class="chartbox">
+<svg id="bt" viewBox="0 0 700 270" width="100%" role="img" aria-label="净值与股价"></svg>
+<div id="tip"></div>
+</div>
+<div class="range">
+<div class="rg"><span class="lb">近1月（26-11-18 起）</span><span class="pc up">+0.9%</span></div>
+<div class="rg"><span class="lb">近3月（26-09-18 起）</span><span class="pc up">+13.2%</span></div>
+<div class="rg"><span class="lb">近6月（26-06-18 起）</span><span class="pc up">+37.2%</span></div>
+<div class="rg"><span class="lb">近1年（25-12-18 起）</span><span class="pc up">+22.3%</span></div>
+<div class="rg"><span class="lb">近2年（24-12-18 起）</span><span class="pc up">+41.7%</span></div>
+<div class="rg"><span class="lb">近3年（23-12-18 起）</span><span class="pc up">+156.7%</span></div>
+</div>
+<p class="note">口径：与本期同规则逐日滚动重放，每笔 2 成仓复利、扣佣金印花税过户费，第 i 天只用当天及以前的数据；股价为前复权收盘。历史数据不预示未来。</p>
+</div>
+
+<p class="foot">示例参数按真实行情计算，未实际下单。不构成投资建议，不承诺收益。数据源：westock 前复权行情（2026-12-18 收盘）。本页可打印、离线打开。</p>
+
+<script>
+const P=[["2026-06-26", 12.96], ["2026-06-29", 12.97], ["2026-06-30", 12.83], ["2026-07-01", 12.73], ["2026-07-02", 12.76], ["2026-07-03", 13.29], ["2026-07-06", 13.55], ["2026-07-07", 13.4], ["2026-07-08", 13.56], ["2026-07-09", 13.49], ["2026-07-10", 13.55], ["2026-07-13", 13.69], ["2026-07-14", 13.98], ["2026-07-15", 14.23], ["2026-07-16", 14.12], ["2026-07-17", 14.11], ["2026-07-20", 14.5], ["2026-07-21", 14.44], ["2026-07-22", 14.71], ["2026-07-23", 14.84], ["2026-07-24", 14.89], ["2026-07-27", 14.88], ["2026-07-28", 15.0], ["2026-07-29", 15.12], ["2026-07-30", 15.27], ["2026-07-31", 15.2], ["2026-08-03", 15.29], ["2026-08-04", 14.93], ["2026-08-05", 14.97], ["2026-08-06", 14.94], ["2026-08-07", 15.0], ["2026-08-10", 15.21], ["2026-08-11", 15.05], ["2026-08-12", 14.99], ["2026-08-13", 14.82], ["2026-08-14", 14.96], ["2026-08-17", 15.54], ["2026-08-18", 15.88], ["2026-08-19", 16.12], ["2026-08-20", 16.21], ["2026-08-21", 16.58], ["2026-08-24", 16.99], ["2026-08-25", 16.64], ["2026-08-26", 16.56], ["2026-08-27", 16.68], ["2026-08-28", 16.45], ["2026-08-31", 16.57], ["2026-09-01", 16.55], ["2026-09-02", 16.02], ["2026-09-03", 16.14], ["2026-09-04", 15.63], ["2026-09-07", 15.57], ["2026-09-08", 15.71], ["2026-09-09", 16.11], ["2026-09-10", 15.95], ["2026-09-11", 15.76], ["2026-09-14", 15.67], ["2026-09-15", 15.55], ["2026-09-16", 15.95], ["2026-09-17", 15.84], ["2026-09-18", 15.67], ["2026-09-21", 16.28], ["2026-09-22", 16.13], ["2026-09-23", 15.93], ["2026-09-24", 15.87], ["2026-09-28", 16.03], ["2026-09-29", 15.9], ["2026-09-30", 15.94], ["2026-10-08", 16.17], ["2026-10-09", 16.24], ["2026-10-12", 16.44], ["2026-10-13", 16.71], ["2026-10-14", 16.87], ["2026-10-15", 16.5], ["2026-10-16", 16.45], ["2026-10-19", 16.3], ["2026-10-20", 16.2], ["2026-10-21", 16.2], ["2026-10-22", 15.82], ["2026-10-23", 15.85], ["2026-10-26", 16.36], ["2026-10-27", 16.59], ["2026-10-28", 16.46], ["2026-10-29", 16.67], ["2026-10-30", 17.84], ["2026-11-02", 17.97], ["2026-11-03", 17.81], ["2026-11-04", 17.93], ["2026-11-05", 17.69], ["2026-11-06", 17.47], ["2026-11-09", 17.33], ["2026-11-10", 16.92], ["2026-11-11", 17.03], ["2026-11-12", 16.88], ["2026-11-13", 17.03], ["2026-11-16", 17.25], ["2026-11-17", 17.41], ["2026-11-18", 17.58], ["2026-11-19", 17.45], ["2026-11-20", 17.73], ["2026-11-23", 17.64], ["2026-11-24", 17.76], ["2026-11-25", 17.33], ["2026-11-26", 17.68], ["2026-11-27", 17.48], ["2026-11-30", 17.52], ["2026-12-01", 17.76], ["2026-12-02", 18.0], ["2026-12-03", 17.83], ["2026-12-04", 17.92], ["2026-12-07", 18.15], ["2026-12-08", 18.13], ["2026-12-09", 17.82], ["2026-12-10", 17.55], ["2026-12-11", 17.42], ["2026-12-14", 17.39], ["2026-12-15", 17.43], ["2026-12-16", 17.26], ["2026-12-17", 17.34], ["2026-12-18", 17.74]], N=[{"d": "2026-09-07", "v": 99.68}, {"d": "2026-10-14", "v": 101.43}, {"d": "2026-11-02", "v": 104.25}, {"d": "2026-11-25", "v": 104.71}, {"d": "2026-12-16", "v": 104.84}];
+const W=700,H=270,L=46,R=54,T=14,B=30;
+const days=P.map(p=>p[0]);
+const x=i=>L+(W-L-R)*i/(P.length-1);
+const pmin=Math.min(...P.map(p=>p[1]))*0.995, pmax=Math.max(...P.map(p=>p[1]))*1.005;
+const yP=v=>T+(H-T-B)*(1-(v-pmin)/(pmax-pmin));
+const vmin=Math.min(100,...N.map(n=>n.v)), vmax=Math.max(100,...N.map(n=>n.v));
+const yN=v=>T+(H-T-B)*(1-(v-vmin)/(vmax-vmin||1));
+const dIdx=d=>{for(let i=P.length-1;i>=0;i--){if(P[i][0]<=d)return i;}return 0;};
+let s="";
+for(const g of [0.25,0.5,0.75]){const y=T+(H-T-B)*g;
+ s+='<line x1="'+L+'" y1="'+y+'" x2="'+(W-R)+'" y2="'+y+'" stroke="#e8ebee"/>';}
+s+='<polyline fill="none" stroke="#9aa6b2" stroke-width="1.4" points="'
+ +P.map((p,i)=>x(i).toFixed(1)+","+yP(p[1]).toFixed(1)).join(" ")+'"/>';
+s+='<polyline fill="none" stroke="#d6322f" stroke-width="2" points="'
+ +N.map(n=>x(dIdx(n.d)).toFixed(1)+","+yN(n.v).toFixed(1)).join(" ")+'"/>';
+const base=yN(100);
+s+='<line x1="'+L+'" y1="'+base.toFixed(1)+'" x2="'+(W-R)+'" y2="'+base.toFixed(1)
+ +'" stroke="#d6322f" stroke-width="0.8" stroke-dasharray="3 4" opacity="0.6"/>';
+s+='<text x="'+(W-R+4)+'" y="'+(yP(pmax)+4)+'" font-size="11" fill="#5b6470">'
+ +pmax.toFixed(1)+'</text><text x="'+(W-R+4)+'" y="'+(H-B+4)+'" font-size="11" fill="#5b6470">'
+ +pmin.toFixed(1)+'</text><text x="'+(W-R+4)+'" y="'+(base+4)+'" font-size="11" fill="#d6322f">100</text>';
+for(const di of [0,Math.floor(P.length/3),Math.floor(2*P.length/3),P.length-1]){
+ s+='<text x="'+x(di)+'" y="'+(H-10)+'" font-size="11" fill="#5b6470" text-anchor="middle">'
+ +P[di][0].slice(2)+"</text>";}
+const cross='<line id="cx" x1="0" y1="'+T+'" x2="0" y2="'+(H-B)
+ +'" stroke="#171a1f" stroke-width="0.8" opacity="0" />';
+s+=cross;
+document.getElementById("bt").innerHTML=s;
+const svg=document.getElementById("bt"), tip=document.getElementById("tip"),
+ cx=document.getElementById("cx");
+function pt(evt){const r=svg.getBoundingClientRect();
+ const cxp=(evt.touches?evt.touches[0].clientX:evt.clientX);
+ return (cxp-r.left)*(W/r.width);}
+function move(evt){const mx=pt(evt);
+ const i=Math.max(0,Math.min(P.length-1,Math.round((mx-L)/(W-L-R)*(P.length-1))));
+ cx.setAttribute("x1",x(i));cx.setAttribute("x2",x(i));cx.setAttribute("opacity","0.5");
+ let nv="";
+ for(const n of N){if(n.d===P[i][0])nv=n.v.toFixed(2);}
+ tip.style.display="block";
+ tip.innerHTML=P[i][0]+" 股价 "+P[i][1].toFixed(2)+(nv?" ｜ 净值 "+nv:"");
+ const box=svg.parentNode.getBoundingClientRect();
+ tip.style.left=Math.min(x(i)/W*box.width+8,box.width-150)+"px";
+ tip.style.top="6px";}
+svg.addEventListener("mousemove",move);
+svg.addEventListener("touchmove",function(e){move(e);e.preventDefault();},{passive:false});
+svg.addEventListener("mouseleave",function(){tip.style.display="none";
+ cx.setAttribute("opacity","0");});
+</script>
+</body>
+</html>
