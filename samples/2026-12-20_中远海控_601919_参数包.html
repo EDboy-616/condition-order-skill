@@ -1,0 +1,478 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>参数包 · 第 20261220-01 期 · 中远海控 601919</title>
+<style>
+  :root{
+    --paper:#f6f3ec;
+    --card:#fffdf8;
+    --ink:#171a21;
+    --ink2:#4d5361;
+    --ink3:#8b8f99;
+    --line:#e3ddd0;
+    --red:#c0392b;
+    --red-soft:#fbe9e6;
+    --green:#1e7d54;
+    --green-soft:#e3f2ea;
+    --gold:#a8834a;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{background:var(--paper);color:var(--ink);
+    font-family:"PingFang SC","Microsoft YaHei","Noto Sans SC","Source Han Sans SC",sans-serif;
+    -webkit-font-smoothing:antialiased}
+  body{padding:28px 14px 40px}
+  .sheet{max-width:860px;margin:0 auto;background:var(--card);
+    border:1px solid var(--line);border-radius:18px;
+    box-shadow:0 20px 50px rgba(40,32,18,.10);overflow:hidden}
+  .top{display:flex;justify-content:space-between;align-items:center;
+    padding:14px 30px;border-bottom:1px solid var(--line);
+    font-size:12px;letter-spacing:.08em;color:var(--ink3)}
+  .top b{color:var(--ink2);font-weight:600}
+  .hero{padding:28px 30px 18px;display:grid;grid-template-columns:1fr auto;gap:18px;align-items:end}
+  .kicker{font-size:13px;letter-spacing:.14em;color:var(--gold);font-weight:600;margin-bottom:8px}
+  h1{font-family:"Songti SC","STSong","Noto Serif SC",serif;
+    font-size:42px;line-height:1.12;letter-spacing:.01em;font-weight:700}
+  h1 small{font-size:20px;font-weight:500;color:var(--ink2);margin-left:10px;letter-spacing:.02em}
+  .sub{margin-top:10px;font-size:15px;color:var(--ink2)}
+  .badge{display:inline-flex;align-items:center;gap:8px;
+    background:var(--ink);color:#f6f3ec;border-radius:999px;
+    padding:9px 16px;font-size:14px;font-weight:600;letter-spacing:.04em;white-space:nowrap}
+  .badge i{width:7px;height:7px;border-radius:50%;background:#e8c37a;display:inline-block}
+  .tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;padding:0 30px 8px}
+  .tile{border:1px solid var(--line);border-radius:12px;padding:14px 16px;background:#fffefb}
+  .tile .k{font-size:12px;letter-spacing:.1em;color:var(--ink3)}
+  .tile .v{font-family:"DIN Alternate","Bahnschrift","Segoe UI",sans-serif;
+    font-size:34px;font-weight:700;line-height:1.15;margin-top:4px;font-variant-numeric:tabular-nums}
+  .tile .v small{font-size:15px;font-weight:500;color:var(--ink2);margin-left:4px}
+  .tile.red .v{color:var(--red)}
+  .tile.green .v{color:var(--green)}
+  .body{padding:14px 30px 6px}
+  .grid{display:grid;grid-template-columns:365px 1fr;gap:20px;align-items:start}
+  .panel{border-top:1px solid var(--line);padding-top:12px;margin-bottom:14px}
+  .panel h2{font-size:13px;letter-spacing:.14em;color:var(--ink3);font-weight:600;margin-bottom:10px}
+  .panel h2 span{color:var(--gold);margin-right:8px}
+  svg.ladder{width:100%;height:auto;display:block;margin:2px 0 4px}
+  .legend{font-size:12px;color:var(--ink3);line-height:1.7}
+  .rule{border:1px solid var(--line);border-radius:12px;padding:12px 14px;background:#fffefb;margin-bottom:10px}
+  .rule .row{display:flex;justify-content:space-between;align-items:baseline;
+    padding:6px 0;border-bottom:1px dashed var(--line);font-size:15px}
+  .rule .row:last-child{border-bottom:0}
+  .rule .row .lab{color:var(--ink2)}
+  .rule .row .val{font-family:"DIN Alternate","Bahnschrift","Segoe UI",sans-serif;
+    font-weight:700;font-size:19px;font-variant-numeric:tabular-nums}
+  .rule .row .val em{font-style:normal;font-size:12px;font-weight:500;color:var(--ink3);margin-left:6px}
+  .rule .cap{font-size:12px;color:var(--ink3);margin-top:4px}
+  table.sizes{width:100%;border-collapse:collapse;margin-top:8px;font-size:14px}
+  table.sizes th,table.sizes td{padding:7px 6px;border-bottom:1px solid var(--line);text-align:right}
+  table.sizes th:first-child,table.sizes td:first-child{text-align:left;color:var(--ink2)}
+  table.sizes thead th{font-weight:500;font-size:12px;color:var(--ink3);letter-spacing:.06em}
+  table.sizes td b{font-family:"DIN Alternate","Bahnschrift","Segoe UI",sans-serif;
+    font-size:18px;font-weight:700;font-variant-numeric:tabular-nums}
+  .formula{font-size:13.5px;line-height:1.75;color:var(--ink2);margin-top:8px}
+  .formula code{font-family:Consolas,"SFMono-Regular",monospace;background:#f3eee2;
+    border-radius:5px;padding:1px 6px;font-size:13px;color:var(--ink)}
+  .steps{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:4px}
+  .step{border:1px solid var(--line);border-radius:12px;padding:12px 14px;background:#fffefb}
+  .step .n{font-family:"DIN Alternate","Bahnschrift",sans-serif;font-size:13px;font-weight:700;
+    color:var(--gold);letter-spacing:.1em}
+  .step p{font-size:14.5px;line-height:1.6;margin-top:6px}
+  .chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:4px}
+  .chip{font-size:13.5px;padding:6px 11px;border-radius:8px;background:#f3eee2;color:var(--ink2);line-height:1.4}
+  .chip.stop{background:var(--green-soft);color:var(--green)}
+  .chip.tp{background:var(--red-soft);color:var(--red)}
+  .kill{list-style:none;font-size:14.5px;line-height:1.9;color:var(--ink2)}
+  .kill li{padding-left:18px;position:relative}
+  .kill li:before{content:"";position:absolute;left:2px;top:10px;width:6px;height:6px;border-radius:50%;background:var(--red)}
+  .foot{margin-top:14px;border-top:1px solid var(--line);padding:14px 30px 20px;
+    font-size:12px;line-height:1.8;color:var(--ink3)}
+  @media (max-width:720px){
+    body{padding:10px 8px 24px}
+    .hero{grid-template-columns:1fr;padding:22px 18px 12px}
+    h1{font-size:32px}
+    .tiles,.body,.top,.foot{padding-left:18px;padding-right:18px}
+    .grid{grid-template-columns:1fr}
+    .steps{grid-template-columns:1fr}
+    .tile .v{font-size:28px}
+  }
+  @media print{
+    body{background:#fff;padding:0}
+    .sheet{box-shadow:none;border:0;border-radius:0;max-width:none}
+  }
+
+  .scrollx{overflow-x:auto}
+  .tbl{width:100%;border-collapse:collapse;font-size:13.5px;min-width:660px}
+  .tbl th,.tbl td{padding:7px 8px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+  .tbl th:first-child,.tbl td:first-child{text-align:left}
+  .tbl thead th{font-weight:500;font-size:12px;color:var(--ink3);letter-spacing:.04em}
+  .tbl td b{font-family:"DIN Alternate","Bahnschrift","Segoe UI",sans-serif;font-size:15px;font-weight:700;font-variant-numeric:tabular-nums}
+  .tbl tr.hl td{background:#fbf4ea}
+  .chart-wrap{width:100%;overflow:hidden;border:1px solid var(--line);border-radius:12px;background:#fffefb;padding:8px 6px 2px}
+  .chart-wrap svg{width:100%;height:auto;display:block}
+  .kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:10px}
+  .kpi{border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:#fffefb}
+  .kpi .k{font-size:12px;color:var(--ink3);letter-spacing:.06em}
+  .kpi .v{font-family:"DIN Alternate","Bahnschrift","Segoe UI",sans-serif;font-size:24px;font-weight:700;margin-top:2px;font-variant-numeric:tabular-nums}
+  .kpi .s{font-size:12px;color:var(--ink3);margin-left:4px}
+  @media (max-width:720px){.kpis{grid-template-columns:repeat(2,1fr)}}
+
+  .chart-sub{font-size:12.5px;color:var(--ink3);margin:-2px 0 8px;letter-spacing:.02em;line-height:1.6}
+  .chart-legend{display:flex;gap:20px;flex-wrap:wrap;align-items:center;font-size:12.5px;color:var(--ink2);margin:0 0 8px;padding:0 4px}
+  .chart-legend i{display:inline-block;width:20px;height:3px;border-radius:2px;margin-right:7px;vertical-align:middle}
+
+  .feebars{display:flex;flex-direction:column;gap:10px;margin:6px 0 2px}
+  .feerow{display:grid;grid-template-columns:64px 1fr 150px;align-items:center;gap:12px}
+  .feerow .lab{font-size:14px;font-weight:600;color:var(--ink2);letter-spacing:.02em}
+  .feerow .track{height:16px;background:#f1ebde;border-radius:8px;overflow:hidden}
+  .feerow .bar{display:block;height:100%;border-radius:8px;background:#d8c7a6}
+  .feerow.hl .bar{background:var(--red)}
+  .feerow.hl .lab{color:var(--red)}
+  .feerow .amt{text-align:right;font-family:"DIN Alternate","Bahnschrift","Segoe UI",sans-serif;font-size:20px;font-weight:700;font-variant-numeric:tabular-nums}
+  .feerow .amt em{font-style:normal;font-size:12px;font-weight:500;color:var(--ink3);margin-left:6px}
+  .periods{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;margin-top:8px}
+  .per{border:1px solid var(--line);border-radius:10px;padding:9px 6px 8px;background:#fffefb;text-align:center}
+  .per .k{font-size:12px;color:var(--ink3);letter-spacing:.03em}
+  .per .v{font-family:"DIN Alternate","Bahnschrift","Segoe UI",sans-serif;font-size:21px;font-weight:700;margin-top:2px;font-variant-numeric:tabular-nums}
+  .pos{color:var(--red)} .neg{color:var(--green)} .zero{color:var(--ink2)}
+  @media (max-width:720px){.periods{grid-template-columns:repeat(3,1fr)} .feerow{grid-template-columns:52px 1fr 124px}}
+
+  .chart-wrap{position:relative}
+  .crosshair{position:absolute;top:8px;bottom:34px;width:1px;background:#b9ab8c;pointer-events:none;opacity:0;transition:opacity .12s}
+  .cross-v{position:absolute;pointer-events:none;display:none;white-space:nowrap;background:var(--ink);color:#f6f3ec;
+    font-size:12px;font-weight:600;padding:4px 8px;border-radius:6px;
+    font-variant-numeric:tabular-nums;line-height:1.5}
+  .cross-v .a{color:#f0b9b0}
+  .cross-v .b{color:#cfd3da}
+  @media print{.crosshair,.cross-v{display:none!important}}
+
+  .path{display:flex;gap:0;align-items:stretch;margin-top:4px}
+  .pnode{flex:1;position:relative;padding:10px 12px 10px 26px;background:#fffefb;border:1px solid var(--line);border-right:0}
+  .pnode:first-child{border-radius:10px 0 0 10px;padding-left:12px}
+  .pnode:last-child{border-right:1px solid var(--line);border-radius:0 10px 10px 0}
+  .pnode .tag{display:inline-block;font-size:11px;font-weight:700;letter-spacing:.06em;color:#fff;border-radius:5px;padding:2px 7px}
+  .pnode .t1{font-size:14.5px;font-weight:700;margin-top:6px}
+  .pnode .t2{font-size:12.5px;color:var(--ink2);line-height:1.55;margin-top:3px}
+  .pnode .arrow{position:absolute;right:-9px;top:50%;transform:translateY(-50%);z-index:2;
+    width:16px;height:16px;background:var(--card);border:1px solid var(--line);border-radius:50%;
+    display:flex;align-items:center;justify-content:center;font-size:10px;color:var(--gold);font-weight:700}
+  .t-gold{background:var(--gold)} .t-ink{background:var(--ink)} .t-red{background:var(--red)}
+  .freq{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+  .freq .f{font-size:13px;padding:6px 11px;border-radius:8px;background:#f3eee2;color:var(--ink2)}
+  .freq .f b{color:var(--ink)}
+  .expire-strip{display:flex;gap:10px;align-items:center;background:#fbf4ea;border:1px solid #ecd9b8;
+    border-radius:12px;padding:12px 16px;margin:14px 30px 0}
+  .expire-strip .lab{font-size:13px;color:var(--ink2);font-weight:600;white-space:nowrap}
+  .expire-strip .val{font-family:"DIN Alternate","Bahnschrift","Segoe UI",sans-serif;font-size:26px;font-weight:700;color:var(--ink)}
+  .expire-strip .why{font-size:12.5px;color:var(--ink3);line-height:1.6}
+  @media (max-width:720px){.path{flex-direction:column}.pnode{border-right:1px solid var(--line);border-radius:10px!important;padding-left:12px}.pnode .arrow{display:none}}
+
+  .after{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:4px}
+  .af{border:1px solid var(--line);border-radius:12px;padding:12px 14px;background:#fffefb}
+  .af .hd{display:flex;align-items:center;gap:8px;font-size:15px;font-weight:700}
+  .af .dot{width:9px;height:9px;border-radius:50%;display:inline-block}
+  .af .d-g{background:var(--red)} .af .d-s{background:var(--green)} .af .d-e{background:var(--ink3)}
+  .af .act{margin-top:7px;font-size:14px;font-weight:700}
+  .af .ok{color:var(--red)} .af .free{color:var(--ink2)}
+  .af p{font-size:13px;color:var(--ink2);line-height:1.65;margin-top:5px}
+  @media (max-width:720px){.after{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="sheet">
+  <div class="top">
+    <span>一创智富通 · 智能交易</span>
+    <span><b>示例参数</b> · 未实际下单</span>
+  </div>
+
+  <div class="hero">
+    <div>
+      <div class="kicker">参数包 · 第 20261220-01 期</div>
+      <h1>中远海控<small>601919</small></h1>
+      <div class="sub">回踩买入 ｜ 数据截至 2026-12-18 收盘</div>
+    </div>
+    <div class="badge"><i></i>下一交易日 9:30 起监控</div>
+  </div>
+
+  <div class="tiles">
+    <div class="tile">
+      <div class="k">监控价（触发）</div>
+      <div class="v">17.71</div>
+    </div>
+    <div class="tile">
+      <div class="k">委托价（定价买入）</div>
+      <div class="v">17.71</div>
+    </div>
+    <div class="tile">
+      <div class="k">仓位</div>
+      <div class="v">2<small>成仓</small></div>
+    </div>
+  </div>
+
+
+  <div class="expire-strip">
+    <span class="lab">有效期</span>
+    <span class="val">30 个交易日</span>
+    <span class="why">＝ 12-21 起至 <b>2027-01-29</b>（按该股历史波动测算，不是固定天数；到期未成交自动作废；2027 年交易日历发布后以更新期为准）<br>到期后我们会按最新行情重测并推送新一期参数，价格、有效期都可能变。</span>
+  </div>
+
+  <div class="body">
+    <div class="grid">
+      <!-- 价格阶梯 -->
+      <div>
+        <div class="panel">
+          <h2><span>01</span>价位阶梯</h2>
+          <svg class="ladder" viewBox="0 0 360 300" role="img" aria-label="价位阶梯：止盈 20.28，现价 17.74，触发 17.71，止损 17.40，20日低 17.12">
+            <defs>
+              <linearGradient id="tpG" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0" stop-color="#c0392b" stop-opacity=".16"/>
+                <stop offset="1" stop-color="#c0392b" stop-opacity=".03"/>
+              </linearGradient>
+              <linearGradient id="slG" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0" stop-color="#1e7d54" stop-opacity=".03"/>
+                <stop offset="1" stop-color="#c0392b" stop-opacity=".16"/>
+              </linearGradient>
+            </defs>
+            <rect x="52" y="47.6" width="250" height="173.6" fill="url(#tpG)"/>
+            <rect x="52" y="221.3" width="250" height="20.9" fill="url(#slG)"/>
+            <line x1="52" y1="26" x2="52" y2="276" stroke="#d9d2c3" stroke-width="1"/>
+            <line x1="52" y1="47.6" x2="302" y2="47.6" stroke="#c0392b" stroke-width="2"/>
+            <circle cx="52" cy="47.6" r="4.5" fill="#c0392b"/>
+            <text x="58" y="39.1" font-size="13" fill="#c0392b" font-weight="700">止盈 20.28　+14.51%</text>
+            <line x1="52" y1="219.2" x2="302" y2="219.2" stroke="#171a21" stroke-width="1.4" stroke-dasharray="5 4"/>
+            <text x="58" y="211.7" font-size="12.5" fill="#171a21">现价 17.74（12-18 收）</text>
+            <line x1="52" y1="221.3" x2="302" y2="221.3" stroke="#a8834a" stroke-width="2.2"/>
+            <rect x="47.5" y="221.3" width="9" height="9" fill="#a8834a"/>
+            <text x="58" y="243.3" font-size="13.5" fill="#7a5c2e" font-weight="700">触发 / 基准 17.71</text>
+            <line x1="52" y1="242.2" x2="302" y2="242.2" stroke="#1e7d54" stroke-width="2"/>
+            <circle cx="52" cy="242.2" r="4.5" fill="#1e7d54"/>
+            <text x="58" y="235.7" font-size="13" fill="#1e7d54" font-weight="700">止损 17.40　−1.75%</text>
+            <line x1="52" y1="261.1" x2="302" y2="261.1" stroke="#9aa0a8" stroke-width="1.3" stroke-dasharray="3 4"/>
+            <text x="58" y="283" font-size="12" fill="#8b8f99">20 日低点 17.12（跌破作废）</text>
+          </svg>
+        </div>
+
+        <div class="panel">
+          <h2><span>03</span>下多少（按成仓）</h2>
+          <div class="formula">
+            <b style="color:var(--ink)">2 成仓 = 账户总资产的 20%</b><br>
+            股数 = <code>账户权益 × 20% ÷ 17.71</code>，向下取整到 100 股
+          </div>
+          <table class="sizes">
+            <thead><tr><th>账户权益</th><th>股数</th><th>手数</th></tr></thead>
+            <tbody>
+              <tr><td>10 万</td><td>1,100 股</td><td><b>11 手</b></td></tr>
+              <tr><td>30 万</td><td>3,300 股</td><td><b>33 手</b></td></tr>
+              <tr><td>50 万</td><td>5,600 股</td><td><b>56 手</b></td></tr>
+              <tr><td>100 万</td><td>11,300 股</td><td><b>113 手</b></td></tr>
+            </tbody>
+          </table>
+          <div class="legend" style="margin-top:6px">低于 0.9 万权益不足 1 手，不参与。</div>
+        </div>
+      </div>
+
+      <!-- 右侧 -->
+      <div>
+        <div class="panel">
+          <h2><span>02</span>成交后这样挂</h2>
+          <div class="rule">
+            <div class="row"><span class="lab">策略</span><span class="val">止盈止损</span></div>
+            <div class="row"><span class="lab">基准价</span><span class="val">17.71</span></div>
+            <div class="row"><span class="lab">止损幅度 ≤</span><span class="val" style="color:var(--green)">1.75%<em>≈ 17.40</em></span></div>
+            <div class="row"><span class="lab">止盈幅度 ≥</span><span class="val" style="color:var(--red)">14.51%<em>≈ 20.28</em></span></div>
+            <div class="row"><span class="lab">委托价</span><span class="val">即时买一价</span></div>
+            <div class="cap">备选：两张「定价卖出」17.40 / 20.28。</div>
+          </div>
+          <div class="chips">
+            <span class="chip tp">止盈 +14.51%</span>
+            <span class="chip stop">止损 −1.75%</span>
+            <span class="chip">一手 100 股起</span>
+            <span class="chip">9:30–11:30 · 13:00–14:57 监控</span>
+          </div>
+        </div>
+
+        <div class="panel">
+          <h2><span>04</span>时间表与作废条件</h2>
+          <div class="rule" style="margin-bottom:10px">
+            <div class="row"><span class="lab">监控开始</span><span class="val">12-21 9:30<em>盘后挂单次日生效</em></span></div>
+            <div class="row"><span class="lab">复核日 / 到期日</span><span class="val">12-25 / 01-29<em>到期即作废</em></span></div>
+            <div class="row"><span class="lab">最晚离场</span><span class="val">01-29 收盘前</span></div>
+          </div>
+          <ul class="kill">
+            <li>收盘跌破 20 日低点 <b>17.12</b></li>
+            <li>日波动 ATR14＝0.39，变动超 <b>30%</b></li>
+            <li>标的除权除息、改过交易密码（要重新验证）</li>
+            <li>看到更新期号，以新一期为准</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h2><span>05</span>使用路径（对照智富通 App）</h2>
+      <div class="path">
+        <div class="pnode">
+          <span class="tag t-gold">第 1 步 · 一次性</span>
+          <div class="t1">开通智能交易</div>
+          <div class="t2">交易 → 智能交易 → 任一策略，按提示签风险揭示书并开通（C3 及以上）。之后不用再做。</div>
+          <span class="arrow">→</span>
+        </div>
+        <div class="pnode">
+          <span class="tag t-gold">第 2 步 · 每期 1 次</span>
+          <div class="t1">挂「定价买入」</div>
+          <div class="t2">收到新一期参数包当天：监控价 17.71、委托价 17.71、数量按成仓表、截止 01-29。挂完等触发，不用盯盘。</div>
+          <span class="arrow">→</span>
+        </div>
+        <div class="pnode">
+          <span class="tag t-ink">第 3 步 · 成交当天</span>
+          <div class="t1">挂「止盈止损」</div>
+          <div class="t2">收到成交提醒后：基准价 17.71、止损 1.75%、止盈 14.51%、委托价选即时买一价。不成交就不用挂。</div>
+          <span class="arrow">→</span>
+        </div>
+        <div class="pnode">
+          <span class="tag t-red">第 4 步 · 到期 1 次</span>
+          <div class="t1">撤单 / 换新期</div>
+          <div class="t2">01-29 收盘前撤掉没成交、没触发的单；收到新一期参数包就重复第 2 步。触发过的单已自动结束。</div>
+        </div>
+      </div>
+      <div class="freq">
+        <span class="f">设置频率：<b>每期只设 1 次买入单</b>，不是每天设</span>
+        <span class="f">成交后<b>当次再设 1 次</b>卖出单</span>
+        <span class="f">日常<b>不需要盯盘</b>，云端自动监控</span>
+        <span class="f">每天 15:30 后看一眼有没有<b>新一期 / 作废通知</b></span>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h2><span>06</span>触发之后：三种结局各做什么</h2>
+      <div class="after">
+        <div class="af">
+          <div class="hd"><span class="dot d-g"></span>触发止盈（约 20.28）</div>
+          <div class="act ok">什么都不用做，已自动了结</div>
+          <p>「止盈止损」单触发即自动卖出并结束；买入单早已随触发失效。本期到此完结，等下一期参数即可。</p>
+        </div>
+        <div class="af">
+          <div class="hd"><span class="dot d-s"></span>触发止损（约 17.40）</div>
+          <div class="act ok">什么都不用做，已自动了结</div>
+          <p>同上，触发即自动卖出离场。不用补仓、不要为了「回本」继续持这只票等下一期——是否再参与只看新一期参数是否覆盖它。</p>
+        </div>
+        <div class="af">
+          <div class="hd"><span class="dot d-e"></span>到期仍未触发（01-29）</div>
+          <div class="act free">要动手：全部撤单</div>
+          <p>没成交的买入单、没触发的卖出单，收盘前手动撤掉；或收到新一期后按新参数重挂。挂着不管会一直占着监控名额。</p>
+        </div>
+      </div>
+      <div class="freq">
+        <span class="f">止盈/止损都是<b>一次有效</b>：触发即自动委托卖出并结束，无需任何手动操作</span>
+        <span class="f">唯一例外是 T+1：当天买入的仓位，<b>卖出单最早次日生效</b>，这一天内别手动乱动</span>
+      </div>
+    </div>
+
+    <div class="panel" style="margin-bottom:6px">
+      <h2><span>07</span>纪律</h2>
+      <div class="chips">
+        <span class="chip">没成交不改价追</span>
+        <span class="chip">成交不漏挂止损</span>
+        <span class="chip">到期不续</span>
+        <span class="chip">下跌不补仓</span>
+        <span class="chip">不拆单</span>
+        <span class="chip">触发≠成交：可能不成交或滑价</span>
+        <span class="chip">T+1：当天买当天不能卖</span>
+        <span class="chip">首次使用需开通智能交易权限（C3+）</span>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h2><span>08</span>手续费对比（止盈往返 · 约 9.9 万元买入额）</h2>
+      <div class="feebars">
+        <div class="feerow hl"><span class="lab">万 1</span><span class="track"><span class="bar" style="width:48.5%"></span></span><span class="amt">80.19<em>元 / 往返</em></span></div>
+        <div class="feerow"><span class="lab">万 2</span><span class="track"><span class="bar" style="width:61.4%"></span></span><span class="amt">101.46<em>元 / 往返</em></span></div>
+        <div class="feerow"><span class="lab">万 3</span><span class="track"><span class="bar" style="width:74.3%"></span></span><span class="amt">122.73<em>元 / 往返</em></span></div>
+        <div class="feerow"><span class="lab">万 5</span><span class="track"><span class="bar" style="width:100.0%"></span></span><span class="amt">165.28<em>元 / 往返</em></span></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel" style="margin-bottom:6px">
+      <h2><span>09</span>策略历史回测（2022-06 ~ 2026-12，约 4 年半）</h2>
+      <div class="chart-sub">同卡规则 · 单笔顺序 · 2 成仓复利 · 已扣费用 · 历史回测不代表未来</div>
+      <div class="chart-legend">
+        <span><i style="background:#c0392b"></i>策略净值（左轴，起点 100）</span>
+        <span><i style="background:#9aa1ab"></i>中远海控收盘价（右轴，元）</span>
+      </div>
+      <div class="chart-wrap" id="btchart">
+<svg id="btsvg" viewBox="0 0 820 326" role="img" aria-label="策略净值与股价对照"><defs><linearGradient id="pg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c0392b" stop-opacity=".14"/><stop offset="1" stop-color="#c0392b" stop-opacity="0"/></linearGradient></defs><line x1="54" y1="26" x2="54" y2="282" stroke="#cfc7b6" stroke-width="1"/><line x1="770" y1="26" x2="770" y2="282" stroke="#cfc7b6" stroke-width="1"/><line x1="54" y1="282.0" x2="770" y2="282.0" stroke="#e9e3d6" stroke-width="1" stroke-dasharray="2 5"/><text x="46" y="286.0" text-anchor="end" font-size="11.5" fill="#c0392b" font-weight="600">95</text><line x1="54" y1="218.0" x2="770" y2="218.0" stroke="#e9e3d6" stroke-width="1" stroke-dasharray="2 5"/><text x="46" y="222.0" text-anchor="end" font-size="11.5" fill="#c0392b" font-weight="600">109</text><line x1="54" y1="154.0" x2="770" y2="154.0" stroke="#e9e3d6" stroke-width="1" stroke-dasharray="2 5"/><text x="46" y="158.0" text-anchor="end" font-size="11.5" fill="#c0392b" font-weight="600">124</text><line x1="54" y1="90.0" x2="770" y2="90.0" stroke="#e9e3d6" stroke-width="1" stroke-dasharray="2 5"/><text x="46" y="94.0" text-anchor="end" font-size="11.5" fill="#c0392b" font-weight="600">138</text><line x1="54" y1="26.0" x2="770" y2="26.0" stroke="#e9e3d6" stroke-width="1" stroke-dasharray="2 5"/><text x="46" y="30.0" text-anchor="end" font-size="11.5" fill="#c0392b" font-weight="600">153</text><text x="778" y="286.0" font-size="11.5" fill="#6f7681">4</text><text x="778" y="222.0" font-size="11.5" fill="#6f7681">7</text><text x="778" y="158.0" font-size="11.5" fill="#6f7681">11</text><text x="778" y="94.0" font-size="11.5" fill="#6f7681">15</text><text x="778" y="30.0" font-size="11.5" fill="#6f7681">19</text><line x1="54.0" y1="282" x2="54.0" y2="288" stroke="#cfc7b6" stroke-width="1"/><text x="54.0" y="302" text-anchor="middle" font-size="11.5" fill="#6f7681">2022-06</text><line x1="232.8" y1="282" x2="232.8" y2="288" stroke="#cfc7b6" stroke-width="1"/><text x="232.8" y="302" text-anchor="middle" font-size="11.5" fill="#6f7681">2023-07</text><line x1="411.7" y1="282" x2="411.7" y2="288" stroke="#cfc7b6" stroke-width="1"/><text x="411.7" y="302" text-anchor="middle" font-size="11.5" fill="#6f7681">2024-09</text><line x1="590.5" y1="282" x2="590.5" y2="288" stroke="#cfc7b6" stroke-width="1"/><text x="590.5" y="302" text-anchor="middle" font-size="11.5" fill="#6f7681">2025-10</text><line x1="769.4" y1="282" x2="769.4" y2="288" stroke="#cfc7b6" stroke-width="1"/><text x="769.4" y="302" text-anchor="middle" font-size="11.5" fill="#6f7681">2026-12</text><line x1="54" y1="259.9" x2="770" y2="259.9" stroke="#c0392b" stroke-width="0.8" stroke-dasharray="3 4" opacity="0.55"/><polygon points="89.6,282.0 89.6,260.9 97.4,262.2 101.9,267.0 106.5,279.3 109.1,280.0 115.6,276.1 120.1,269.9 122.7,254.6 130.5,242.0 136.3,227.1 148.6,224.7 162.9,208.5 166.7,209.4 173.9,199.3 190.7,195.9 197.8,198.1 199.8,201.5 205.0,203.6 208.9,203.8 210.8,205.6 223.1,200.6 226.4,186.1 227.7,185.4 229.0,186.3 231.5,187.1 245.8,188.9 248.4,188.4 267.8,186.0 273.0,186.5 280.1,188.3 298.9,171.2 309.9,171.3 324.2,155.3 340.4,156.3 355.3,138.0 368.9,116.7 376.7,104.6 384.5,110.7 387.1,110.8 392.9,114.4 399.4,119.1 409.1,120.6 411.0,123.4 412.3,125.6 436.3,116.1 446.7,120.4 470.0,119.8 471.3,119.8 483.0,121.8 484.9,123.2 501.7,117.6 516.6,96.4 527.0,96.4 547.7,84.9 566.5,85.9 571.1,87.0 573.7,88.1 576.3,90.6 579.5,92.3 608.0,90.3 625.5,92.4 632.6,94.9 638.5,96.6 642.4,77.8 649.5,71.1 657.9,70.4 663.1,72.3 665.7,72.4 670.2,73.0 689.7,75.0 694.8,77.2 716.2,57.5 731.8,56.8 734.4,57.4 743.4,58.1 749.9,59.1 765.5,52.0 765.5,282.0" fill="url(#pg)" stroke="none"/><polyline fill="none" stroke="#c0392b" stroke-width="2.2" points="89.6,260.9 97.4,262.2 101.9,267.0 106.5,279.3 109.1,280.0 115.6,276.1 120.1,269.9 122.7,254.6 130.5,242.0 136.3,227.1 148.6,224.7 162.9,208.5 166.7,209.4 173.9,199.3 190.7,195.9 197.8,198.1 199.8,201.5 205.0,203.6 208.9,203.8 210.8,205.6 223.1,200.6 226.4,186.1 227.7,185.4 229.0,186.3 231.5,187.1 245.8,188.9 248.4,188.4 267.8,186.0 273.0,186.5 280.1,188.3 298.9,171.2 309.9,171.3 324.2,155.3 340.4,156.3 355.3,138.0 368.9,116.7 376.7,104.6 384.5,110.7 387.1,110.8 392.9,114.4 399.4,119.1 409.1,120.6 411.0,123.4 412.3,125.6 436.3,116.1 446.7,120.4 470.0,119.8 471.3,119.8 483.0,121.8 484.9,123.2 501.7,117.6 516.6,96.4 527.0,96.4 547.7,84.9 566.5,85.9 571.1,87.0 573.7,88.1 576.3,90.6 579.5,92.3 608.0,90.3 625.5,92.4 632.6,94.9 638.5,96.6 642.4,77.8 649.5,71.1 657.9,70.4 663.1,72.3 665.7,72.4 670.2,73.0 689.7,75.0 694.8,77.2 716.2,57.5 731.8,56.8 734.4,57.4 743.4,58.1 749.9,59.1 765.5,52.0"/><polyline fill="none" stroke="#9aa1ab" stroke-width="1.3" points="54.0,218.4 54.6,220.1 55.3,217.5 55.9,209.2 56.6,212.8 57.2,227.1 57.9,228.6 58.5,231.3 59.2,231.3 59.8,219.1 60.5,226.1 61.1,225.2 61.8,225.2 62.4,228.8 63.1,231.7 63.7,231.9 64.4,232.9 65.0,230.2 65.7,223.5 66.3,229.1 67.0,229.0 67.6,229.3 68.3,228.5 68.9,223.5 69.6,228.6 70.2,215.0 70.8,213.0 71.5,215.2 72.1,218.6 72.8,219.4 73.4,222.3 74.1,223.9 74.7,217.7 75.4,218.2 76.0,218.7 76.7,225.4 77.3,222.3 78.0,229.3 78.6,229.1 79.3,230.8 79.9,231.9 80.6,232.0 81.2,234.9 81.9,246.9 82.5,246.7 83.2,244.8 83.8,240.5 84.5,235.8 85.1,235.3 85.8,237.3 86.4,234.2 87.0,231.2 87.7,235.4 88.3,236.1 89.0,235.9 89.6,238.5 90.3,234.4 90.9,232.2 91.6,232.0 92.2,233.9 92.9,226.1 93.5,231.0 94.2,234.1 94.8,220.3 95.5,223.9 96.1,232.4 96.8,238.7 97.4,240.2 98.1,237.7 98.7,236.8 99.4,239.9 100.0,239.4 100.7,239.9 101.3,242.3 101.9,245.5 102.6,251.8 103.2,259.1 103.9,257.6 104.5,254.3 105.2,256.7 105.8,261.8 106.5,273.9 107.1,272.6 107.8,277.5 108.4,277.0 109.1,278.0 109.7,280.1 110.4,273.1 111.0,272.7 111.7,275.1 112.3,271.7 113.0,269.8 113.6,270.7 114.3,268.1 114.9,272.7 115.6,271.7 116.2,276.0 116.9,273.4 117.5,272.9 118.1,270.4 118.8,274.1 119.4,274.4 120.1,270.7 120.7,270.7 121.4,273.4 122.0,267.8 122.7,260.8 123.3,262.9 124.0,263.9 124.6,263.0 125.3,261.8 125.9,260.1 126.6,259.5 127.2,259.3 127.9,261.8 128.5,264.4 129.2,263.0 129.8,255.7 130.5,253.0 131.1,257.2 131.8,254.0 132.4,255.2 133.1,253.5 133.7,250.6 134.3,250.8 135.0,252.0 135.6,243.8 136.3,242.8 136.9,237.7 137.6,239.9 138.2,239.2 138.9,242.3 139.5,244.8 140.2,244.3 140.8,247.9 141.5,241.7 142.1,246.5 142.8,248.7 143.4,249.4 144.1,248.0 144.7,249.4 145.4,254.3 146.0,253.0 146.7,254.3 147.3,258.8 148.0,256.2 148.6,256.4 149.3,257.2 149.9,257.2 150.5,256.7 151.2,257.2 151.8,257.9 152.5,258.6 153.1,260.1 153.8,258.9 154.4,257.8 155.1,256.6 155.7,256.7 156.4,256.6 157.0,254.0 157.7,254.0 158.3,250.4 159.0,246.9 159.6,247.0 160.3,250.1 160.9,249.6 161.6,249.2 162.2,247.9 162.9,245.7 163.5,247.0 164.2,248.0 164.8,247.7 165.4,249.2 166.1,250.6 166.7,251.4 167.4,249.9 168.0,246.5 168.7,246.9 169.3,248.0 170.0,248.9 170.6,249.6 171.3,247.9 171.9,246.7 172.6,241.2 173.2,239.4 173.9,239.7 174.5,239.7 175.2,241.6 175.8,240.9 176.5,245.0 177.1,244.0 177.8,247.7 178.4,239.0 179.1,242.6 179.7,242.3 180.4,242.6 181.0,243.1 181.6,242.4 182.3,236.6 182.9,238.2 183.6,239.0 184.2,239.9 184.9,240.4 185.5,236.8 186.2,243.6 186.8,247.7 187.5,246.9 188.1,248.0 188.8,247.2 189.4,246.2 190.1,248.7 190.7,244.8 191.4,242.6 192.0,242.6 192.7,236.6 193.3,233.9 194.0,235.3 194.6,233.2 195.3,237.8 195.9,238.2 196.6,239.7 197.2,242.8 197.8,244.8 198.5,242.3 199.1,243.8 199.8,247.2 200.4,239.4 201.1,238.0 201.7,240.5 202.4,238.5 203.0,240.2 203.7,237.7 204.3,241.6 205.0,243.6 205.6,243.4 206.3,242.3 206.9,241.1 207.6,241.7 208.2,246.0 208.9,246.2 209.5,244.5 210.2,247.0 210.8,248.7 211.5,253.7 212.1,253.8 212.8,252.3 213.4,251.3 214.0,252.6 214.7,253.2 215.3,249.6 216.0,249.9 216.6,251.4 217.3,251.4 217.9,251.1 218.6,250.3 219.2,247.7 219.9,247.9 220.5,249.7 221.2,249.9 221.8,248.4 222.5,246.3 223.1,247.9 223.8,248.7 224.4,247.7 225.1,245.8 225.7,235.3 226.4,234.8 227.0,238.2 227.7,237.3 228.3,238.8 229.0,239.7 229.6,241.9 230.2,241.6 230.9,242.4 231.5,243.1 232.2,240.2 232.8,238.2 233.5,239.0 234.1,239.0 234.8,240.0 235.4,239.2 236.1,239.5 236.7,240.5 237.4,235.8 238.0,235.4 238.7,236.6 239.3,237.8 240.0,237.8 240.6,238.8 241.3,239.5 241.9,240.4 242.6,240.2 243.2,238.8 243.9,242.3 244.5,243.8 245.1,243.1 245.8,245.5 246.4,245.0 247.1,244.8 247.7,248.6 248.4,248.0 249.0,248.9 249.7,246.3 250.3,247.9 251.0,245.3 251.6,245.3 252.3,241.2 252.9,240.9 253.6,239.9 254.2,238.3 254.9,238.5 255.5,240.2 256.2,241.1 256.8,242.1 257.5,241.2 258.1,241.1 258.8,240.9 259.4,238.8 260.1,239.4 260.7,239.5 261.3,239.4 262.0,238.5 262.6,237.8 263.3,237.3 263.9,236.1 264.6,238.8 265.2,240.5 265.9,240.7 266.5,241.1 267.2,245.8 267.8,246.5 268.5,243.3 269.1,244.8 269.8,243.8 270.4,242.1 271.1,241.4 271.7,245.5 272.4,245.0 273.0,246.0 273.7,245.8 274.3,242.4 275.0,242.4 275.6,242.1 276.3,242.3 276.9,241.4 277.5,243.3 278.2,241.6 278.8,240.7 279.5,243.1 280.1,244.0 280.8,243.1 281.4,243.6 282.1,242.6 282.7,242.3 283.4,242.4 284.0,241.6 284.7,241.9 285.3,242.8 286.0,243.3 286.6,241.9 287.3,242.8 287.9,240.4 288.6,239.9 289.2,239.4 289.9,241.1 290.5,240.0 291.2,237.3 291.8,239.7 292.5,236.6 293.1,238.8 293.7,239.4 294.4,238.2 295.0,238.7 295.7,237.7 296.3,235.8 297.0,236.6 297.6,235.8 298.3,237.0 298.9,226.7 299.6,227.4 300.2,228.5 300.9,227.9 301.5,225.6 302.2,232.4 302.8,233.1 303.5,233.6 304.1,235.3 304.8,235.9 305.4,231.3 306.1,230.3 306.7,227.6 307.4,228.6 308.0,229.5 308.6,233.7 309.3,239.9 309.9,240.7 310.6,237.5 311.2,232.2 311.9,233.6 312.5,236.8 313.2,236.6 313.8,236.5 314.5,239.4 315.1,237.3 315.8,233.2 316.4,227.9 317.1,225.4 317.7,226.1 318.4,228.5 319.0,229.6 319.7,230.5 320.3,231.3 321.0,230.8 321.6,228.1 322.3,227.9 322.9,227.8 323.6,224.0 324.2,223.2 324.8,220.8 325.5,216.4 326.1,215.8 326.8,220.8 327.4,219.6 328.1,221.8 328.7,220.3 329.4,221.6 330.0,221.3 330.7,220.6 331.3,221.5 332.0,221.5 332.6,217.5 333.3,217.2 333.9,221.0 334.6,222.7 335.2,220.1 335.9,221.5 336.5,220.3 337.2,224.4 337.8,223.3 338.5,223.2 339.1,224.7 339.8,225.0 340.4,225.4 341.0,223.9 341.7,222.3 342.3,222.8 343.0,222.1 343.6,219.1 344.3,218.9 344.9,217.9 345.6,219.8 346.2,219.4 346.9,218.9 347.5,218.1 348.2,215.0 348.8,216.5 349.5,214.0 350.1,214.3 350.8,212.1 351.4,211.1 352.1,212.3 352.7,209.2 353.4,206.1 354.0,206.1 354.7,206.1 355.3,198.6 356.0,194.4 356.6,193.5 357.2,191.1 357.9,172.1 358.5,171.7 359.2,159.5 359.8,161.3 360.5,155.9 361.1,158.9 361.8,159.6 362.4,153.8 363.1,156.2 363.7,160.7 364.4,158.4 365.0,158.3 365.7,142.9 366.3,134.6 367.0,133.2 367.6,142.9 368.3,142.9 368.9,125.6 369.6,116.7 370.2,116.7 370.9,112.1 371.5,106.5 372.2,135.8 372.8,139.2 373.4,143.3 374.1,140.0 374.7,143.3 375.4,133.9 376.0,133.7 376.7,122.2 377.3,121.8 378.0,129.0 378.6,130.8 379.3,131.4 379.9,139.4 380.6,131.4 381.2,125.7 381.9,121.8 382.5,131.7 383.2,130.7 383.8,134.1 384.5,149.9 385.1,147.9 385.8,150.4 386.4,153.3 387.1,164.6 387.7,165.6 388.3,165.8 389.0,170.2 389.6,169.2 390.3,170.5 390.9,171.6 391.6,172.1 392.2,172.7 392.9,175.6 393.5,176.8 394.2,172.7 394.8,175.5 395.5,171.2 396.1,169.3 396.8,169.9 397.4,177.0 398.1,178.7 398.7,176.0 399.4,183.7 400.0,185.5 400.7,184.5 401.3,182.5 402.0,186.2 402.6,182.6 403.3,179.4 403.9,178.9 404.5,183.8 405.2,181.9 405.8,181.1 406.5,184.5 407.1,182.5 407.8,183.3 408.4,184.3 409.1,188.2 409.7,181.9 410.4,183.7 411.0,187.4 411.7,188.6 412.3,191.5 413.0,193.4 413.6,197.1 414.3,197.4 414.9,197.8 415.6,194.0 416.2,192.2 416.9,185.7 417.5,179.6 418.2,174.1 418.8,169.5 419.5,160.0 420.1,156.2 420.7,147.7 421.4,142.4 422.0,127.6 422.7,112.3 423.3,139.9 424.0,129.0 424.6,135.6 425.3,133.2 425.9,139.0 426.6,140.9 427.2,147.2 427.9,144.0 428.5,139.0 429.2,133.2 429.8,133.9 430.5,133.9 431.1,135.4 431.8,136.5 432.4,139.0 433.1,142.3 433.7,138.0 434.4,123.3 435.0,126.4 435.7,124.4 436.3,130.7 436.9,129.3 437.6,133.4 438.2,136.5 438.9,139.4 439.5,137.7 440.2,141.4 440.8,139.2 441.5,137.0 442.1,139.7 442.8,139.0 443.4,139.4 444.1,145.8 444.7,148.0 445.4,150.8 446.0,149.8 446.7,155.2 447.3,154.9 448.0,149.6 448.6,143.8 449.3,144.6 449.9,146.9 450.6,145.5 451.2,145.3 451.8,146.3 452.5,144.1 453.1,139.2 453.8,143.3 454.4,136.3 455.1,131.9 455.7,131.2 456.4,134.2 457.0,139.7 457.7,136.1 458.3,129.6 459.0,130.0 459.6,129.1 460.3,127.4 460.9,118.9 461.6,122.3 462.2,130.3 462.9,131.5 463.5,131.7 464.2,134.9 464.8,135.8 465.5,145.7 466.1,145.5 466.8,144.6 467.4,139.5 468.0,139.2 468.7,140.9 469.3,143.1 470.0,145.2 470.6,146.0 471.3,147.0 471.9,142.6 472.6,143.4 473.2,143.3 473.9,146.3 474.5,145.3 475.2,137.7 475.8,141.6 476.5,137.1 477.1,137.0 477.8,138.3 478.4,137.1 479.1,134.1 479.7,137.1 480.4,138.8 481.0,141.9 481.7,141.9 482.3,148.2 483.0,151.5 483.6,150.9 484.2,152.1 484.9,154.4 485.5,156.1 486.2,154.7 486.8,153.0 487.5,151.8 488.1,152.3 488.8,151.6 489.4,151.3 490.1,146.2 490.7,147.0 491.4,144.1 492.0,142.9 492.7,141.4 493.3,143.4 494.0,140.2 494.6,143.4 495.3,137.7 495.9,136.6 496.6,138.8 497.2,139.5 497.9,140.2 498.5,138.5 499.2,138.8 499.8,137.8 500.4,145.2 501.1,169.3 501.7,160.0 502.4,156.6 503.0,145.8 503.7,147.9 504.3,145.2 505.0,143.4 505.6,141.9 506.3,144.0 506.9,144.1 507.6,144.8 508.2,145.0 508.9,143.3 509.5,144.0 510.2,141.4 510.8,140.4 511.5,139.9 512.1,141.7 512.8,138.3 513.4,134.2 514.1,136.5 514.7,132.4 515.4,126.6 516.0,119.4 516.6,107.5 517.3,112.8 517.9,113.0 518.6,109.4 519.2,107.8 519.9,103.2 520.5,101.7 521.2,104.3 521.8,104.9 522.5,112.1 523.1,109.2 523.8,107.2 524.4,107.2 525.1,110.1 525.7,111.6 526.4,115.2 527.0,115.0 527.7,115.3 528.3,114.0 529.0,113.5 529.6,115.2 530.3,110.6 530.9,111.8 531.5,108.0 532.2,108.0 532.8,111.8 533.5,108.2 534.1,109.2 534.8,110.6 535.4,112.3 536.1,113.3 536.7,112.6 537.4,112.6 538.0,109.2 538.7,108.9 539.3,104.8 540.0,105.1 540.6,106.3 541.3,107.8 541.9,109.4 542.6,109.5 543.2,109.4 543.9,107.7 544.5,107.3 545.2,106.7 545.8,110.4 546.5,108.4 547.1,102.9 547.7,93.2 548.4,94.4 549.0,90.5 549.7,88.9 550.3,96.8 551.0,98.0 551.6,96.6 552.3,102.4 552.9,104.8 553.6,106.5 554.2,105.5 554.9,102.6 555.5,102.4 556.2,99.8 556.8,101.9 557.5,102.1 558.1,102.2 558.8,103.8 559.4,105.5 560.1,106.5 560.7,108.4 561.4,103.9 562.0,102.1 562.7,101.9 563.3,97.3 563.9,96.9 564.6,102.2 565.2,97.3 565.9,108.5 566.5,110.1 567.2,107.7 567.8,110.6 568.5,110.6 569.1,111.3 569.8,109.4 570.4,111.4 571.1,112.4 571.7,111.9 572.4,113.1 573.0,114.1 573.7,115.0 574.3,114.3 575.0,118.6 575.6,115.3 576.3,123.0 576.9,121.3 577.6,123.0 578.2,124.0 578.9,124.2 579.5,126.1 580.1,124.5 580.8,123.9 581.4,121.5 582.1,122.8 582.7,115.5 583.4,117.7 584.0,113.5 584.7,114.0 585.3,115.7 586.0,114.5 586.6,112.8 587.3,112.4 587.9,112.1 588.6,106.0 589.2,107.8 589.9,106.5 590.5,105.8 591.2,103.6 591.8,100.5 592.5,103.2 593.1,103.4 593.8,101.2 594.4,96.3 595.0,96.8 595.7,97.1 596.3,95.9 597.0,94.6 597.6,98.1 598.3,102.4 598.9,104.3 599.6,99.5 600.2,102.4 600.9,104.3 601.5,106.7 602.2,107.7 602.8,108.9 603.5,109.4 604.1,110.4 604.8,101.7 605.4,104.4 606.1,104.3 606.7,103.2 607.4,104.1 608.0,106.3 608.7,104.6 609.3,104.9 610.0,103.2 610.6,104.1 611.2,103.1 611.9,104.3 612.5,101.0 613.2,97.5 613.8,98.8 614.5,98.0 615.1,96.9 615.8,98.0 616.4,100.9 617.1,99.7 617.7,100.2 618.4,99.2 619.0,100.7 619.7,105.5 620.3,104.3 621.0,105.6 621.6,106.5 622.3,105.5 622.9,106.7 623.6,106.3 624.2,109.4 624.9,110.2 625.5,113.3 626.2,113.0 626.8,110.4 627.4,112.4 628.1,111.4 628.7,113.6 629.4,112.8 630.0,114.5 630.7,114.5 631.3,112.6 632.0,114.1 632.6,118.2 633.3,117.0 633.9,111.1 634.6,110.7 635.2,112.4 635.9,112.1 636.5,113.0 637.2,111.3 637.8,111.8 638.5,115.5 639.1,106.7 639.8,107.2 640.4,102.6 641.1,103.6 641.7,96.3 642.4,70.2 643.0,89.3 643.6,90.5 644.3,90.3 644.9,94.9 645.6,96.9 646.2,91.0 646.9,87.7 647.5,90.5 648.2,85.4 648.8,84.3 649.5,83.3 650.1,87.1 650.8,89.6 651.4,97.3 652.1,95.2 652.7,100.9 653.4,99.3 654.0,100.9 654.7,97.5 655.3,103.6 656.0,100.7 656.6,100.3 657.3,103.1 657.9,102.1 658.6,100.3 659.2,100.3 659.8,100.3 660.5,102.2 661.1,101.2 661.8,102.4 662.4,105.1 663.1,108.5 663.7,110.9 664.4,110.2 665.0,113.0 665.7,113.1 666.3,114.0 667.0,117.4 667.6,116.9 668.3,114.7 668.9,118.7 669.6,118.4 670.2,119.6 670.9,120.3 671.5,119.9 672.2,119.3 672.8,119.3 673.5,115.7 674.1,117.9 674.7,120.8 675.4,120.5 676.0,112.4 676.7,109.4 677.3,110.4 678.0,109.7 678.6,111.3 679.3,115.0 679.9,117.9 680.6,118.4 681.2,106.1 681.9,105.3 682.5,109.9 683.2,112.8 683.8,103.8 684.5,103.4 685.1,107.0 685.8,113.8 686.4,116.9 687.1,111.1 687.7,112.4 688.4,116.7 689.0,120.1 689.7,124.2 690.3,118.2 690.9,121.0 691.6,120.8 692.2,123.9 692.9,123.7 693.5,123.5 694.2,125.9 694.8,127.6 695.5,127.1 696.1,118.1 696.8,113.6 697.4,116.2 698.1,113.5 698.7,114.7 699.4,113.6 700.0,111.3 700.7,106.3 701.3,102.1 702.0,103.9 702.6,104.1 703.3,97.5 703.9,98.5 704.6,93.9 705.2,91.7 705.9,90.8 706.5,91.0 707.1,88.9 707.8,86.9 708.4,84.3 709.1,85.5 709.7,84.0 710.4,90.1 711.0,89.4 711.7,90.0 712.3,88.9 713.0,85.4 713.6,88.1 714.3,89.1 714.9,92.0 715.6,89.6 716.2,79.7 716.9,73.9 717.5,69.9 718.2,68.3 718.8,62.0 719.5,55.0 720.1,61.0 720.8,62.4 721.4,60.3 722.1,64.2 722.7,62.2 723.3,62.5 724.0,71.6 724.6,69.5 725.3,78.2 725.9,79.2 726.6,76.8 727.2,70.0 727.9,72.8 728.5,76.0 729.2,77.5 729.8,79.6 730.5,72.8 731.1,74.6 731.8,77.5 732.4,67.1 733.1,69.7 733.7,73.1 734.4,74.1 735.0,71.4 735.7,73.6 736.3,72.9 737.0,69.0 737.6,67.8 738.2,64.4 738.9,59.8 739.5,57.1 740.2,63.4 740.8,64.2 741.5,66.8 742.1,68.5 742.8,68.5 743.4,75.0 744.1,74.5 744.7,65.8 745.4,61.9 746.0,64.1 746.7,60.5 747.3,40.6 748.0,38.3 748.6,41.1 749.3,39.0 749.9,43.1 750.6,46.9 751.2,49.2 751.9,56.2 752.5,54.4 753.2,56.9 753.8,54.4 754.4,50.6 755.1,47.9 755.7,45.0 756.4,47.2 757.0,42.4 757.7,44.0 758.3,41.9 759.0,49.2 759.6,43.3 760.3,46.7 760.9,46.0 761.6,41.9 762.2,37.8 762.9,40.7 763.5,39.2 764.2,35.3 764.8,35.6 765.5,40.9 766.1,45.5 766.8,47.7 767.4,48.2 768.1,47.5 768.7,50.4 769.4,49.1 770.0,42.3"/></svg><div class="crosshair" id="chline"></div><div class="cross-v" id="chtip"></div>
+      </div>
+      <div class="kpis">
+        <div class="kpi"><div class="k">净值（起点 100）</div><div class="v">147.0<span class="s">+47.0%</span></div></div>
+        <div class="kpi"><div class="k">最大回撤（对起点 100）</div><div class="v">4.3%</div></div>
+        <div class="kpi"><div class="k">成交笔数</div><div class="v">77<span class="s">笔</span></div></div>
+        <div class="kpi"><div class="k">止盈触发笔数</div><div class="v">12<span class="s">/ 77 笔</span></div></div>
+      </div>
+      <div class="chart-sub" style="margin:12px 0 4px">区间收益（净值口径）</div>
+      <div class="periods">
+        <div class="per"><div class="k">近1月</div><div class="v pos">+1.10%</div></div>
+        <div class="per"><div class="k">近3月</div><div class="v pos">+0.86%</div></div>
+        <div class="per"><div class="k">近6月</div><div class="v pos">+3.34%</div></div>
+        <div class="per"><div class="k">近1年</div><div class="v pos">+6.26%</div></div>
+        <div class="per"><div class="k">近2年</div><div class="v pos">+11.75%</div></div>
+        <div class="per"><div class="k">近3年</div><div class="v pos">+22.46%</div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="foot">
+    示例参数按真实行情计算，未实际下单；不构成投资建议，不承诺收益。
+  </div>
+</div>
+<script>
+(function(){
+  var wrap=document.getElementById('btchart'); if(!wrap) return;
+  var svg=wrap.querySelector('svg');
+  var line=document.getElementById('chline'), tip=document.getElementById('chtip');
+  var DATES=["2022-06-01","2022-06-02","2022-06-06","2022-06-07","2022-06-08","2022-06-09","2022-06-10","2022-06-13","2022-06-14","2022-06-15","2022-06-16","2022-06-17","2022-06-20","2022-06-21","2022-06-22","2022-06-23","2022-06-24","2022-06-27","2022-06-28","2022-06-29","2022-06-30","2022-07-01","2022-07-04","2022-07-05","2022-07-06","2022-07-07","2022-07-08","2022-07-11","2022-07-12","2022-07-13","2022-07-14","2022-07-15","2022-07-18","2022-07-19","2022-07-20","2022-07-21","2022-07-22","2022-07-25","2022-07-26","2022-07-27","2022-07-28","2022-07-29","2022-08-01","2022-08-02","2022-08-03","2022-08-04","2022-08-05","2022-08-08","2022-08-09","2022-08-10","2022-08-11","2022-08-12","2022-08-15","2022-08-16","2022-08-17","2022-08-18","2022-08-19","2022-08-22","2022-08-23","2022-08-24","2022-08-25","2022-08-26","2022-08-29","2022-08-30","2022-08-31","2022-09-01","2022-09-02","2022-09-05","2022-09-06","2022-09-07","2022-09-08","2022-09-09","2022-09-13","2022-09-14","2022-09-15","2022-09-16","2022-09-19","2022-09-20","2022-09-21","2022-09-22","2022-09-23","2022-09-26","2022-09-27","2022-09-28","2022-09-29","2022-09-30","2022-10-10","2022-10-11","2022-10-12","2022-10-13","2022-10-14","2022-10-17","2022-10-18","2022-10-19","2022-10-20","2022-10-21","2022-10-24","2022-10-25","2022-10-26","2022-10-27","2022-10-28","2022-10-31","2022-11-01","2022-11-02","2022-11-03","2022-11-04","2022-11-07","2022-11-08","2022-11-09","2022-11-10","2022-11-11","2022-11-14","2022-11-15","2022-11-16","2022-11-17","2022-11-18","2022-11-21","2022-11-22","2022-11-23","2022-11-24","2022-11-25","2022-11-28","2022-11-29","2022-11-30","2022-12-01","2022-12-02","2022-12-05","2022-12-06","2022-12-07","2022-12-08","2022-12-09","2022-12-12","2022-12-13","2022-12-14","2022-12-15","2022-12-16","2022-12-19","2022-12-20","2022-12-21","2022-12-22","2022-12-23","2022-12-26","2022-12-27","2022-12-28","2022-12-29","2022-12-30","2023-01-03","2023-01-04","2023-01-05","2023-01-06","2023-01-09","2023-01-10","2023-01-11","2023-01-12","2023-01-13","2023-01-16","2023-01-17","2023-01-18","2023-01-19","2023-01-20","2023-01-30","2023-01-31","2023-02-01","2023-02-02","2023-02-03","2023-02-06","2023-02-07","2023-02-08","2023-02-09","2023-02-10","2023-02-13","2023-02-14","2023-02-15","2023-02-16","2023-02-17","2023-02-20","2023-02-21","2023-02-22","2023-02-23","2023-02-24","2023-02-27","2023-02-28","2023-03-01","2023-03-02","2023-03-03","2023-03-06","2023-03-07","2023-03-08","2023-03-09","2023-03-10","2023-03-13","2023-03-14","2023-03-15","2023-03-16","2023-03-17","2023-03-20","2023-03-21","2023-03-22","2023-03-23","2023-03-24","2023-03-27","2023-03-28","2023-03-29","2023-03-30","2023-03-31","2023-04-03","2023-04-04","2023-04-06","2023-04-07","2023-04-10","2023-04-11","2023-04-12","2023-04-13","2023-04-14","2023-04-17","2023-04-18","2023-04-19","2023-04-20","2023-04-21","2023-04-24","2023-04-25","2023-04-26","2023-04-27","2023-04-28","2023-05-04","2023-05-05","2023-05-08","2023-05-09","2023-05-10","2023-05-11","2023-05-12","2023-05-15","2023-05-16","2023-05-17","2023-05-18","2023-05-19","2023-05-22","2023-05-23","2023-05-24","2023-05-25","2023-05-26","2023-05-29","2023-05-30","2023-05-31","2023-06-01","2023-06-02","2023-06-05","2023-06-06","2023-06-07","2023-06-08","2023-06-09","2023-06-12","2023-06-13","2023-06-14","2023-06-15","2023-06-16","2023-06-19","2023-06-20","2023-06-21","2023-06-26","2023-06-27","2023-06-28","2023-06-29","2023-06-30","2023-07-03","2023-07-04","2023-07-05","2023-07-06","2023-07-07","2023-07-10","2023-07-11","2023-07-12","2023-07-13","2023-07-14","2023-07-17","2023-07-18","2023-07-19","2023-07-20","2023-07-21","2023-07-24","2023-07-25","2023-07-26","2023-07-27","2023-07-28","2023-07-31","2023-08-01","2023-08-02","2023-08-03","2023-08-04","2023-08-07","2023-08-08","2023-08-09","2023-08-10","2023-08-11","2023-08-14","2023-08-15","2023-08-16","2023-08-17","2023-08-18","2023-08-21","2023-08-22","2023-08-23","2023-08-24","2023-08-25","2023-08-28","2023-08-29","2023-08-30","2023-08-31","2023-09-01","2023-09-04","2023-09-05","2023-09-06","2023-09-07","2023-09-08","2023-09-11","2023-09-12","2023-09-13","2023-09-14","2023-09-15","2023-09-18","2023-09-19","2023-09-20","2023-09-21","2023-09-22","2023-09-25","2023-09-26","2023-09-27","2023-09-28","2023-10-09","2023-10-10","2023-10-11","2023-10-12","2023-10-13","2023-10-16","2023-10-17","2023-10-18","2023-10-19","2023-10-20","2023-10-23","2023-10-24","2023-10-25","2023-10-26","2023-10-27","2023-10-30","2023-10-31","2023-11-01","2023-11-02","2023-11-03","2023-11-06","2023-11-07","2023-11-08","2023-11-09","2023-11-10","2023-11-13","2023-11-14","2023-11-15","2023-11-16","2023-11-17","2023-11-20","2023-11-21","2023-11-22","2023-11-23","2023-11-24","2023-11-27","2023-11-28","2023-11-29","2023-11-30","2023-12-01","2023-12-04","2023-12-05","2023-12-06","2023-12-07","2023-12-08","2023-12-11","2023-12-12","2023-12-13","2023-12-14","2023-12-15","2023-12-18","2023-12-19","2023-12-20","2023-12-21","2023-12-22","2023-12-25","2023-12-26","2023-12-27","2023-12-28","2023-12-29","2024-01-02","2024-01-03","2024-01-04","2024-01-05","2024-01-08","2024-01-09","2024-01-10","2024-01-11","2024-01-12","2024-01-15","2024-01-16","2024-01-17","2024-01-18","2024-01-19","2024-01-22","2024-01-23","2024-01-24","2024-01-25","2024-01-26","2024-01-29","2024-01-30","2024-01-31","2024-02-01","2024-02-02","2024-02-05","2024-02-06","2024-02-07","2024-02-08","2024-02-19","2024-02-20","2024-02-21","2024-02-22","2024-02-23","2024-02-26","2024-02-27","2024-02-28","2024-02-29","2024-03-01","2024-03-04","2024-03-05","2024-03-06","2024-03-07","2024-03-08","2024-03-11","2024-03-12","2024-03-13","2024-03-14","2024-03-15","2024-03-18","2024-03-19","2024-03-20","2024-03-21","2024-03-22","2024-03-25","2024-03-26","2024-03-27","2024-03-28","2024-03-29","2024-04-01","2024-04-02","2024-04-03","2024-04-08","2024-04-09","2024-04-10","2024-04-11","2024-04-12","2024-04-15","2024-04-16","2024-04-17","2024-04-18","2024-04-19","2024-04-22","2024-04-23","2024-04-24","2024-04-25","2024-04-26","2024-04-29","2024-04-30","2024-05-06","2024-05-07","2024-05-08","2024-05-09","2024-05-10","2024-05-13","2024-05-14","2024-05-15","2024-05-16","2024-05-17","2024-05-20","2024-05-21","2024-05-22","2024-05-23","2024-05-24","2024-05-27","2024-05-28","2024-05-29","2024-05-30","2024-05-31","2024-06-03","2024-06-04","2024-06-05","2024-06-06","2024-06-07","2024-06-11","2024-06-12","2024-06-13","2024-06-14","2024-06-17","2024-06-18","2024-06-19","2024-06-20","2024-06-21","2024-06-24","2024-06-25","2024-06-26","2024-06-27","2024-06-28","2024-07-01","2024-07-02","2024-07-03","2024-07-04","2024-07-05","2024-07-08","2024-07-09","2024-07-10","2024-07-11","2024-07-12","2024-07-15","2024-07-16","2024-07-17","2024-07-18","2024-07-19","2024-07-22","2024-07-23","2024-07-24","2024-07-25","2024-07-26","2024-07-29","2024-07-30","2024-07-31","2024-08-01","2024-08-02","2024-08-05","2024-08-06","2024-08-07","2024-08-08","2024-08-09","2024-08-12","2024-08-13","2024-08-14","2024-08-15","2024-08-16","2024-08-19","2024-08-20","2024-08-21","2024-08-22","2024-08-23","2024-08-26","2024-08-27","2024-08-28","2024-08-29","2024-08-30","2024-09-02","2024-09-03","2024-09-04","2024-09-05","2024-09-06","2024-09-09","2024-09-10","2024-09-11","2024-09-12","2024-09-13","2024-09-18","2024-09-19","2024-09-20","2024-09-23","2024-09-24","2024-09-25","2024-09-26","2024-09-27","2024-09-30","2024-10-08","2024-10-09","2024-10-10","2024-10-11","2024-10-14","2024-10-15","2024-10-16","2024-10-17","2024-10-18","2024-10-21","2024-10-22","2024-10-23","2024-10-24","2024-10-25","2024-10-28","2024-10-29","2024-10-30","2024-10-31","2024-11-01","2024-11-04","2024-11-05","2024-11-06","2024-11-07","2024-11-08","2024-11-11","2024-11-12","2024-11-13","2024-11-14","2024-11-15","2024-11-18","2024-11-19","2024-11-20","2024-11-21","2024-11-22","2024-11-25","2024-11-26","2024-11-27","2024-11-28","2024-11-29","2024-12-02","2024-12-03","2024-12-04","2024-12-05","2024-12-06","2024-12-09","2024-12-10","2024-12-11","2024-12-12","2024-12-13","2024-12-16","2024-12-17","2024-12-18","2024-12-19","2024-12-20","2024-12-23","2024-12-24","2024-12-25","2024-12-26","2024-12-27","2024-12-30","2024-12-31","2025-01-02","2025-01-03","2025-01-06","2025-01-07","2025-01-08","2025-01-09","2025-01-10","2025-01-13","2025-01-14","2025-01-15","2025-01-16","2025-01-17","2025-01-20","2025-01-21","2025-01-22","2025-01-23","2025-01-24","2025-01-27","2025-02-05","2025-02-06","2025-02-07","2025-02-10","2025-02-11","2025-02-12","2025-02-13","2025-02-14","2025-02-17","2025-02-18","2025-02-19","2025-02-20","2025-02-21","2025-02-24","2025-02-25","2025-02-26","2025-02-27","2025-02-28","2025-03-03","2025-03-04","2025-03-05","2025-03-06","2025-03-07","2025-03-10","2025-03-11","2025-03-12","2025-03-13","2025-03-14","2025-03-17","2025-03-18","2025-03-19","2025-03-20","2025-03-21","2025-03-24","2025-03-25","2025-03-26","2025-03-27","2025-03-28","2025-03-31","2025-04-01","2025-04-02","2025-04-03","2025-04-07","2025-04-08","2025-04-09","2025-04-10","2025-04-11","2025-04-14","2025-04-15","2025-04-16","2025-04-17","2025-04-18","2025-04-21","2025-04-22","2025-04-23","2025-04-24","2025-04-25","2025-04-28","2025-04-29","2025-04-30","2025-05-06","2025-05-07","2025-05-08","2025-05-09","2025-05-12","2025-05-13","2025-05-14","2025-05-15","2025-05-16","2025-05-19","2025-05-20","2025-05-21","2025-05-22","2025-05-23","2025-05-26","2025-05-27","2025-05-28","2025-05-29","2025-05-30","2025-06-03","2025-06-04","2025-06-05","2025-06-06","2025-06-09","2025-06-10","2025-06-11","2025-06-12","2025-06-13","2025-06-16","2025-06-17","2025-06-18","2025-06-19","2025-06-20","2025-06-23","2025-06-24","2025-06-25","2025-06-26","2025-06-27","2025-06-30","2025-07-01","2025-07-02","2025-07-03","2025-07-04","2025-07-07","2025-07-08","2025-07-09","2025-07-10","2025-07-11","2025-07-14","2025-07-15","2025-07-16","2025-07-17","2025-07-18","2025-07-21","2025-07-22","2025-07-23","2025-07-24","2025-07-25","2025-07-28","2025-07-29","2025-07-30","2025-07-31","2025-08-01","2025-08-04","2025-08-05","2025-08-06","2025-08-07","2025-08-08","2025-08-11","2025-08-12","2025-08-13","2025-08-14","2025-08-15","2025-08-18","2025-08-19","2025-08-20","2025-08-21","2025-08-22","2025-08-25","2025-08-26","2025-08-27","2025-08-28","2025-08-29","2025-09-01","2025-09-02","2025-09-03","2025-09-04","2025-09-05","2025-09-08","2025-09-09","2025-09-10","2025-09-11","2025-09-12","2025-09-15","2025-09-16","2025-09-17","2025-09-18","2025-09-19","2025-09-22","2025-09-23","2025-09-24","2025-09-25","2025-09-26","2025-09-29","2025-09-30","2025-10-09","2025-10-10","2025-10-13","2025-10-14","2025-10-15","2025-10-16","2025-10-17","2025-10-20","2025-10-21","2025-10-22","2025-10-23","2025-10-24","2025-10-27","2025-10-28","2025-10-29","2025-10-30","2025-10-31","2025-11-03","2025-11-04","2025-11-05","2025-11-06","2025-11-07","2025-11-10","2025-11-11","2025-11-12","2025-11-13","2025-11-14","2025-11-17","2025-11-18","2025-11-19","2025-11-20","2025-11-21","2025-11-24","2025-11-25","2025-11-26","2025-11-27","2025-11-28","2025-12-01","2025-12-02","2025-12-03","2025-12-04","2025-12-05","2025-12-08","2025-12-09","2025-12-10","2025-12-11","2025-12-12","2025-12-15","2025-12-16","2025-12-17","2025-12-18","2025-12-19","2025-12-22","2025-12-23","2025-12-24","2025-12-25","2025-12-26","2025-12-29","2025-12-30","2025-12-31","2026-01-05","2026-01-06","2026-01-07","2026-01-08","2026-01-09","2026-01-12","2026-01-13","2026-01-14","2026-01-15","2026-01-16","2026-01-19","2026-01-20","2026-01-21","2026-01-22","2026-01-23","2026-01-26","2026-01-27","2026-01-28","2026-01-29","2026-01-30","2026-02-02","2026-02-03","2026-02-04","2026-02-05","2026-02-06","2026-02-09","2026-02-10","2026-02-11","2026-02-12","2026-02-13","2026-02-24","2026-02-25","2026-02-26","2026-02-27","2026-03-02","2026-03-03","2026-03-04","2026-03-05","2026-03-06","2026-03-09","2026-03-10","2026-03-11","2026-03-12","2026-03-13","2026-03-16","2026-03-17","2026-03-18","2026-03-19","2026-03-20","2026-03-23","2026-03-24","2026-03-25","2026-03-26","2026-03-27","2026-03-30","2026-03-31","2026-04-01","2026-04-02","2026-04-03","2026-04-07","2026-04-08","2026-04-09","2026-04-10","2026-04-13","2026-04-14","2026-04-15","2026-04-16","2026-04-17","2026-04-20","2026-04-21","2026-04-22","2026-04-23","2026-04-24","2026-04-27","2026-04-28","2026-04-29","2026-04-30","2026-05-06","2026-05-07","2026-05-08","2026-05-11","2026-05-12","2026-05-13","2026-05-14","2026-05-15","2026-05-18","2026-05-19","2026-05-20","2026-05-21","2026-05-22","2026-05-25","2026-05-26","2026-05-27","2026-05-28","2026-05-29","2026-06-01","2026-06-02","2026-06-03","2026-06-04","2026-06-05","2026-06-08","2026-06-09","2026-06-10","2026-06-11","2026-06-12","2026-06-15","2026-06-16","2026-06-17","2026-06-18","2026-06-22","2026-06-23","2026-06-24","2026-06-25","2026-06-26","2026-06-29","2026-06-30","2026-07-01","2026-07-02","2026-07-03","2026-07-06","2026-07-07","2026-07-08","2026-07-09","2026-07-10","2026-07-13","2026-07-14","2026-07-15","2026-07-16","2026-07-17","2026-07-20","2026-07-21","2026-07-22","2026-07-23","2026-07-24","2026-07-27","2026-07-28","2026-07-29","2026-07-30","2026-07-31","2026-08-03","2026-08-04","2026-08-05","2026-08-06","2026-08-07","2026-08-10","2026-08-11","2026-08-12","2026-08-13","2026-08-14","2026-08-17","2026-08-18","2026-08-19","2026-08-20","2026-08-21","2026-08-24","2026-08-25","2026-08-26","2026-08-27","2026-08-28","2026-08-31","2026-09-01","2026-09-02","2026-09-03","2026-09-04","2026-09-07","2026-09-08","2026-09-09","2026-09-10","2026-09-11","2026-09-14","2026-09-15","2026-09-16","2026-09-17","2026-09-18","2026-09-21","2026-09-22","2026-09-23","2026-09-24","2026-09-28","2026-09-29","2026-09-30","2026-10-08","2026-10-09","2026-10-12","2026-10-13","2026-10-14","2026-10-15","2026-10-16","2026-10-19","2026-10-20","2026-10-21","2026-10-22","2026-10-23","2026-10-26","2026-10-27","2026-10-28","2026-10-29","2026-10-30","2026-11-02","2026-11-03","2026-11-04","2026-11-05","2026-11-06","2026-11-09","2026-11-10","2026-11-11","2026-11-12","2026-11-13","2026-11-16","2026-11-17","2026-11-18","2026-11-19","2026-11-20","2026-11-23","2026-11-24","2026-11-25","2026-11-26","2026-11-27","2026-11-30","2026-12-01","2026-12-02","2026-12-03","2026-12-04","2026-12-07","2026-12-08","2026-12-09","2026-12-10","2026-12-11","2026-12-14","2026-12-15","2026-12-16","2026-12-17","2026-12-18"], NET=[100.0,100.0,100.0,100.0,100.0,100.0,100.0,100.0,100.0,100.0,100.0,100.0,100.0,100.0,100.0,100.0,100.0,100.0,100.0,100.0,100.0,100.0,100.0,100.0,100.0,100.0,100.0,100.0,100.0,100.0,100.0,100.0,100.0,100.0,100.0,100.0,100.0,100.0,100.0,100.0,100.0,100.0,100.0,100.0,100.0,100.0,100.0,100.0,100.0,100.0,100.0,100.0,100.0,100.0,100.0,99.77,99.77,99.77,99.77,99.77,99.77,99.77,99.77,99.77,99.77,99.77,99.77,99.47,99.47,99.47,99.47,99.47,99.47,99.47,98.39,98.39,98.39,98.39,98.39,98.39,98.39,95.6,95.6,95.6,95.6,95.45,95.45,95.45,95.45,95.45,95.45,95.45,95.45,95.45,95.45,96.34,96.34,96.34,96.34,96.34,96.34,96.34,97.74,97.74,97.74,97.74,101.2,101.2,101.2,101.2,101.2,101.2,101.2,101.2,101.2,101.2,101.2,101.2,104.04,104.04,104.04,104.04,104.04,104.04,104.04,104.04,104.04,107.41,107.41,107.41,107.41,107.41,107.41,107.41,107.41,107.41,107.41,107.41,107.41,107.41,107.41,107.41,107.41,107.41,107.41,107.41,107.96,107.96,107.96,107.96,107.96,107.96,107.96,107.96,107.96,107.96,107.96,107.96,107.96,107.96,107.96,107.96,107.96,107.96,107.96,107.96,107.96,107.96,111.62,111.62,111.62,111.62,111.62,111.62,111.41,111.41,111.41,111.41,111.41,111.41,111.41,111.41,111.41,111.41,111.41,113.71,113.71,113.71,113.71,113.71,113.71,113.71,113.71,113.71,113.71,113.71,113.71,113.71,113.71,113.71,113.71,113.71,113.71,113.71,113.71,113.71,113.71,113.71,113.71,113.71,113.71,114.46,114.46,114.46,114.46,114.46,114.46,114.46,114.46,114.46,114.46,114.46,113.98,113.98,113.98,113.2,113.2,113.2,113.2,113.2,113.2,113.2,113.2,112.73,112.73,112.73,112.73,112.73,112.73,112.68,112.68,112.68,112.27,112.27,112.27,112.27,112.27,112.27,112.27,112.27,112.27,112.27,112.27,112.27,112.27,112.27,112.27,112.27,112.27,112.27,112.27,113.41,113.41,113.41,113.41,113.41,116.68,116.68,116.85,116.85,116.64,116.64,116.64,116.64,116.47,116.47,116.47,116.47,116.47,116.47,116.47,116.47,116.47,116.47,116.47,116.47,116.47,116.47,116.47,116.47,116.47,116.47,116.47,116.47,116.47,116.47,116.06,116.06,116.06,116.06,116.17,116.17,116.17,116.17,116.17,116.17,116.17,116.17,116.17,116.17,116.17,116.17,116.17,116.17,116.17,116.17,116.17,116.17,116.17,116.17,116.17,116.17,116.17,116.17,116.17,116.17,116.17,116.17,116.17,116.17,116.72,116.72,116.72,116.72,116.72,116.72,116.72,116.72,116.59,116.59,116.59,116.59,116.59,116.59,116.59,116.59,116.59,116.59,116.59,116.18,116.18,116.18,116.18,116.18,116.18,116.18,116.18,116.18,116.18,116.18,116.18,116.18,116.18,116.18,116.18,116.18,116.18,116.18,116.18,116.18,116.18,116.18,116.18,116.18,116.18,116.18,116.18,116.18,120.05,120.05,120.05,120.05,120.05,120.05,120.05,120.05,120.05,120.05,120.05,120.05,120.05,120.05,120.05,120.05,120.05,120.03,120.03,120.03,120.03,120.03,120.03,120.03,120.03,120.03,120.03,120.03,120.03,120.03,120.03,120.03,120.03,120.03,120.03,120.03,120.03,120.03,120.03,123.66,123.66,123.66,123.66,123.66,123.66,123.66,123.66,123.66,123.66,123.66,123.66,123.66,123.66,123.66,123.66,123.66,123.66,123.66,123.66,123.66,123.66,123.66,123.66,123.66,123.43,123.43,123.43,123.43,123.43,123.43,123.43,123.43,123.43,123.43,123.43,123.43,123.43,123.43,123.43,123.43,123.43,123.43,123.43,123.43,123.43,123.43,123.43,127.57,127.57,127.57,127.57,127.57,127.57,127.57,127.57,127.57,127.57,127.57,127.57,127.57,127.57,127.57,127.57,127.57,127.57,127.57,127.57,127.57,132.38,132.38,132.38,132.38,132.38,132.38,132.38,132.38,132.38,132.38,132.38,132.38,135.12,135.12,135.12,135.12,135.12,135.12,135.12,135.12,135.12,135.12,135.12,135.12,133.73,133.73,133.73,133.73,133.71,133.71,133.71,133.71,133.71,133.71,133.71,133.71,133.71,132.91,132.91,132.91,132.91,132.91,132.91,132.91,132.91,132.91,132.91,131.84,131.84,131.84,131.84,131.84,131.84,131.84,131.84,131.84,131.84,131.84,131.84,131.84,131.84,131.84,131.49,131.49,131.49,130.86,130.86,130.36,130.36,130.36,130.36,130.36,130.36,130.36,130.36,130.36,130.36,130.36,130.36,130.36,130.36,130.36,130.36,130.36,130.36,130.36,130.36,130.36,130.36,130.36,130.36,130.36,130.36,130.36,130.36,130.36,130.36,130.36,130.36,130.36,130.36,130.36,130.36,130.36,132.52,132.52,132.52,132.52,132.52,132.52,132.52,132.52,132.52,132.52,132.52,132.52,132.52,132.52,132.52,132.52,131.55,131.55,131.55,131.55,131.55,131.55,131.55,131.55,131.55,131.55,131.55,131.55,131.55,131.55,131.55,131.55,131.55,131.55,131.55,131.55,131.55,131.55,131.55,131.55,131.55,131.55,131.55,131.55,131.55,131.55,131.55,131.55,131.55,131.55,131.55,131.55,131.69,131.69,131.67,131.67,131.67,131.67,131.67,131.67,131.67,131.67,131.67,131.67,131.67,131.67,131.67,131.67,131.67,131.67,131.67,131.67,131.22,131.22,131.22,130.9,130.9,130.9,130.9,130.9,130.9,130.9,130.9,130.9,130.9,130.9,130.9,130.9,130.9,130.9,130.9,130.9,130.9,130.9,130.9,130.9,130.9,130.9,130.9,130.9,130.9,132.18,132.18,132.18,132.18,132.18,132.18,132.18,132.18,132.18,132.18,132.18,132.18,132.18,132.18,132.18,132.18,132.18,132.18,132.18,132.18,132.18,132.18,132.18,136.96,136.96,136.96,136.96,136.96,136.96,136.96,136.96,136.96,136.96,136.96,136.96,136.96,136.96,136.96,136.96,136.96,136.96,136.96,136.96,136.96,136.96,136.96,136.96,136.96,136.96,136.96,136.96,136.96,136.96,136.96,136.96,136.96,136.96,136.96,136.96,136.96,136.96,136.96,136.96,136.96,136.96,136.96,136.96,136.96,136.96,136.96,136.96,139.56,139.56,139.56,139.56,139.56,139.56,139.56,139.56,139.56,139.56,139.56,139.56,139.56,139.56,139.56,139.56,139.56,139.56,139.56,139.56,139.56,139.56,139.56,139.56,139.56,139.56,139.56,139.56,139.56,139.34,139.34,139.34,139.34,139.34,139.34,139.34,139.09,139.09,139.09,139.09,138.85,138.85,138.85,138.85,138.29,138.29,138.29,138.29,138.29,137.89,137.89,137.89,137.89,137.89,137.89,137.89,137.89,137.89,137.89,137.89,137.89,137.89,137.89,137.89,137.89,137.89,137.89,137.89,137.89,137.89,137.89,137.89,137.89,137.89,137.89,137.89,137.89,137.89,137.89,137.89,137.89,137.89,137.89,137.89,137.89,137.89,137.89,137.89,137.89,137.89,137.89,137.89,137.89,138.35,138.35,138.35,138.35,138.35,138.35,138.35,138.35,138.35,138.35,138.35,138.35,138.35,138.35,138.35,138.35,138.35,138.35,138.35,138.35,138.35,138.35,138.35,138.35,138.35,138.35,138.35,137.87,137.87,137.87,137.87,137.87,137.87,137.87,137.87,137.87,137.87,137.87,137.3,137.3,137.3,137.3,137.3,137.3,137.3,137.3,137.3,136.92,136.92,136.92,136.92,136.92,136.92,141.17,141.17,141.17,141.17,141.17,141.17,141.17,141.17,141.17,141.17,141.17,142.69,142.69,142.69,142.69,142.69,142.69,142.69,142.69,142.69,142.69,142.69,142.69,142.69,142.85,142.85,142.85,142.85,142.85,142.85,142.85,142.85,142.43,142.43,142.43,142.43,142.39,142.39,142.39,142.39,142.39,142.39,142.39,142.26,142.26,142.26,142.26,142.26,142.26,142.26,142.26,142.26,142.26,142.26,142.26,142.26,142.26,142.26,142.26,142.26,142.26,142.26,142.26,142.26,142.26,142.26,142.26,142.26,142.26,142.26,142.26,142.26,142.26,141.81,141.81,141.81,141.81,141.81,141.81,141.81,141.81,141.31,141.31,141.31,141.31,141.31,141.31,141.31,141.31,141.31,141.31,141.31,141.31,141.31,141.31,141.31,141.31,141.31,141.31,141.31,141.31,141.31,141.31,141.31,141.31,141.31,141.31,141.31,141.31,141.31,141.31,141.31,141.31,141.31,145.76,145.76,145.76,145.76,145.76,145.76,145.76,145.76,145.76,145.76,145.76,145.76,145.76,145.76,145.76,145.76,145.76,145.76,145.76,145.76,145.76,145.76,145.76,145.76,145.92,145.92,145.92,145.92,145.79,145.79,145.79,145.79,145.79,145.79,145.79,145.79,145.79,145.79,145.79,145.79,145.79,145.79,145.63,145.63,145.63,145.63,145.63,145.63,145.63,145.63,145.63,145.63,145.41,145.41,145.41,145.41,145.41,145.41,145.41,145.41,145.41,145.41,145.41,145.41,145.41,145.41,145.41,145.41,145.41,145.41,145.41,145.41,145.41,145.41,145.41,145.41,147.01,147.01,147.01,147.01,147.01,147.01,147.01,147.01], PRICE=[7.4,7.3,7.45,7.94,7.73,6.89,6.8,6.64,6.64,7.36,6.95,7.0,7.0,6.79,6.62,6.61,6.55,6.71,7.1,6.77,6.78,6.76,6.81,7.1,6.8,7.6,7.72,7.59,7.39,7.34,7.17,7.08,7.44,7.41,7.38,6.99,7.17,6.76,6.77,6.67,6.61,6.6,6.43,5.73,5.74,5.85,6.1,6.38,6.41,6.29,6.47,6.65,6.4,6.36,6.37,6.22,6.46,6.59,6.6,6.49,6.95,6.66,6.48,7.29,7.08,6.58,6.21,6.12,6.27,6.32,6.14,6.17,6.14,6.0,5.81,5.44,5.01,5.1,5.29,5.15,4.85,4.14,4.22,3.93,3.96,3.9,3.78,4.19,4.21,4.07,4.27,4.38,4.33,4.48,4.21,4.27,4.02,4.17,4.2,4.35,4.13,4.11,4.33,4.33,4.17,4.5,4.91,4.79,4.73,4.78,4.85,4.95,4.99,5.0,4.85,4.7,4.78,5.21,5.37,5.12,5.31,5.24,5.34,5.51,5.5,5.43,5.91,5.97,6.27,6.14,6.18,6.0,5.85,5.88,5.67,6.03,5.75,5.62,5.58,5.66,5.58,5.29,5.37,5.29,5.03,5.18,5.17,5.12,5.12,5.15,5.12,5.08,5.04,4.95,5.02,5.09,5.16,5.15,5.16,5.31,5.31,5.52,5.73,5.72,5.54,5.57,5.59,5.67,5.8,5.72,5.66,5.68,5.59,5.51,5.46,5.55,5.75,5.73,5.66,5.61,5.57,5.67,5.74,6.06,6.17,6.15,6.15,6.04,6.08,5.84,5.9,5.68,6.19,5.98,6.0,5.98,5.95,5.99,6.33,6.24,6.19,6.14,6.11,6.32,5.92,5.68,5.73,5.66,5.71,5.77,5.62,5.85,5.98,5.98,6.33,6.49,6.41,6.53,6.26,6.24,6.15,5.97,5.85,6.0,5.91,5.71,6.17,6.25,6.1,6.22,6.12,6.27,6.04,5.92,5.93,6.0,6.07,6.03,5.78,5.77,5.87,5.72,5.62,5.33,5.32,5.41,5.47,5.39,5.36,5.57,5.55,5.46,5.46,5.48,5.53,5.68,5.67,5.56,5.55,5.64,5.76,5.67,5.62,5.68,5.79,6.41,6.44,6.24,6.29,6.2,6.15,6.02,6.04,5.99,5.95,6.12,6.24,6.19,6.19,6.13,6.18,6.16,6.1,6.38,6.4,6.33,6.26,6.26,6.2,6.16,6.11,6.12,6.2,6.0,5.91,5.95,5.81,5.84,5.85,5.63,5.66,5.61,5.76,5.67,5.82,5.82,6.06,6.08,6.14,6.23,6.22,6.12,6.07,6.01,6.06,6.07,6.08,6.2,6.17,6.16,6.17,6.22,6.26,6.29,6.36,6.2,6.1,6.09,6.07,5.79,5.75,5.94,5.85,5.91,6.01,6.05,5.81,5.84,5.78,5.79,5.99,5.99,6.01,6.0,6.05,5.94,6.04,6.09,5.95,5.9,5.95,5.92,5.98,6.0,5.99,6.04,6.02,5.97,5.94,6.02,5.97,6.11,6.14,6.17,6.07,6.13,6.29,6.15,6.33,6.2,6.17,6.24,6.21,6.27,6.38,6.33,6.38,6.31,6.91,6.87,6.81,6.84,6.98,6.58,6.54,6.51,6.41,6.37,6.64,6.7,6.86,6.8,6.75,6.5,6.14,6.09,6.28,6.59,6.51,6.32,6.33,6.34,6.17,6.29,6.53,6.84,6.99,6.95,6.81,6.74,6.69,6.64,6.67,6.83,6.84,6.85,7.07,7.12,7.26,7.52,7.55,7.26,7.33,7.2,7.29,7.21,7.23,7.27,7.22,7.22,7.45,7.47,7.25,7.15,7.3,7.22,7.29,7.05,7.11,7.12,7.03,7.01,6.99,7.08,7.17,7.14,7.18,7.36,7.37,7.43,7.32,7.34,7.37,7.42,7.6,7.51,7.66,7.64,7.77,7.83,7.76,7.94,8.12,8.12,8.12,8.56,8.81,8.86,9.0,10.12,10.14,10.86,10.75,11.07,10.89,10.85,11.19,11.05,10.79,10.92,10.93,11.83,12.32,12.4,11.83,11.83,12.85,13.37,13.37,13.64,13.97,12.25,12.05,11.81,12.0,11.81,12.36,12.37,13.05,13.07,12.65,12.54,12.51,12.04,12.51,12.84,13.07,12.49,12.55,12.35,11.42,11.54,11.39,11.22,10.56,10.5,10.49,10.23,10.29,10.21,10.15,10.12,10.08,9.91,9.84,10.08,9.92,10.17,10.28,10.25,9.83,9.73,9.89,9.44,9.33,9.39,9.51,9.29,9.5,9.69,9.72,9.43,9.54,9.59,9.39,9.51,9.46,9.4,9.17,9.54,9.44,9.22,9.15,8.98,8.87,8.65,8.63,8.61,8.83,8.94,9.32,9.68,10.0,10.27,10.83,11.05,11.55,11.86,12.73,13.63,12.01,12.65,12.26,12.4,12.06,11.95,11.58,11.77,12.06,12.4,12.36,12.36,12.27,12.21,12.06,11.87,12.12,12.98,12.8,12.92,12.55,12.63,12.39,12.21,12.04,12.14,11.92,12.05,12.18,12.02,12.06,12.04,11.66,11.53,11.37,11.43,11.11,11.13,11.44,11.78,11.73,11.6,11.68,11.69,11.63,11.76,12.05,11.81,12.22,12.48,12.52,12.34,12.02,12.23,12.61,12.59,12.64,12.74,13.24,13.04,12.57,12.5,12.49,12.3,12.25,11.67,11.68,11.73,12.03,12.05,11.95,11.82,11.7,11.65,11.59,11.85,11.8,11.81,11.63,11.69,12.14,11.91,12.17,12.18,12.1,12.17,12.35,12.17,12.07,11.89,11.89,11.52,11.33,11.36,11.29,11.16,11.06,11.14,11.24,11.31,11.28,11.32,11.34,11.64,11.59,11.76,11.83,11.92,11.8,11.99,11.8,12.14,12.2,12.07,12.03,11.99,12.09,12.07,12.13,11.7,10.28,10.83,11.03,11.66,11.54,11.7,11.8,11.89,11.77,11.76,11.72,11.71,11.81,11.77,11.92,11.98,12.01,11.9,12.1,12.34,12.21,12.45,12.79,13.21,13.91,13.6,13.59,13.8,13.89,14.16,14.25,14.1,14.06,13.64,13.81,13.93,13.93,13.76,13.67,13.46,13.47,13.45,13.53,13.56,13.46,13.73,13.66,13.88,13.88,13.66,13.87,13.81,13.73,13.63,13.57,13.61,13.61,13.81,13.83,14.07,14.05,13.98,13.89,13.8,13.79,13.8,13.9,13.92,13.96,13.74,13.86,14.18,14.75,14.68,14.91,15.0,14.54,14.47,14.55,14.21,14.07,13.97,14.03,14.2,14.21,14.36,14.24,14.23,14.22,14.13,14.03,13.97,13.86,14.12,14.23,14.24,14.51,14.53,14.22,14.51,13.85,13.76,13.9,13.73,13.73,13.69,13.8,13.68,13.62,13.65,13.58,13.52,13.47,13.51,13.26,13.45,13.0,13.1,13.0,12.94,12.93,12.82,12.91,12.95,13.09,13.01,13.44,13.31,13.56,13.53,13.43,13.5,13.6,13.62,13.64,14.0,13.89,13.97,14.01,14.14,14.32,14.16,14.15,14.28,14.57,14.54,14.52,14.59,14.67,14.46,14.21,14.1,14.38,14.21,14.1,13.96,13.9,13.83,13.8,13.74,14.25,14.09,14.1,14.16,14.11,13.98,14.08,14.06,14.16,14.11,14.17,14.1,14.29,14.5,14.42,14.47,14.53,14.47,14.3,14.37,14.34,14.4,14.31,14.03,14.1,14.02,13.97,14.03,13.96,13.98,13.8,13.75,13.57,13.59,13.74,13.62,13.68,13.55,13.6,13.5,13.5,13.61,13.52,13.28,13.35,13.7,13.72,13.62,13.64,13.59,13.69,13.66,13.44,13.96,13.93,14.2,14.14,14.57,16.1,14.98,14.91,14.92,14.65,14.53,14.88,15.07,14.91,15.21,15.27,15.33,15.11,14.96,14.51,14.63,14.3,14.39,14.3,14.5,14.14,14.31,14.33,14.17,14.23,14.33,14.33,14.33,14.22,14.28,14.21,14.05,13.85,13.71,13.75,13.59,13.58,13.53,13.33,13.36,13.49,13.25,13.27,13.2,13.16,13.18,13.22,13.22,13.43,13.3,13.13,13.15,13.62,13.8,13.74,13.78,13.69,13.47,13.3,13.27,13.99,14.04,13.77,13.6,14.13,14.15,13.94,13.54,13.36,13.7,13.62,13.37,13.17,12.93,13.28,13.12,13.13,12.95,12.96,12.97,12.83,12.73,12.76,13.29,13.55,13.4,13.56,13.49,13.55,13.69,13.98,14.23,14.12,14.11,14.5,14.44,14.71,14.84,14.89,14.88,15.0,15.12,15.27,15.2,15.29,14.93,14.97,14.94,15.0,15.21,15.05,14.99,14.82,14.96,15.54,15.88,16.12,16.21,16.58,16.99,16.64,16.56,16.68,16.45,16.57,16.55,16.02,16.14,15.63,15.57,15.71,16.11,15.95,15.76,15.67,15.55,15.95,15.84,15.67,16.28,16.13,15.93,15.87,16.03,15.9,15.94,16.17,16.24,16.44,16.71,16.87,16.5,16.45,16.3,16.2,16.2,15.82,15.85,16.36,16.59,16.46,16.67,17.84,17.97,17.81,17.93,17.69,17.47,17.33,16.92,17.03,16.88,17.03,17.25,17.41,17.58,17.45,17.73,17.64,17.76,17.33,17.68,17.48,17.52,17.76,18.0,17.83,17.92,18.15,18.13,17.82,17.55,17.42,17.39,17.43,17.26,17.34,17.74];
+  var X0=54, X1=770, n=DATES.length;
+  function yNet(v){return 282-(v-95.0)/57.9*256;}
+  function yPrice(v){return 282-(v-3.67)/15.03*256;}
+  function xi(i){return X0+(X1-X0)*i/(n-1);}
+  var overlay=document.createElementNS('http://www.w3.org/2000/svg','rect');
+  overlay.setAttribute('x',X0);overlay.setAttribute('y',26);overlay.setAttribute('width',X1-X0);overlay.setAttribute('height',256);
+  overlay.setAttribute('fill','transparent');overlay.style.cursor='crosshair';
+  svg.appendChild(overlay);
+  var dotN=document.createElementNS('http://www.w3.org/2000/svg','circle');
+  dotN.setAttribute('r',4);dotN.setAttribute('fill','#c0392b');dotN.setAttribute('stroke','#fffefb');dotN.setAttribute('stroke-width',1.5);dotN.style.display='none';
+  var dotP=document.createElementNS('http://www.w3.org/2000/svg','circle');
+  dotP.setAttribute('r',3.5);dotP.setAttribute('fill','#6f7681');dotP.setAttribute('stroke','#fffefb');dotP.setAttribute('stroke-width',1.5);dotP.style.display='none';
+  svg.appendChild(dotN);svg.appendChild(dotP);
+  var hi=document.createElementNS('http://www.w3.org/2000/svg','line');
+  hi.setAttribute('y1',26);hi.setAttribute('y2',282);hi.setAttribute('stroke','#c9bda0');hi.setAttribute('stroke-width',1);hi.setAttribute('stroke-dasharray','3 3');hi.style.display='none';
+  svg.insertBefore(hi,dotN);
+  function show(ev){
+    var r=svg.getBoundingClientRect();
+    var cx=(ev.touches?ev.touches[0].clientX:ev.clientX)-r.left;
+    var sx=820/r.width*cx;
+    var i=Math.round((sx-X0)/(X1-X0)*(n-1));
+    if(i<0)i=0; if(i>n-1)i=n-1;
+    var x=xi(i), nv=NET[i], pv=PRICE[i];
+    var lw=r.width, lh=r.height;
+    var lx=x/820*lw;
+    line.style.left=lx+'px'; line.style.opacity=1;
+    hi.setAttribute('x1',x);hi.setAttribute('x2',x);hi.style.display='';
+    dotN.setAttribute('cx',x);dotN.setAttribute('cy',yNet(nv));dotN.style.display='';
+    dotP.setAttribute('cx',x);dotP.setAttribute('cy',yPrice(pv));dotP.style.display='';
+    tip.innerHTML=DATES[i]+' <span class="a">净值 '+nv.toFixed(1)+'</span> <span class="b">'+pv.toFixed(2)+' 元</span>';
+    tip.style.display='block';
+    var ty=yNet(nv)/326*lh;
+    tip.style.left=lx+'px'; tip.style.top=(ty-8)+'px';
+    tip.style.transform=(lx>wrap.clientWidth*0.72)?'translate(-100%,-100%)':'translate(0,-100%)';
+  }
+  function hide(){line.style.opacity=0;tip.style.display='none';hi.style.display='none';dotN.style.display='none';dotP.style.display='none';}
+  overlay.addEventListener('mousemove',show);
+  overlay.addEventListener('touchmove',function(e){show(e);e.preventDefault();},{passive:false});
+  overlay.addEventListener('mouseleave',hide);
+  overlay.addEventListener('touchend',hide);
+})();
+</script>
+</body>
+</html>
