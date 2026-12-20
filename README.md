@@ -6,11 +6,13 @@
   <a href="#快速开始"><strong>快速开始</strong></a>　·　<a href="#三种场景"><strong>三种场景</strong></a>　·　<a href="#一次交付长什么样"><strong>交付样例</strong></a>　·　<a href="#默认条件与成本口径"><strong>成本口径</strong></a>　·　<a href="#参数包与历史回测"><strong>参数包与回测</strong></a>　·　<a href="#跨-agent-安装"><strong>跨 Agent</strong></a>　·　<a href="#技术文档"><strong>技术文档</strong></a>
 </p>
 
-**条件单**把一只 A 股的价格结构算出可直接填进券商 App 的条件单参数，并生成两样东西：顾问用的**一页纸底稿**，和对客交付的**参数包**（单文件 HTML，含成仓口径、手续费对比、交互式回测图）。价位、仓位、有效期、手续费都由 `calc_params.py` 确定性计算，有效期由脚本按个股波动自动测算。**只算参数，不下单；不连接券商，不发送任何委托。**
+**条件单**把一只 A 股的价格结构算出可直接填进券商 App 的条件单参数，并生成两样东西：顾问用的**一页纸底稿**，和对客交付的**参数包**（单文件 HTML，含成仓口径、手续费对比、交互式回测图）。用户说「对外展示的条件单 HTML」时另出 16 屏**对外展示长页**（原理→设计取舍→回测→手机操作）。价位、仓位、有效期、手续费都由 `calc_params.py` 确定性计算，有效期由脚本按个股波动自动测算。**只算参数，不下单；不连接券商，不发送任何委托。**
 
 <p align="center">
   <code>Agent Skills 标准格式</code>　<code>Python 3.8+ 标准库</code>　<code>佣金万 1 · 最低 5 元</code>　<code>前复权 qfq</code>　<code>参数包 HTML</code>
 </p>
+
+**v2.0 更新**　新增对外展示 HTML 标准（`references/showcase-deck.md` + `assets/showcase/showcase-template.html` 模板：16 屏暖纸宣讲长页，与参数包 HTML 区分）；1.1 原理屏定稿五步时间轴 + 5 张内联 SVG 矢量图。
 
 **v1.9 更新**　券商映射按智富通资料纠正（止盈止损=基准价+幅度%）；新增对外参数包规范（单文件 HTML：七件套、成仓、手续费条形、交互式回测图）。产物目录移出版本库。
 
@@ -57,7 +59,7 @@ python scripts/install.py --target "<skills 目录>/condition-order-skill"
 python scripts/install.py --agent workbuddy --dry-run
 ```
 
-`--dry-run` 先看目标路径，`--force` 覆盖已有安装。脚本只复制 `SKILL.md`、`references/`、`scripts/`，跳过 `__pycache__` 与 `.git`。已安装时 `git pull` 后重跑安装脚本即可。
+`--dry-run` 先看目标路径，`--force` 覆盖已有安装。脚本只复制 `SKILL.md`、`references/`、`scripts/`、`assets/`，跳过 `__pycache__` 与 `.git`。已安装时 `git pull` 后重跑安装脚本即可。
 
 </details>
 
@@ -110,6 +112,8 @@ python scripts/install.py --agent workbuddy --dry-run
 
 滚动机制：同一标的同时只挂 1 期；到期未成交自动作废，收到新一期参数按新参数重挂即可，客户不做任何手工记录。
 
+**对外展示 HTML（另一件交付物）**：用户说「对外展示的条件单 HTML」时输出 16 屏宣讲长页（封面 → 原理 → 设计取舍 → 回测 → 手机操作 → 总结），暖纸编辑式、内联 SVG 矢量图、回测图 zoombox 缩放交互。模板 `assets/showcase/showcase-template.html`、规范 `references/showcase-deck.md`。它和参数包不是同一个东西：参数包是客户每期照填的一期一卡，对外展示是讲原理与过程的长页。
+
 ## 默认条件与成本口径
 
 | 参数 | 默认值 |
@@ -154,6 +158,7 @@ python scripts/install.py --agent workbuddy --dry-run
 | [a-share-rules.md](references/a-share-rules.md) | T+1、价格笼子、涨跌停、除权、ETF 差异 |
 | [backtest.py](scripts/backtest.py) · [backtest-method.md](references/backtest-method.md) | 历史回放引擎与口径（逐日滚动、费用、T+1、一创约束、已知局限） |
 | [product-pack.md](references/product-pack.md) | 对外参数包模板：成仓口径、七件套、App 字段、发布/同步频率、教学与合规边界 |
+| [showcase-deck.md](references/showcase-deck.md) · [showcase-template.html](assets/showcase/showcase-template.html) | 对外展示 HTML 标准：16 屏结构、设计 token、槽位表、自检清单（与参数包 HTML 区分） |
 | [CHANGELOG.md](CHANGELOG.md) | 版本记录 |
 
 另有 `advisor-scripts.md`（顾问讲解稿）、`param-tuning.md`（调参手册）在 `references/`。
@@ -174,5 +179,5 @@ python scripts/install.py --agent workbuddy --dry-run
 ---
 
 <p align="center">
-  <strong>condition-order-skill</strong>　 ·　 A 股个股与 ETF <code>v1.9</code>　 ·　 <a href="#快速开始">返回顶部 ↑</a>
+  <strong>condition-order-skill</strong>　 ·　 A 股个股与 ETF <code>v2.0</code>　 ·　 <a href="#快速开始">返回顶部 ↑</a>
 </p>

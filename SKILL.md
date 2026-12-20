@@ -1,6 +1,6 @@
 ---
 name: condition-order-skill
-description: 给 A 股个股与 ETF 出可直接落地的条件单方案（建仓 / 持仓保护 / 底仓做T），产出顾问讲解底稿 md，含价位计算、费用测算、券商 App 字段映射与客户问答。当用户说"给 XX 设个条件单"、"XX 什么价位买"、"帮我算止损止盈"、"挂单参数"、"突破买入价"、"回踩买点"、"这个票怎么挂单"、"我持有 XX 止损设多少"、"被套了怎么做T"、"摊薄成本"、"底仓高抛低吸"、"这单怎么在券商App里设"时使用。数据取 westock MCP，参数由 scripts/calc_params.py 确定性计算，券商填法查 references/broker-matrix.md。不适用于期货、可转债、期权。只算参数，不下单。
+description: 给 A 股个股与 ETF 出可直接落地的条件单方案（建仓 / 持仓保护 / 底仓做T），产出顾问讲解底稿 md，含价位计算、费用测算、券商 App 字段映射与客户问答；或按「对外展示的条件单 HTML」输出 16 屏对外展示长页（不是参数包）。当用户说"给 XX 设个条件单"、"XX 什么价位买"、"帮我算止损止盈"、"挂单参数"、"突破买入价"、"回踩买点"、"这个票怎么挂单"、"我持有 XX 止损设多少"、"被套了怎么做T"、"摊薄成本"、"底仓高抛低吸"、"这单怎么在券商App里设"、"对外展示的条件单 HTML"、"对外展示条件单"时使用。数据取 westock MCP，参数由 scripts/calc_params.py 确定性计算，券商填法查 references/broker-matrix.md。不适用于期货、可转债、期权。只算参数，不下单。
 ---
 
 # 条件单方案设计
@@ -221,6 +221,22 @@ python scripts/calc_params.py /path/to/cond_input.json
 - **禁词**：客户、投顾、讲解课、模拟、胜率、期望、收益承诺；"止盈触发笔数"可写，"胜率"不可写。
 - 交付 HTML 单文件（无外链、可打印、手机可看）。
 
+### 5.6 对外交付：对外展示 HTML（宣讲 / 汇报长页）
+
+> **和 5.5 参数包 HTML 不是同一交付物**：参数包是客户每期照填的一期一卡（七件套）；对外展示是 16 屏长滚动宣讲稿（讲原理、设计取舍、回测、手机操作）。
+
+**触发词：用户说「对外展示的条件单 HTML」（或「对外展示条件单」「对外展示页」）→ 直接召唤标准模板，不要用参数包 HTML：**
+
+- 模板：`assets/showcase/showcase-template.html`（自包含单文件：暖纸编辑式 CSS + 交互 JS + 16 屏骨架 + `{{槽位}}` 占位）
+- 规范 / 槽位表 / 自检清单：`references/showcase-deck.md`
+- 落盘：`展示页/YYYY-MM-DD_对外展示.html`
+
+**固定 16 屏**：`p0` 封面 → PART1 原理（`p1a` 1.1 五步 + 5 张内联 SVG、`p1b` 1.2 参数六步、`p1c` 1.3 K 线）→ PART2 设计取舍（`p2a` 六问六答、`p2b` 自动滚动）→ PART3 回测（`p3a` 标的B、`p3b` 标的A）→ PART4 手机操作（`p4a` 找入口 / `p4b` 定价买入 / `p4c` 止盈止损）→ `p5` 总结。
+
+- 图：原理/图解一律**内联 SVG** 矢量；只有 App 操作屏用官方实拍截图（base64）；回测图挂 `已脱敏 · DEMO`。
+- 数据：由 `scripts/calc_params.py`、`scripts/backtest.py` 产出，不手敲；回测**无未来函数**（第 i 天只用 ≤i 数据）。
+- 禁：外链 / CDN、真实标的名称与代码、`{{...}}` 残留；封面必留「示例参数按真实行情计算 · 未实际下单 · 标的信息已脱敏」。
+
 ### 6. 稳健版不成立 → 先出激进版，再谈观察
 
 **不要一票否决。** 稳健版（赔率 ≥2 + 目标达成率 ≥50%）对大部分标的都过不了，只输出"暂不做"等于废掉工具。流程是三级：
@@ -355,6 +371,8 @@ python scripts/calc_params.py /path/to/cond_input.json
 - `references/agent-adapters.md`：跨 agent 安装路径、工具名映射、无 MCP 降级、验证清单
 - `references/backtest-method.md`：条件单历史回放方法（逐日滚动、成交/出场假设、与一创智能交易的对应、已知局限）
 - `references/product-pack.md`：对外参数包模板（成仓口径、七件套、App 字段、发布与同步频率、教学清单、合规边界）
+- `references/showcase-deck.md`：对外展示 HTML 标准（16 屏结构、暖纸编辑式 design token、槽位表、生成流程、红线）；与参数包 HTML 的区别见该文
+- `assets/showcase/showcase-template.html`：对外展示 HTML 标准模板（复制即用，内联 SVG + 交互 JS）
 - `scripts/backtest.py`：条件单历史回放引擎（`--rules` 单规则重放），产出 `回测报告/` 的 md / csv / json
 - `samples/2026-12-20_中信证券_600030_参数包.html`：参数包母版卡（视觉范式定稿，新卡以它为模板）
 - `samples/2026-12-20_中远海控_601919_参数包.html`：母版流程产出的实盘样例
