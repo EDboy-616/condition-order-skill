@@ -428,8 +428,19 @@ def main():
     ap.add_argument("input")
     ap.add_argument("--out-dir", default="回测报告")
     ap.add_argument("--tag", default=None)
+    ap.add_argument("--rules", default=None,
+                    help="逗号分隔规则名（pullback_std,pullback_agg,breakout_std,"
+                         "breakout_agg），缺省全部四套；参数包「同卡规则」重放用")
     ap.add_argument("--no-write", action="store_true")
     a = ap.parse_args()
+    rules = RULES
+    if a.rules:
+        want = set(x.strip() for x in a.rules.split(",") if x.strip())
+        rules = [r for r in RULES if r[0] in want]
+        if not rules:
+            print(json.dumps({"error": "--rules 未匹配到任何规则: %s" % a.rules},
+                             ensure_ascii=False))
+            sys.exit(1)
 
     with open(a.input, "r", encoding="utf-8") as f:
         d = json.load(f)
@@ -468,7 +479,7 @@ def main():
             "m60": {"nodes": list(reversed(synth_m60(daily_long))) if use_proxy else []},
         }
         evaluable = []
-        for rk, mode, agg in RULES:
+        for rk, mode, agg in rules:
             p = dict(base_payload)
             p["mode"] = mode
             if agg:
@@ -507,7 +518,7 @@ def main():
     # 未触发计在 counts 里，成交笔数不含未触发
     curve, mdd, final = equity_curve(trades, equity)
     per_rule = {}
-    for rk, _, _ in RULES:
+    for rk, _, _ in rules:
         pr = per_rule_rows[rk]
         st = stats(pr, equity) if pr else {
             "counts": {}, "成交笔数": 0, "胜率%": None, "平均盈亏元": None,
