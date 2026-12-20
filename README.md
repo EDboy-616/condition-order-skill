@@ -12,6 +12,12 @@
   <code>Agent Skills 标准格式</code>　<code>Python 3.8+ 标准库</code>　<code>佣金万 1 · 最低 5 元</code>　<code>前复权 qfq</code>
 </p>
 
+**v1.9 更新**　券商映射按智富通资料纠正（止盈止损=基准价+幅度%）；新增对外参数包规范（单文件 HTML：七件套、成仓、手续费条形、交互式回测图）。产物目录移出版本库。
+
+**v1.8 更新**　新增条件单历史回放模块（`scripts/backtest.py` + `references/backtest-method.md`）与对外参数包模板（`references/product-pack.md`，仓位按成仓/百分比口径）；`参数包/` 目录放对外样例。
+
+**v1.7 更新**　默认账户权益由 10 万调整为 50 万，建仓手数随之上调，交付样例按 50 万重算。
+
 **v1.6 更新**　新增周期选择参考（60/30/15/5 分钟适用场景与费用代价）与交付物三件套（顾问底稿 / 对外 PPT / 口播通稿）。
 
 **v1.3 更新**　每份方案强制披露默认条件与交易成本（手数 / 买卖金额与费用 / 往返合计 / 净赚与总亏）。
@@ -69,12 +75,12 @@ python scripts/install.py --agent workbuddy --dry-run
 
 以中信证券 sh600030（2026-12-11 收 25.30）为例，唯一可执行方案：
 
-> **回踩 25.25 买 7 手（700 股） → 止损 24.92 → 止盈 25.88**
+> **回踩 25.25 买 39 手（3,900 股） → 止损 24.92 → 止盈 25.88**
 > 赔率 1.25，粗估期望 +0.11 元/股（胜率 45.4%），有效期至 2026-12-18。
 
 | 买入 | 卖出 | 往返费用 | 止盈净赚 | 止损总亏 |
 | :--- | :--- | :--- | :--- | :--- |
-| 17,675 元 / 佣金 5.18 元 | 18,116 元 / 佣金 5 + 印花 9.06 + 过户 0.18 | **19.42 元（买入额 0.11%）** | 421.58 元 | 250.07 元 |
+| 98,475 元 / 佣金 10.83 元 | 100,932 元 / 佣金 10.09 + 印花 50.47 + 过户 1.01 | **72.40 元（买入额 0.07%）** | 2,384.60 元 | 1,357.11 元 |
 
 <details>
 <summary><strong>完整输出文件</strong>　四节、一屏看完</summary>
@@ -92,7 +98,7 @@ python scripts/install.py --agent workbuddy --dry-run
 
 | 参数 | 默认值 |
 | :--- | :--- |
-| 账户权益 | 100,000 元（建仓按此；做 T 不需要） |
+| 账户权益 | 500,000 元（建仓按此；做 T 不需要） |
 | 单笔风险 | 1.5% |
 | 单票上限 | 20% |
 | 赔率下限 | 2.0（不达标转激进版：期望 >0 可执行） |
@@ -130,6 +136,8 @@ python scripts/install.py --agent workbuddy --dry-run
 | [input-schema.md](references/input-schema.md) | 输入 JSON 字段 |
 | [pitfalls.md](references/pitfalls.md) | 坑点库 17 条 + 交付前必问 5 句 |
 | [a-share-rules.md](references/a-share-rules.md) | T+1、价格笼子、涨跌停、除权、ETF 差异 |
+| [backtest.py](scripts/backtest.py) · [backtest-method.md](references/backtest-method.md) | 历史回放引擎与口径（逐日滚动、费用、T+1、一创约束、已知局限） |
+| [product-pack.md](references/product-pack.md) | 对外参数包模板：成仓口径、七件套、App 字段、发布/同步频率、教学与合规边界 |
 | [CHANGELOG.md](CHANGELOG.md) | 版本记录 |
 
 另有 `advisor-scripts.md`（顾问讲解稿）、`param-tuning.md`（调参手册）在 `references/`。
@@ -149,5 +157,5 @@ python scripts/install.py --agent workbuddy --dry-run
 ---
 
 <p align="center">
-  <strong>condition-order-skill</strong>　 ·　 A 股个股与 ETF <code>v1.6</code>　 ·　 <a href="#快速开始">返回顶部 ↑</a>
+  <strong>condition-order-skill</strong>　 ·　 A 股个股与 ETF <code>v1.9</code>　 ·　 <a href="#快速开始">返回顶部 ↑</a>
 </p>

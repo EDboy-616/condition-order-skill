@@ -8,7 +8,7 @@
   "code": "sz000001",
   "name": "平安银行",
   "mode": "breakout",
-  "equity": 105000,
+  "equity": 500000,
   "risk_pct": 1.5,
   "max_pos_pct": 20,
   "hold_days": 10,
