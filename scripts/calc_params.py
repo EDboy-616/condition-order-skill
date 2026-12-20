@@ -15,6 +15,8 @@
     max_pos_pct 单票最大仓位占总权益百分比，默认 20（本技能独立默认值）
     daily       日线数组，时间升序，至少 22 根，字段 date/open/high/low/close
     m60         60分钟线数组，时间升序，至少 40 根（breakout/pullback 建议提供）
+    daily_long  长历史日线数组（建议 120 根），用于 MA60/60日高低点与有效期实证；
+                缺省时 60 日结构不可用，会输出"压力位判断缺失"警告
     quote       {last, prev_close}（可选，缺省取 daily 最后一根 close）
     entry       protect / swing_t 模式必填：持仓成本价
     shares      protect / swing_t 模式必填：持仓股数
@@ -186,11 +188,14 @@ def price_of(x):
     return r2(round(x / PRICE_TICK) * PRICE_TICK)
 
 
-def build_common(daily, m60, atr, last):
+def build_common(daily, m60, atr, last, long_bars=None):
     highs20 = [b["high"] for b in daily[-20:]]
     lows20 = [b["low"] for b in daily[-20:]]
-    highs60 = [b["high"] for b in daily[-60:]] if len(daily) >= 60 else None
-    lows60 = [b["low"] for b in daily[-60:]] if len(daily) >= 60 else None
+    # 60 日结构优先用长历史 daily_long；只有 22 根日线窗口时算不出，保持 None
+    win60 = long_bars[-60:] if long_bars and len(long_bars) >= 60 else \
+        (daily[-60:] if len(daily) >= 60 else None)
+    highs60 = [b["high"] for b in win60] if win60 else None
+    lows60 = [b["low"] for b in win60] if win60 else None
     sh, sl = swing_points(m60, k=3) if m60 and len(m60) >= 10 else ([], [])
     box_width = max(highs20) - min(lows20)
     box_atr = box_width / atr if atr else None
@@ -202,6 +207,7 @@ def build_common(daily, m60, atr, last):
         verdict = "box_normal"
     else:
         verdict = "box_wide"
+    ma60_val = ma(win60, 60) if win60 else None
     return {
         "atr14": atr,
         "atr_pct": atr / last * 100 if last else None,
@@ -211,7 +217,7 @@ def build_common(daily, m60, atr, last):
         "low60": min(lows60) if lows60 else None,
         "ma10": ma(daily, 10),
         "ma20": ma(daily, 20),
-        "ma60": ma(daily, 60),
+        "ma60": ma60_val,
         "m60_swing_highs": sh[-3:],
         "m60_swing_lows": sl[-3:],
         "vol5_ratio": vol_ratio(daily, 5),
@@ -219,7 +225,7 @@ def build_common(daily, m60, atr, last):
         "box_atr": round(box_atr, 2) if box_atr else None,
         "verdict": verdict,
         "bars": len(daily),
-        "long_ok": len(daily) >= 60,
+        "long_ok": bool(win60),
     }
 
 
@@ -312,7 +318,7 @@ def main():
 
     last = float((d.get("quote") or {}).get("last") or daily[-1]["close"])
     atr = atr_wilder(daily, 14)
-    s = build_common(daily, m60, atr, last)
+    s = build_common(daily, m60, atr, last, long_bars=daily_long or None)
 
     warnings = []
     if not s["long_ok"]:
@@ -832,6 +838,10 @@ def main():
             or estimate_expire(daily[-1].get("date", ""), min(5, hold_days)),
             "hold_basis": hold_basis,
             "hold_source": hold_source,
+            # 工作字典里动态附加的字段（suggested_tp* / tp_rate_basis 等）原样透传，
+            # 不再因输出组装只挑固定键而丢失；重复键以动态值为准
+            **{k: v for k, v in plan.items()
+               if k not in ("trigger", "order_price", "stop", "take_profit")},
         },
         "metrics": metrics,
         "structure": {

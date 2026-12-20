@@ -6,7 +6,7 @@ Thumbs.db
 # WorkBuddy 内部
 .workbuddy/
 
-# 产物目录（按日重生成，不入库）
+# 产物目录（按日重生成，不入库；构建器在 scripts/build_pack.py，样例在 samples/）
 条件单方案/
 回测报告/
 参数包/
