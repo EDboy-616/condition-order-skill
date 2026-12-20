@@ -1,5 +1,13 @@
 # 更新记录
 
+## v2.0（2026-12-21）
+
+- 新增 `references/showcase-deck.md` + `assets/showcase/showcase-template.html`：**对外展示 HTML** 标准（16 屏暖纸编辑式宣讲长页）。与参数包 HTML 区分：参数包是客户每期照填的一期一卡，对外展示是原理→设计取舍→回测→手机操作的 16 屏长页。
+- SKILL.md 新增 5.6 节「对外展示 HTML」：触发词「对外展示的条件单 HTML」→ 召唤标准模板；并于前端 description 加入触发词。
+- 1.1 原理屏定稿为五步时间轴 + 5 张内联 SVG 矢量图（弃用位图）；顺手修正时间轴竖线与圆点的对齐（`left:17px → 44px`）。
+- 模板全部槽位化（`{{DATE}} {{TRIGGER}} {{STOP}} {{TP}} …`、`{{IMG_*}}`、`{{SVG_BT_*}}`），回测序列外置为 `<script id="bt-data" type="application/json">`；模板 0 位图、0 外链，16 屏骨架完整可打开。
+- `scripts/install.py` 复制范围加入 `assets/`；产物目录 `展示页/` 加入 `.gitignore`。
+
 ## v1.9（2026-12-20）
 
 - SKILL.md 券商映射纠正：一创「止盈止损」填基准价+幅度%（非监控价），绝对价用定价卖出拆两张；触发委托当日未成交清算作废、仅连续竞价监控、除权自动失效、改密码需重验。
