@@ -506,16 +506,16 @@ setTimeout(function(){
     window.addEventListener('mouseup',function(){drag=null;});
     box.addEventListener('mousemove',function(e){
       if(scale===1){read.style.display='none';return;}
-      var r=svg.getBoundingClientRect();
-      var sx=(e.clientX-r.left)/scale;
+      var r=svg.getBoundingClientRect();   /* 已含 translate+scale：直接按屏幕像素映射回 viewBox */
       var X0=60,X1=830,n=D.dates.length;
-      var vx=sx/r.width*900;
+      var vx=(e.clientX-r.left)/r.width*900;
       var i=Math.round((vx-X0)/(X1-X0)*(n-1));
       if(i<0)i=0; if(i>n-1)i=n-1;
       read.style.display='block';
       read.innerHTML=D.dates[i]+'　净值 '+D.net[i].toFixed(1)+'　现价 '+D.px[i].toFixed(2)+' 元';
-      read.style.left=(e.clientX-r.left+14)+'px';
-      read.style.top=(e.clientY-r.top-34)+'px';
+      var br=box.getBoundingClientRect();
+      read.style.left=(e.clientX-br.left+14)+'px';
+      read.style.top=(e.clientY-br.top-34)+'px';
     });
     box.addEventListener('mouseleave',function(){read.style.display='none';drag=null;});
     box.addEventListener('dblclick',function(){scale=1;tx=0;ty=0;apply();read.style.display='none';});
