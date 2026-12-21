@@ -10,7 +10,7 @@
     --card:#fffdf8;
     --ink:#171a21;
     --ink2:#4d5361;
-    --ink3:#8b8f99;
+    --ink3:#666b75;
     --line:#e3ddd0;
     --red:#c0392b;
     --red-soft:#fbe9e6;
@@ -22,71 +22,69 @@
   html,body{background:var(--paper);color:var(--ink);
     font-family:"PingFang SC","Microsoft YaHei","Noto Sans SC","Source Han Sans SC",sans-serif;
     -webkit-font-smoothing:antialiased}
-  body{padding:28px 14px 40px}
-  .sheet{max-width:860px;margin:0 auto;background:var(--card);
-    border:1px solid var(--line);border-radius:18px;
-    box-shadow:0 20px 50px rgba(40,32,18,.10);overflow:hidden}
+  body{padding:34px 20px 56px;font-size:15.5px}
+  .sheet{max-width:920px;margin:0 auto}
   .top{display:flex;justify-content:space-between;align-items:center;
-    padding:14px 30px;border-bottom:1px solid var(--line);
-    font-size:12px;letter-spacing:.08em;color:var(--ink3)}
+    padding:15px 30px;border-bottom:1px solid var(--line);
+    font-size:13.5px;letter-spacing:.05em;color:var(--ink3)}
   .top b{color:var(--ink2);font-weight:600}
-  .hero{padding:28px 30px 18px;display:grid;grid-template-columns:1fr auto;gap:18px;align-items:end}
-  .kicker{font-size:13px;letter-spacing:.14em;color:var(--gold);font-weight:600;margin-bottom:8px}
+  .hero{padding:30px 30px 20px;display:grid;grid-template-columns:1fr auto;gap:18px;align-items:end}
+  .kicker{font-size:14.5px;letter-spacing:.09em;color:var(--gold);font-weight:600;margin-bottom:8px}
   h1{font-family:"Songti SC","STSong","Noto Serif SC",serif;
-    font-size:42px;line-height:1.12;letter-spacing:.01em;font-weight:700}
-  h1 small{font-size:20px;font-weight:500;color:var(--ink2);margin-left:10px;letter-spacing:.02em}
-  .sub{margin-top:10px;font-size:15px;color:var(--ink2)}
+    font-size:44px;line-height:1.12;letter-spacing:.01em;font-weight:700}
+  h1 small{font-size:22px;font-weight:500;color:var(--ink2);margin-left:10px;letter-spacing:.02em}
+  .sub{margin-top:12px;font-size:16.5px;color:var(--ink2)}
   .badge{display:inline-flex;align-items:center;gap:8px;
     background:var(--ink);color:#f6f3ec;border-radius:999px;
-    padding:9px 16px;font-size:14px;font-weight:600;letter-spacing:.04em;white-space:nowrap}
+    padding:10px 18px;font-size:15px;font-weight:600;letter-spacing:.04em;white-space:nowrap}
   .badge i{width:7px;height:7px;border-radius:50%;background:#e8c37a;display:inline-block}
-  .tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;padding:0 30px 8px}
-  .tile{border:1px solid var(--line);border-radius:12px;padding:14px 16px;background:#fffefb}
-  .tile .k{font-size:12px;letter-spacing:.1em;color:var(--ink3)}
+  .tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;padding:0 30px 10px}
+  .tile{border:1px solid var(--line);border-radius:12px;padding:16px 18px;background:#fffefb}
+  .tile .k{font-size:14px;letter-spacing:.05em;color:var(--ink3)}
   .tile .v{font-family:"DIN Alternate","Bahnschrift","Segoe UI",sans-serif;
-    font-size:34px;font-weight:700;line-height:1.15;margin-top:4px;font-variant-numeric:tabular-nums}
-  .tile .v small{font-size:15px;font-weight:500;color:var(--ink2);margin-left:4px}
+    font-size:37px;font-weight:700;line-height:1.15;margin-top:4px;font-variant-numeric:tabular-nums}
+  .tile .v small{font-size:17px;font-weight:500;color:var(--ink2);margin-left:4px}
   .tile.red .v{color:var(--red)}
   .tile.green .v{color:var(--green)}
-  .body{padding:14px 30px 6px}
-  .grid{display:grid;grid-template-columns:365px 1fr;gap:20px;align-items:start}
-  .panel{border-top:1px solid var(--line);padding-top:12px;margin-bottom:14px}
-  .panel h2{font-size:13px;letter-spacing:.14em;color:var(--ink3);font-weight:600;margin-bottom:10px}
+  .body{padding:16px 30px 8px}
+  .grid{display:grid;grid-template-columns:380px 1fr;gap:22px;align-items:start}
+  .panel{border-top:1px solid var(--line);padding-top:14px;margin-bottom:18px}
+  .panel h2{font-size:15px;letter-spacing:.08em;color:var(--ink3);font-weight:600;margin-bottom:12px}
   .panel h2 span{color:var(--gold);margin-right:8px}
   svg.ladder{width:100%;height:auto;display:block;margin:2px 0 4px}
-  .legend{font-size:12px;color:var(--ink3);line-height:1.7}
-  .rule{border:1px solid var(--line);border-radius:12px;padding:12px 14px;background:#fffefb;margin-bottom:10px}
+  .legend{font-size:14px;color:var(--ink3);line-height:1.8}
+  .rule{border:1px solid var(--line);border-radius:12px;padding:14px 16px;background:#fffefb;margin-bottom:10px}
   .rule .row{display:flex;justify-content:space-between;align-items:baseline;
-    padding:6px 0;border-bottom:1px dashed var(--line);font-size:15px}
+    padding:7px 0;border-bottom:1px dashed var(--line);font-size:16px}
   .rule .row:last-child{border-bottom:0}
   .rule .row .lab{color:var(--ink2)}
   .rule .row .val{font-family:"DIN Alternate","Bahnschrift","Segoe UI",sans-serif;
-    font-weight:700;font-size:19px;font-variant-numeric:tabular-nums}
-  .rule .row .val em{font-style:normal;font-size:12px;font-weight:500;color:var(--ink3);margin-left:6px}
-  .rule .cap{font-size:12px;color:var(--ink3);margin-top:4px}
-  table.sizes{width:100%;border-collapse:collapse;margin-top:8px;font-size:14px}
-  table.sizes th,table.sizes td{padding:7px 6px;border-bottom:1px solid var(--line);text-align:right}
+    font-weight:700;font-size:21px;font-variant-numeric:tabular-nums}
+  .rule .row .val em{font-style:normal;font-size:14px;font-weight:500;color:var(--ink3);margin-left:6px}
+  .rule .cap{font-size:14px;color:var(--ink3);margin-top:6px}
+  table.sizes{width:100%;border-collapse:collapse;margin-top:10px;font-size:15.5px}
+  table.sizes th,table.sizes td{padding:8px 6px;border-bottom:1px solid var(--line);text-align:right}
   table.sizes th:first-child,table.sizes td:first-child{text-align:left;color:var(--ink2)}
-  table.sizes thead th{font-weight:500;font-size:12px;color:var(--ink3);letter-spacing:.06em}
+  table.sizes thead th{font-weight:500;font-size:13.5px;color:var(--ink3);letter-spacing:.04em}
   table.sizes td b{font-family:"DIN Alternate","Bahnschrift","Segoe UI",sans-serif;
-    font-size:18px;font-weight:700;font-variant-numeric:tabular-nums}
-  .formula{font-size:13.5px;line-height:1.75;color:var(--ink2);margin-top:8px}
+    font-size:20px;font-weight:700;font-variant-numeric:tabular-nums}
+  .formula{font-size:15px;line-height:1.8;color:var(--ink2);margin-top:8px}
   .formula code{font-family:Consolas,"SFMono-Regular",monospace;background:#f3eee2;
-    border-radius:5px;padding:1px 6px;font-size:13px;color:var(--ink)}
+    border-radius:5px;padding:1px 6px;font-size:14px;color:var(--ink)}
   .steps{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:4px}
   .step{border:1px solid var(--line);border-radius:12px;padding:12px 14px;background:#fffefb}
   .step .n{font-family:"DIN Alternate","Bahnschrift",sans-serif;font-size:13px;font-weight:700;
     color:var(--gold);letter-spacing:.1em}
   .step p{font-size:14.5px;line-height:1.6;margin-top:6px}
   .chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:4px}
-  .chip{font-size:13.5px;padding:6px 11px;border-radius:8px;background:#f3eee2;color:var(--ink2);line-height:1.4}
+  .chip{font-size:14.5px;padding:6px 12px;border-radius:8px;background:#f3eee2;color:var(--ink2);line-height:1.4}
   .chip.stop{background:var(--green-soft);color:var(--green)}
   .chip.tp{background:var(--red-soft);color:var(--red)}
-  .kill{list-style:none;font-size:14.5px;line-height:1.9;color:var(--ink2)}
+  .kill{list-style:none;font-size:15.5px;line-height:2.0;color:var(--ink2)}
   .kill li{padding-left:18px;position:relative}
   .kill li:before{content:"";position:absolute;left:2px;top:10px;width:6px;height:6px;border-radius:50%;background:var(--red)}
-  .foot{margin-top:14px;border-top:1px solid var(--line);padding:14px 30px 20px;
-    font-size:12px;line-height:1.8;color:var(--ink3)}
+  .foot{margin-top:14px;border-top:1px solid var(--line);padding:16px 30px 22px;
+    font-size:13.5px;line-height:1.9;color:var(--ink3)}
   @media (max-width:720px){
     body{padding:10px 8px 24px}
     .hero{grid-template-columns:1fr;padding:22px 18px 12px}
@@ -111,70 +109,70 @@
   .chart-wrap{width:100%;overflow:hidden;border:1px solid var(--line);border-radius:12px;background:#fffefb;padding:8px 6px 2px}
   .chart-wrap svg{width:100%;height:auto;display:block}
   .kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:10px}
-  .kpi{border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:#fffefb}
-  .kpi .k{font-size:12px;color:var(--ink3);letter-spacing:.06em}
-  .kpi .v{font-family:"DIN Alternate","Bahnschrift","Segoe UI",sans-serif;font-size:24px;font-weight:700;margin-top:2px;font-variant-numeric:tabular-nums}
-  .kpi .s{font-size:12px;color:var(--ink3);margin-left:4px}
+  .kpi{border:1px solid var(--line);border-radius:12px;padding:12px 14px;background:#fffefb}
+  .kpi .k{font-size:13.5px;color:var(--ink3);letter-spacing:.03em}
+  .kpi .v{font-family:"DIN Alternate","Bahnschrift","Segoe UI",sans-serif;font-size:27px;font-weight:700;margin-top:2px;font-variant-numeric:tabular-nums}
+  .kpi .s{font-size:13.5px;color:var(--ink3);margin-left:4px}
   @media (max-width:720px){.kpis{grid-template-columns:repeat(2,1fr)}}
 
-  .chart-sub{font-size:12.5px;color:var(--ink3);margin:-2px 0 8px;letter-spacing:.02em;line-height:1.6}
-  .chart-legend{display:flex;gap:20px;flex-wrap:wrap;align-items:center;font-size:12.5px;color:var(--ink2);margin:0 0 8px;padding:0 4px}
+  .chart-sub{font-size:14px;color:var(--ink3);margin:-2px 0 8px;letter-spacing:.02em;line-height:1.6}
+  .chart-legend{display:flex;gap:20px;flex-wrap:wrap;align-items:center;font-size:14.5px;color:var(--ink2);margin:0 0 8px;padding:0 4px}
   .chart-legend i{display:inline-block;width:20px;height:3px;border-radius:2px;margin-right:7px;vertical-align:middle}
 
   .feebars{display:flex;flex-direction:column;gap:10px;margin:6px 0 2px}
-  .feerow{display:grid;grid-template-columns:64px 1fr 150px;align-items:center;gap:12px}
-  .feerow .lab{font-size:14px;font-weight:600;color:var(--ink2);letter-spacing:.02em}
-  .feerow .track{height:16px;background:#f1ebde;border-radius:8px;overflow:hidden}
+  .feerow{display:grid;grid-template-columns:74px 1fr 166px;align-items:center;gap:14px}
+  .feerow .lab{font-size:15.5px;font-weight:600;color:var(--ink2);letter-spacing:.02em}
+  .feerow .track{height:18px;background:#f1ebde;border-radius:8px;overflow:hidden}
   .feerow .bar{display:block;height:100%;border-radius:8px;background:#d8c7a6}
   .feerow.hl .bar{background:var(--red)}
   .feerow.hl .lab{color:var(--red)}
-  .feerow .amt{text-align:right;font-family:"DIN Alternate","Bahnschrift","Segoe UI",sans-serif;font-size:20px;font-weight:700;font-variant-numeric:tabular-nums}
-  .feerow .amt em{font-style:normal;font-size:12px;font-weight:500;color:var(--ink3);margin-left:6px}
+  .feerow .amt{text-align:right;font-family:"DIN Alternate","Bahnschrift","Segoe UI",sans-serif;font-size:22px;font-weight:700;font-variant-numeric:tabular-nums}
+  .feerow .amt em{font-style:normal;font-size:13.5px;font-weight:500;color:var(--ink3);margin-left:6px}
   .periods{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;margin-top:8px}
-  .per{border:1px solid var(--line);border-radius:10px;padding:9px 6px 8px;background:#fffefb;text-align:center}
-  .per .k{font-size:12px;color:var(--ink3);letter-spacing:.03em}
-  .per .v{font-family:"DIN Alternate","Bahnschrift","Segoe UI",sans-serif;font-size:21px;font-weight:700;margin-top:2px;font-variant-numeric:tabular-nums}
+  .per{border:1px solid var(--line);border-radius:10px;padding:10px 6px 9px;background:#fffefb;text-align:center}
+  .per .k{font-size:13.5px;color:var(--ink3);letter-spacing:.03em}
+  .per .v{font-family:"DIN Alternate","Bahnschrift","Segoe UI",sans-serif;font-size:23px;font-weight:700;margin-top:2px;font-variant-numeric:tabular-nums}
   .pos{color:var(--red)} .neg{color:var(--green)} .zero{color:var(--ink2)}
   @media (max-width:720px){.periods{grid-template-columns:repeat(3,1fr)} .feerow{grid-template-columns:52px 1fr 124px}}
 
   .chart-wrap{position:relative}
   .crosshair{position:absolute;top:8px;bottom:34px;width:1px;background:#b9ab8c;pointer-events:none;opacity:0;transition:opacity .12s}
   .cross-v{position:absolute;pointer-events:none;display:none;white-space:nowrap;background:var(--ink);color:#f6f3ec;
-    font-size:12px;font-weight:600;padding:4px 8px;border-radius:6px;
+    font-size:13.5px;font-weight:600;padding:5px 9px;border-radius:6px;
     font-variant-numeric:tabular-nums;line-height:1.5}
   .cross-v .a{color:#f0b9b0}
   .cross-v .b{color:#cfd3da}
   @media print{.crosshair,.cross-v{display:none!important}}
 
   .path{display:flex;gap:0;align-items:stretch;margin-top:4px}
-  .pnode{flex:1;position:relative;padding:10px 12px 10px 26px;background:#fffefb;border:1px solid var(--line);border-right:0}
-  .pnode:first-child{border-radius:10px 0 0 10px;padding-left:12px}
+  .pnode{flex:1;position:relative;padding:12px 14px 12px 28px;background:#fffefb;border:1px solid var(--line);border-right:0}
+  .pnode:first-child{border-radius:10px 0 0 10px;padding-left:14px}
   .pnode:last-child{border-right:1px solid var(--line);border-radius:0 10px 10px 0}
-  .pnode .tag{display:inline-block;font-size:11px;font-weight:700;letter-spacing:.06em;color:#fff;border-radius:5px;padding:2px 7px}
-  .pnode .t1{font-size:14.5px;font-weight:700;margin-top:6px}
-  .pnode .t2{font-size:12.5px;color:var(--ink2);line-height:1.55;margin-top:3px}
+  .pnode .tag{display:inline-block;font-size:13px;font-weight:700;letter-spacing:.04em;color:#fff;border-radius:5px;padding:3px 8px}
+  .pnode .t1{font-size:16px;font-weight:700;margin-top:7px}
+  .pnode .t2{font-size:14.5px;color:var(--ink2);line-height:1.7;margin-top:4px}
   .pnode .arrow{position:absolute;right:-9px;top:50%;transform:translateY(-50%);z-index:2;
     width:16px;height:16px;background:var(--card);border:1px solid var(--line);border-radius:50%;
-    display:flex;align-items:center;justify-content:center;font-size:10px;color:var(--gold);font-weight:700}
+    display:flex;align-items:center;justify-content:center;font-size:11px;color:var(--gold);font-weight:700}
   .t-gold{background:var(--gold)} .t-ink{background:var(--ink)} .t-red{background:var(--red)}
   .freq{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
-  .freq .f{font-size:13px;padding:6px 11px;border-radius:8px;background:#f3eee2;color:var(--ink2)}
+  .freq .f{font-size:14.5px;padding:7px 12px;border-radius:8px;background:#f3eee2;color:var(--ink2)}
   .freq .f b{color:var(--ink)}
   .expire-strip{display:flex;gap:10px;align-items:center;background:#fbf4ea;border:1px solid #ecd9b8;
-    border-radius:12px;padding:12px 16px;margin:14px 30px 0}
-  .expire-strip .lab{font-size:13px;color:var(--ink2);font-weight:600;white-space:nowrap}
-  .expire-strip .val{font-family:"DIN Alternate","Bahnschrift","Segoe UI",sans-serif;font-size:26px;font-weight:700;color:var(--ink)}
-  .expire-strip .why{font-size:12.5px;color:var(--ink3);line-height:1.6}
+    border-radius:12px;padding:14px 18px;margin:16px 30px 0}
+  .expire-strip .lab{font-size:14.5px;color:var(--ink2);font-weight:600;white-space:nowrap}
+  .expire-strip .val{font-family:"DIN Alternate","Bahnschrift","Segoe UI",sans-serif;font-size:30px;font-weight:700;color:var(--ink)}
+  .expire-strip .why{font-size:14.5px;color:var(--ink3);line-height:1.7}
   @media (max-width:720px){.path{flex-direction:column}.pnode{border-right:1px solid var(--line);border-radius:10px!important;padding-left:12px}.pnode .arrow{display:none}}
 
   .after{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:4px}
-  .af{border:1px solid var(--line);border-radius:12px;padding:12px 14px;background:#fffefb}
-  .af .hd{display:flex;align-items:center;gap:8px;font-size:15px;font-weight:700}
+  .af{border:1px solid var(--line);border-radius:12px;padding:14px 16px;background:#fffefb}
+  .af .hd{display:flex;align-items:center;gap:8px;font-size:16.5px;font-weight:700}
   .af .dot{width:9px;height:9px;border-radius:50%;display:inline-block}
   .af .d-g{background:var(--red)} .af .d-s{background:var(--green)} .af .d-e{background:var(--ink3)}
-  .af .act{margin-top:7px;font-size:14px;font-weight:700}
+  .af .act{margin-top:8px;font-size:15px;font-weight:700}
   .af .ok{color:var(--red)} .af .free{color:var(--ink2)}
-  .af p{font-size:13px;color:var(--ink2);line-height:1.65;margin-top:5px}
+  .af p{font-size:14.5px;color:var(--ink2);line-height:1.7;margin-top:6px}
   @media (max-width:720px){.after{grid-template-columns:1fr}}
 </style>
 </head>
@@ -241,21 +239,21 @@
             <!-- 25.57 止盈 -->
             <line x1="52" y1="44.2" x2="302" y2="44.2" stroke="#c0392b" stroke-width="2"/>
             <circle cx="52" cy="44.2" r="4.5" fill="#c0392b"/>
-            <text x="58" y="35" font-size="13" fill="#c0392b" font-weight="700">止盈 25.57　+1.99%</text>
+            <text x="58" y="35" font-size="15.5" fill="#c0392b" font-weight="700">止盈 25.57　+1.99%</text>
             <!-- 25.15 现价 -->
             <line x1="52" y1="139.6" x2="302" y2="139.6" stroke="#171a21" stroke-width="1.4" stroke-dasharray="5 4"/>
-            <text x="58" y="132" font-size="12.5" fill="#171a21">现价 25.15（12-18 收）</text>
+            <text x="58" y="132" font-size="14" fill="#171a21">现价 25.15（12-18 收）</text>
             <!-- 25.07 触发 -->
             <line x1="52" y1="157.8" x2="302" y2="157.8" stroke="#a8834a" stroke-width="2.2"/>
             <rect x="52" y="157.8" width="9" height="9" transform="translate(-4.5,0)" fill="#a8834a"/>
-            <text x="58" y="180" font-size="13.5" fill="#7a5c2e" font-weight="700">触发 / 基准 25.07</text>
+            <text x="58" y="180" font-size="15.5" fill="#7a5c2e" font-weight="700">触发 / 基准 25.07</text>
             <!-- 24.75 止损 -->
             <line x1="52" y1="230.5" x2="302" y2="230.5" stroke="#1e7d54" stroke-width="2"/>
             <circle cx="52" cy="230.5" r="4.5" fill="#1e7d54"/>
-            <text x="58" y="224" font-size="13" fill="#1e7d54" font-weight="700">止损 24.75　−1.28%</text>
+            <text x="58" y="224" font-size="15.5" fill="#1e7d54" font-weight="700">止损 24.75　−1.28%</text>
             <!-- 24.61 20日低 -->
             <line x1="52" y1="262.4" x2="302" y2="262.4" stroke="#9aa0a8" stroke-width="1.3" stroke-dasharray="3 4"/>
-            <text x="58" y="283" font-size="12" fill="#8b8f99">20 日低点 24.61（跌破作废）</text>
+            <text x="58" y="283" font-size="13.5" fill="#666b75">20 日低点 24.61（跌破作废）</text>
           </svg>
         </div>
 
@@ -407,7 +405,7 @@
         <span><i style="background:#9aa1ab"></i>中信证券收盘价（右轴，元）</span>
       </div>
       <div class="chart-wrap" id="btchart">
-<svg id="btsvg" viewBox="0 0 820 326" role="img" aria-label="策略净值与股价对照"><defs><linearGradient id="pg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c0392b" stop-opacity=".14"/><stop offset="1" stop-color="#c0392b" stop-opacity="0"/></linearGradient></defs><line x1="54" y1="26" x2="54" y2="282" stroke="#cfc7b6" stroke-width="1"/><line x1="770" y1="26" x2="770" y2="282" stroke="#cfc7b6" stroke-width="1"/><line x1="54" y1="259.7" x2="48" y2="259.7" stroke="#cfc7b6" stroke-width="1"/><line x1="54" y1="204.0" x2="48" y2="204.0" stroke="#cfc7b6" stroke-width="1"/><line x1="54" y1="148.4" x2="48" y2="148.4" stroke="#cfc7b6" stroke-width="1"/><line x1="54" y1="92.7" x2="48" y2="92.7" stroke="#cfc7b6" stroke-width="1"/><line x1="54" y1="37.0" x2="48" y2="37.0" stroke="#cfc7b6" stroke-width="1"/><line x1="770" y1="270.4" x2="776" y2="270.4" stroke="#cfc7b6" stroke-width="1"/><line x1="770" y1="212.2" x2="776" y2="212.2" stroke="#cfc7b6" stroke-width="1"/><line x1="770" y1="154.0" x2="776" y2="154.0" stroke="#cfc7b6" stroke-width="1"/><line x1="770" y1="95.8" x2="776" y2="95.8" stroke="#cfc7b6" stroke-width="1"/><line x1="770" y1="37.6" x2="776" y2="37.6" stroke="#cfc7b6" stroke-width="1"/><line x1="148.6" y1="282" x2="148.6" y2="288" stroke="#cfc7b6" stroke-width="1"/><line x1="305.4" y1="282" x2="305.4" y2="288" stroke="#cfc7b6" stroke-width="1"/><line x1="462.2" y1="282" x2="462.2" y2="288" stroke="#cfc7b6" stroke-width="1"/><line x1="619.7" y1="282" x2="619.7" y2="288" stroke="#cfc7b6" stroke-width="1"/><line x1="54" y1="259.7" x2="770" y2="259.7" stroke="#e9e3d6" stroke-width="1" stroke-dasharray="2 5"/><text x="46" y="263.7" text-anchor="end" font-size="11.5" fill="#c0392b" font-weight="600">100</text><line x1="54" y1="204.1" x2="770" y2="204.1" stroke="#e9e3d6" stroke-width="1" stroke-dasharray="2 5"/><text x="46" y="208.1" text-anchor="end" font-size="11.5" fill="#c0392b" font-weight="600">105</text><line x1="54" y1="148.4" x2="770" y2="148.4" stroke="#e9e3d6" stroke-width="1" stroke-dasharray="2 5"/><text x="46" y="152.4" text-anchor="end" font-size="11.5" fill="#c0392b" font-weight="600">110</text><line x1="54" y1="92.8" x2="770" y2="92.8" stroke="#e9e3d6" stroke-width="1" stroke-dasharray="2 5"/><text x="46" y="96.8" text-anchor="end" font-size="11.5" fill="#c0392b" font-weight="600">115</text><line x1="54" y1="37.1" x2="770" y2="37.1" stroke="#e9e3d6" stroke-width="1" stroke-dasharray="2 5"/><text x="46" y="41.1" text-anchor="end" font-size="11.5" fill="#c0392b" font-weight="600">120</text><text x="778" y="274.4" font-size="11.5" fill="#7d8491">15</text><text x="778" y="216.2" font-size="11.5" fill="#7d8491">20</text><text x="778" y="158.0" font-size="11.5" fill="#7d8491">25</text><text x="778" y="99.8" font-size="11.5" fill="#7d8491">30</text><text x="778" y="41.6" font-size="11.5" fill="#7d8491">35</text><polygon points="54.0,259.7 81.2,263.5 81.2,263.5 92.2,267.4 92.2,267.4 95.5,260.0 95.5,260.0 99.4,258.2 99.4,258.2 102.6,262.1 102.6,262.1 106.5,266.9 106.5,266.9 108.4,269.8 108.4,269.8 112.3,260.9 112.3,260.9 116.2,262.6 116.2,262.6 118.8,266.9 118.8,266.9 122.0,257.3 122.0,257.3 125.3,245.7 125.3,245.7 129.2,244.6 129.2,244.6 133.7,226.6 133.7,226.6 145.4,228.5 145.4,228.5 153.1,218.2 153.1,218.2 160.9,222.1 160.9,222.1 166.1,227.3 166.1,227.3 176.5,231.2 176.5,231.2 193.3,206.3 193.3,206.3 195.3,209.8 195.3,209.8 200.4,186.6 200.4,186.6 203.7,192.8 203.7,192.8 207.6,199.1 207.6,199.1 215.3,205.2 215.3,205.2 222.5,210.2 222.5,210.2 237.4,177.8 237.4,177.8 247.7,183.2 247.7,183.2 260.1,187.9 260.1,187.9 266.5,195.0 266.5,195.0 286.0,180.6 286.0,180.6 289.2,185.3 289.2,185.3 293.1,189.3 293.1,189.3 295.7,192.8 295.7,192.8 298.9,196.4 298.9,196.4 300.9,200.1 300.9,200.1 302.8,203.4 302.8,203.4 308.0,207.1 308.0,207.1 313.2,212.2 313.2,212.2 322.9,178.8 322.9,178.8 338.5,176.3 338.5,176.3 340.4,181.6 340.4,181.6 344.9,185.8 344.9,185.8 346.9,192.7 346.9,192.7 348.8,192.7 348.8,192.7 370.9,187.4 370.9,187.4 378.6,190.8 378.6,190.8 383.8,194.2 383.8,194.2 390.3,168.6 390.3,168.6 398.1,166.7 398.1,166.7 413.0,158.3 413.0,158.3 419.5,132.0 419.5,132.0 425.9,130.2 425.9,130.2 431.8,116.8 431.8,116.8 435.7,83.2 435.7,83.2 440.8,93.2 440.8,93.2 444.7,103.2 444.7,103.2 454.4,108.1 454.4,108.1 462.2,115.2 462.2,115.2 466.8,121.6 466.8,121.6 488.1,117.2 488.1,117.2 497.2,119.7 497.2,119.7 499.2,122.7 499.2,122.7 501.1,135.7 501.1,135.7 515.4,120.1 515.4,120.1 523.1,123.7 523.1,123.7 535.4,96.5 535.4,96.5 556.2,83.7 556.2,83.7 575.6,90.0 575.6,90.0 598.3,92.9 598.3,92.9 601.5,98.8 601.5,98.8 621.6,87.6 621.6,87.6 625.5,91.6 625.5,91.6 641.7,95.8 641.7,95.8 643.6,98.6 643.6,98.6 646.9,100.6 646.9,100.6 650.8,102.9 650.8,102.9 665.0,75.2 665.0,75.2 679.3,79.9 679.3,79.9 690.3,51.6 690.3,51.6 704.6,46.8 704.6,46.8 706.5,52.9 706.5,52.9 715.6,58.4 715.6,58.4 717.5,62.3 717.5,62.3 729.2,66.0 729.2,66.0 735.0,69.7 735.0,69.7 737.0,73.5 737.0,73.5 742.8,77.4 742.8,77.4 746.7,81.8 746.7,81.8 753.2,86.9 753.2,86.9 770.0,86.9 770.0,282.0 54.0,282.0" fill="url(#pg)"/><line x1="54" y1="259.7" x2="770" y2="259.7" stroke="#c0392b" stroke-width="1" stroke-dasharray="4 4" opacity=".45"/><path d="M 54.0 248.4 L 57.2 241.2 L 60.5 234.3 L 63.7 223.3 L 67.0 224.6 L 70.2 233.5 L 73.4 243.7 L 76.7 246.6 L 79.9 245.4 L 83.2 257.4 L 86.4 241.9 L 89.6 243.7 L 92.9 242.5 L 96.1 245.8 L 99.4 245.6 L 102.6 256.0 L 105.8 256.7 L 109.1 267.6 L 112.3 260.1 L 115.6 258.6 L 118.8 270.0 L 122.0 258.0 L 125.3 249.7 L 128.5 247.5 L 131.8 245.2 L 135.0 239.6 L 138.2 230.2 L 141.5 232.8 L 144.7 240.1 L 148.0 238.7 L 151.2 230.0 L 154.4 219.7 L 157.7 218.9 L 160.9 227.7 L 164.2 226.8 L 167.4 225.5 L 170.6 232.5 L 173.9 229.6 L 177.1 236.1 L 180.4 237.0 L 183.6 233.0 L 186.8 226.0 L 190.1 222.0 L 193.3 217.5 L 196.6 229.2 L 199.8 215.1 L 203.0 220.2 L 206.3 222.6 L 209.5 233.3 L 212.8 235.4 L 216.0 235.5 L 219.2 233.1 L 222.5 243.5 L 225.7 234.3 L 229.0 234.8 L 232.2 234.2 L 235.4 219.2 L 238.7 194.9 L 241.9 180.6 L 245.1 189.8 L 248.4 200.1 L 251.6 192.6 L 254.9 204.2 L 258.1 204.1 L 261.3 208.4 L 264.6 208.9 L 267.8 214.3 L 271.1 210.3 L 274.3 210.5 L 277.5 211.8 L 280.8 201.9 L 284.0 201.7 L 287.3 206.2 L 290.5 215.6 L 293.7 220.9 L 297.0 223.6 L 300.2 230.0 L 303.5 233.1 L 306.7 231.9 L 309.9 236.6 L 313.2 237.8 L 316.4 225.4 L 319.7 226.8 L 322.9 217.4 L 326.1 214.2 L 329.4 216.5 L 332.6 222.6 L 335.9 221.8 L 339.1 226.1 L 342.3 241.2 L 345.6 244.4 L 348.8 259.5 L 352.1 252.0 L 355.3 243.4 L 358.5 242.8 L 361.8 241.3 L 365.0 248.3 L 368.3 248.0 L 371.5 250.8 L 374.7 247.5 L 378.0 250.3 L 381.2 252.9 L 384.5 261.0 L 387.7 249.8 L 390.9 229.7 L 394.2 244.9 L 397.4 242.1 L 400.7 245.1 L 403.9 243.1 L 407.1 244.3 L 410.4 238.9 L 413.6 238.2 L 416.9 238.7 L 420.1 212.9 L 423.3 105.9 L 426.6 151.8 L 429.8 138.3 L 433.1 139.6 L 436.3 97.4 L 439.5 76.0 L 442.8 89.8 L 446.0 106.8 L 449.3 100.7 L 452.5 94.4 L 455.7 106.6 L 459.0 106.2 L 462.2 136.9 L 465.5 143.4 L 468.7 139.2 L 471.9 136.9 L 475.2 128.9 L 478.4 127.7 L 481.7 125.1 L 484.9 138.3 L 488.1 135.4 L 491.4 129.7 L 494.6 141.1 L 497.9 144.5 L 501.1 176.8 L 504.3 162.7 L 507.6 162.7 L 510.8 163.9 L 514.1 155.4 L 517.3 147.0 L 520.5 153.9 L 523.8 157.3 L 527.0 154.0 L 530.3 150.3 L 533.5 155.2 L 536.7 135.4 L 540.0 134.5 L 543.2 122.8 L 546.5 126.5 L 549.7 110.7 L 552.9 121.8 L 556.2 120.3 L 559.4 94.4 L 562.7 81.6 L 565.9 86.7 L 569.1 105.9 L 572.4 106.5 L 575.6 123.6 L 578.9 118.9 L 582.1 113.3 L 585.3 112.9 L 588.6 104.1 L 591.8 113.0 L 595.0 112.1 L 598.3 123.9 L 601.5 134.3 L 604.8 131.1 L 608.0 119.1 L 611.2 120.8 L 614.5 119.7 L 617.7 116.3 L 621.0 109.8 L 624.2 124.6 L 627.4 127.9 L 630.7 127.9 L 633.9 122.8 L 637.2 123.4 L 640.4 131.1 L 643.6 144.7 L 646.9 147.9 L 650.1 151.7 L 653.4 168.9 L 656.6 168.9 L 659.8 148.3 L 663.1 144.1 L 666.3 144.5 L 669.6 129.8 L 672.8 133.8 L 676.0 146.2 L 679.3 149.8 L 682.5 151.8 L 685.8 146.3 L 689.0 126.4 L 692.2 107.7 L 695.5 111.9 L 698.7 111.2 L 702.0 117.9 L 705.2 111.9 L 708.4 113.4 L 711.7 120.0 L 714.9 121.0 L 718.2 130.3 L 721.4 119.9 L 724.6 120.7 L 727.9 123.7 L 731.1 140.5 L 734.4 139.0 L 737.6 143.4 L 740.8 141.0 L 744.1 148.8 L 747.3 162.1 L 750.6 145.6 L 753.8 154.0 L 757.0 149.5 L 760.3 140.2 L 763.5 151.1 L 766.8 150.5 L 770.0 152.3" fill="none" stroke="#9aa1ab" stroke-width="1.6" stroke-linejoin="round"/><path d="M 54.0 259.7 H 81.2 V 263.5 H 92.2 V 267.4 H 95.5 V 260.0 H 99.4 V 258.2 H 102.6 V 262.1 H 106.5 V 266.9 H 108.4 V 269.8 H 112.3 V 260.9 H 116.2 V 262.6 H 118.8 V 266.9 H 122.0 V 257.3 H 125.3 V 245.7 H 129.2 V 244.6 H 133.7 V 226.6 H 145.4 V 228.5 H 153.1 V 218.2 H 160.9 V 222.1 H 166.1 V 227.3 H 176.5 V 231.2 H 193.3 V 206.3 H 195.3 V 209.8 H 200.4 V 186.6 H 203.7 V 192.8 H 207.6 V 199.1 H 215.3 V 205.2 H 222.5 V 210.2 H 237.4 V 177.8 H 247.7 V 183.2 H 260.1 V 187.9 H 266.5 V 195.0 H 286.0 V 180.6 H 289.2 V 185.3 H 293.1 V 189.3 H 295.7 V 192.8 H 298.9 V 196.4 H 300.9 V 200.1 H 302.8 V 203.4 H 308.0 V 207.1 H 313.2 V 212.2 H 322.9 V 178.8 H 338.5 V 176.3 H 340.4 V 181.6 H 344.9 V 185.8 H 346.9 V 192.7 H 348.8 V 192.7 H 370.9 V 187.4 H 378.6 V 190.8 H 383.8 V 194.2 H 390.3 V 168.6 H 398.1 V 166.7 H 413.0 V 158.3 H 419.5 V 132.0 H 425.9 V 130.2 H 431.8 V 116.8 H 435.7 V 83.2 H 440.8 V 93.2 H 444.7 V 103.2 H 454.4 V 108.1 H 462.2 V 115.2 H 466.8 V 121.6 H 488.1 V 117.2 H 497.2 V 119.7 H 499.2 V 122.7 H 501.1 V 135.7 H 515.4 V 120.1 H 523.1 V 123.7 H 535.4 V 96.5 H 556.2 V 83.7 H 575.6 V 90.0 H 598.3 V 92.9 H 601.5 V 98.8 H 621.6 V 87.6 H 625.5 V 91.6 H 641.7 V 95.8 H 643.6 V 98.6 H 646.9 V 100.6 H 650.8 V 102.9 H 665.0 V 75.2 H 679.3 V 79.9 H 690.3 V 51.6 H 704.6 V 46.8 H 706.5 V 52.9 H 715.6 V 58.4 H 717.5 V 62.3 H 729.2 V 66.0 H 735.0 V 69.7 H 737.0 V 73.5 H 742.8 V 77.4 H 746.7 V 81.8 H 753.2 V 86.9 H 770.0" fill="none" stroke="#c0392b" stroke-width="2.4" stroke-linejoin="round"/><circle cx="770.0" cy="86.9" r="3.6" fill="#c0392b"/><text x="764.0" y="74.5" text-anchor="end" font-size="12.5" font-weight="700" fill="#c0392b" paint-order="stroke" stroke="#fffefb" stroke-width="3" stroke-linejoin="round">115.5</text><circle cx="770.0" cy="152.3" r="3" fill="#9aa1ab"/><text x="756.0" y="170.5" text-anchor="end" font-size="11.5" fill="#7d8491" paint-order="stroke" stroke="#fffefb" stroke-width="3" stroke-linejoin="round">25.15</text><line x1="148.6" y1="26" x2="148.6" y2="282" stroke="#f0ebe0" stroke-width="1"/><text x="152.6" y="300" font-size="11.5" fill="#8b8f99">2023</text><line x1="305.4" y1="26" x2="305.4" y2="282" stroke="#f0ebe0" stroke-width="1"/><text x="309.4" y="300" font-size="11.5" fill="#8b8f99">2024</text><line x1="462.2" y1="26" x2="462.2" y2="282" stroke="#f0ebe0" stroke-width="1"/><text x="466.2" y="300" font-size="11.5" fill="#8b8f99">2025</text><line x1="619.7" y1="26" x2="619.7" y2="282" stroke="#f0ebe0" stroke-width="1"/><text x="623.7" y="300" font-size="11.5" fill="#8b8f99">2026</text><line x1="54" y1="282" x2="770" y2="282" stroke="#d9d2c3" stroke-width="1"/><text x="54" y="315" font-size="11.5" fill="#8b8f99">2022-06</text><text x="770" y="315" text-anchor="end" font-size="11.5" fill="#8b8f99">2026-12-18</text></svg><div class="crosshair" id="chline"></div><div class="cross-v" id="chtip"></div>
+<svg id="btsvg" viewBox="0 0 820 326" role="img" aria-label="策略净值与股价对照"><defs><linearGradient id="pg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c0392b" stop-opacity=".14"/><stop offset="1" stop-color="#c0392b" stop-opacity="0"/></linearGradient></defs><line x1="54" y1="26" x2="54" y2="282" stroke="#cfc7b6" stroke-width="1"/><line x1="770" y1="26" x2="770" y2="282" stroke="#cfc7b6" stroke-width="1"/><line x1="54" y1="259.7" x2="48" y2="259.7" stroke="#cfc7b6" stroke-width="1"/><line x1="54" y1="204.0" x2="48" y2="204.0" stroke="#cfc7b6" stroke-width="1"/><line x1="54" y1="148.4" x2="48" y2="148.4" stroke="#cfc7b6" stroke-width="1"/><line x1="54" y1="92.7" x2="48" y2="92.7" stroke="#cfc7b6" stroke-width="1"/><line x1="54" y1="37.0" x2="48" y2="37.0" stroke="#cfc7b6" stroke-width="1"/><line x1="770" y1="270.4" x2="776" y2="270.4" stroke="#cfc7b6" stroke-width="1"/><line x1="770" y1="212.2" x2="776" y2="212.2" stroke="#cfc7b6" stroke-width="1"/><line x1="770" y1="154.0" x2="776" y2="154.0" stroke="#cfc7b6" stroke-width="1"/><line x1="770" y1="95.8" x2="776" y2="95.8" stroke="#cfc7b6" stroke-width="1"/><line x1="770" y1="37.6" x2="776" y2="37.6" stroke="#cfc7b6" stroke-width="1"/><line x1="148.6" y1="282" x2="148.6" y2="288" stroke="#cfc7b6" stroke-width="1"/><line x1="305.4" y1="282" x2="305.4" y2="288" stroke="#cfc7b6" stroke-width="1"/><line x1="462.2" y1="282" x2="462.2" y2="288" stroke="#cfc7b6" stroke-width="1"/><line x1="619.7" y1="282" x2="619.7" y2="288" stroke="#cfc7b6" stroke-width="1"/><line x1="54" y1="259.7" x2="770" y2="259.7" stroke="#e9e3d6" stroke-width="1" stroke-dasharray="2 5"/><text x="46" y="263.7" text-anchor="end" font-size="13.5" fill="#c0392b" font-weight="600">100</text><line x1="54" y1="204.1" x2="770" y2="204.1" stroke="#e9e3d6" stroke-width="1" stroke-dasharray="2 5"/><text x="46" y="208.1" text-anchor="end" font-size="13.5" fill="#c0392b" font-weight="600">105</text><line x1="54" y1="148.4" x2="770" y2="148.4" stroke="#e9e3d6" stroke-width="1" stroke-dasharray="2 5"/><text x="46" y="152.4" text-anchor="end" font-size="13.5" fill="#c0392b" font-weight="600">110</text><line x1="54" y1="92.8" x2="770" y2="92.8" stroke="#e9e3d6" stroke-width="1" stroke-dasharray="2 5"/><text x="46" y="96.8" text-anchor="end" font-size="13.5" fill="#c0392b" font-weight="600">115</text><line x1="54" y1="37.1" x2="770" y2="37.1" stroke="#e9e3d6" stroke-width="1" stroke-dasharray="2 5"/><text x="46" y="41.1" text-anchor="end" font-size="13.5" fill="#c0392b" font-weight="600">120</text><text x="778" y="274.4" font-size="13.5" fill="#666b75">15</text><text x="778" y="216.2" font-size="13.5" fill="#666b75">20</text><text x="778" y="158.0" font-size="13.5" fill="#666b75">25</text><text x="778" y="99.8" font-size="13.5" fill="#666b75">30</text><text x="778" y="41.6" font-size="13.5" fill="#666b75">35</text><polygon points="54.0,259.7 81.2,263.5 81.2,263.5 92.2,267.4 92.2,267.4 95.5,260.0 95.5,260.0 99.4,258.2 99.4,258.2 102.6,262.1 102.6,262.1 106.5,266.9 106.5,266.9 108.4,269.8 108.4,269.8 112.3,260.9 112.3,260.9 116.2,262.6 116.2,262.6 118.8,266.9 118.8,266.9 122.0,257.3 122.0,257.3 125.3,245.7 125.3,245.7 129.2,244.6 129.2,244.6 133.7,226.6 133.7,226.6 145.4,228.5 145.4,228.5 153.1,218.2 153.1,218.2 160.9,222.1 160.9,222.1 166.1,227.3 166.1,227.3 176.5,231.2 176.5,231.2 193.3,206.3 193.3,206.3 195.3,209.8 195.3,209.8 200.4,186.6 200.4,186.6 203.7,192.8 203.7,192.8 207.6,199.1 207.6,199.1 215.3,205.2 215.3,205.2 222.5,210.2 222.5,210.2 237.4,177.8 237.4,177.8 247.7,183.2 247.7,183.2 260.1,187.9 260.1,187.9 266.5,195.0 266.5,195.0 286.0,180.6 286.0,180.6 289.2,185.3 289.2,185.3 293.1,189.3 293.1,189.3 295.7,192.8 295.7,192.8 298.9,196.4 298.9,196.4 300.9,200.1 300.9,200.1 302.8,203.4 302.8,203.4 308.0,207.1 308.0,207.1 313.2,212.2 313.2,212.2 322.9,178.8 322.9,178.8 338.5,176.3 338.5,176.3 340.4,181.6 340.4,181.6 344.9,185.8 344.9,185.8 346.9,192.7 346.9,192.7 348.8,192.7 348.8,192.7 370.9,187.4 370.9,187.4 378.6,190.8 378.6,190.8 383.8,194.2 383.8,194.2 390.3,168.6 390.3,168.6 398.1,166.7 398.1,166.7 413.0,158.3 413.0,158.3 419.5,132.0 419.5,132.0 425.9,130.2 425.9,130.2 431.8,116.8 431.8,116.8 435.7,83.2 435.7,83.2 440.8,93.2 440.8,93.2 444.7,103.2 444.7,103.2 454.4,108.1 454.4,108.1 462.2,115.2 462.2,115.2 466.8,121.6 466.8,121.6 488.1,117.2 488.1,117.2 497.2,119.7 497.2,119.7 499.2,122.7 499.2,122.7 501.1,135.7 501.1,135.7 515.4,120.1 515.4,120.1 523.1,123.7 523.1,123.7 535.4,96.5 535.4,96.5 556.2,83.7 556.2,83.7 575.6,90.0 575.6,90.0 598.3,92.9 598.3,92.9 601.5,98.8 601.5,98.8 621.6,87.6 621.6,87.6 625.5,91.6 625.5,91.6 641.7,95.8 641.7,95.8 643.6,98.6 643.6,98.6 646.9,100.6 646.9,100.6 650.8,102.9 650.8,102.9 665.0,75.2 665.0,75.2 679.3,79.9 679.3,79.9 690.3,51.6 690.3,51.6 704.6,46.8 704.6,46.8 706.5,52.9 706.5,52.9 715.6,58.4 715.6,58.4 717.5,62.3 717.5,62.3 729.2,66.0 729.2,66.0 735.0,69.7 735.0,69.7 737.0,73.5 737.0,73.5 742.8,77.4 742.8,77.4 746.7,81.8 746.7,81.8 753.2,86.9 753.2,86.9 770.0,86.9 770.0,282.0 54.0,282.0" fill="url(#pg)"/><line x1="54" y1="259.7" x2="770" y2="259.7" stroke="#c0392b" stroke-width="1" stroke-dasharray="4 4" opacity=".45"/><path d="M 54.0 248.4 L 57.2 241.2 L 60.5 234.3 L 63.7 223.3 L 67.0 224.6 L 70.2 233.5 L 73.4 243.7 L 76.7 246.6 L 79.9 245.4 L 83.2 257.4 L 86.4 241.9 L 89.6 243.7 L 92.9 242.5 L 96.1 245.8 L 99.4 245.6 L 102.6 256.0 L 105.8 256.7 L 109.1 267.6 L 112.3 260.1 L 115.6 258.6 L 118.8 270.0 L 122.0 258.0 L 125.3 249.7 L 128.5 247.5 L 131.8 245.2 L 135.0 239.6 L 138.2 230.2 L 141.5 232.8 L 144.7 240.1 L 148.0 238.7 L 151.2 230.0 L 154.4 219.7 L 157.7 218.9 L 160.9 227.7 L 164.2 226.8 L 167.4 225.5 L 170.6 232.5 L 173.9 229.6 L 177.1 236.1 L 180.4 237.0 L 183.6 233.0 L 186.8 226.0 L 190.1 222.0 L 193.3 217.5 L 196.6 229.2 L 199.8 215.1 L 203.0 220.2 L 206.3 222.6 L 209.5 233.3 L 212.8 235.4 L 216.0 235.5 L 219.2 233.1 L 222.5 243.5 L 225.7 234.3 L 229.0 234.8 L 232.2 234.2 L 235.4 219.2 L 238.7 194.9 L 241.9 180.6 L 245.1 189.8 L 248.4 200.1 L 251.6 192.6 L 254.9 204.2 L 258.1 204.1 L 261.3 208.4 L 264.6 208.9 L 267.8 214.3 L 271.1 210.3 L 274.3 210.5 L 277.5 211.8 L 280.8 201.9 L 284.0 201.7 L 287.3 206.2 L 290.5 215.6 L 293.7 220.9 L 297.0 223.6 L 300.2 230.0 L 303.5 233.1 L 306.7 231.9 L 309.9 236.6 L 313.2 237.8 L 316.4 225.4 L 319.7 226.8 L 322.9 217.4 L 326.1 214.2 L 329.4 216.5 L 332.6 222.6 L 335.9 221.8 L 339.1 226.1 L 342.3 241.2 L 345.6 244.4 L 348.8 259.5 L 352.1 252.0 L 355.3 243.4 L 358.5 242.8 L 361.8 241.3 L 365.0 248.3 L 368.3 248.0 L 371.5 250.8 L 374.7 247.5 L 378.0 250.3 L 381.2 252.9 L 384.5 261.0 L 387.7 249.8 L 390.9 229.7 L 394.2 244.9 L 397.4 242.1 L 400.7 245.1 L 403.9 243.1 L 407.1 244.3 L 410.4 238.9 L 413.6 238.2 L 416.9 238.7 L 420.1 212.9 L 423.3 105.9 L 426.6 151.8 L 429.8 138.3 L 433.1 139.6 L 436.3 97.4 L 439.5 76.0 L 442.8 89.8 L 446.0 106.8 L 449.3 100.7 L 452.5 94.4 L 455.7 106.6 L 459.0 106.2 L 462.2 136.9 L 465.5 143.4 L 468.7 139.2 L 471.9 136.9 L 475.2 128.9 L 478.4 127.7 L 481.7 125.1 L 484.9 138.3 L 488.1 135.4 L 491.4 129.7 L 494.6 141.1 L 497.9 144.5 L 501.1 176.8 L 504.3 162.7 L 507.6 162.7 L 510.8 163.9 L 514.1 155.4 L 517.3 147.0 L 520.5 153.9 L 523.8 157.3 L 527.0 154.0 L 530.3 150.3 L 533.5 155.2 L 536.7 135.4 L 540.0 134.5 L 543.2 122.8 L 546.5 126.5 L 549.7 110.7 L 552.9 121.8 L 556.2 120.3 L 559.4 94.4 L 562.7 81.6 L 565.9 86.7 L 569.1 105.9 L 572.4 106.5 L 575.6 123.6 L 578.9 118.9 L 582.1 113.3 L 585.3 112.9 L 588.6 104.1 L 591.8 113.0 L 595.0 112.1 L 598.3 123.9 L 601.5 134.3 L 604.8 131.1 L 608.0 119.1 L 611.2 120.8 L 614.5 119.7 L 617.7 116.3 L 621.0 109.8 L 624.2 124.6 L 627.4 127.9 L 630.7 127.9 L 633.9 122.8 L 637.2 123.4 L 640.4 131.1 L 643.6 144.7 L 646.9 147.9 L 650.1 151.7 L 653.4 168.9 L 656.6 168.9 L 659.8 148.3 L 663.1 144.1 L 666.3 144.5 L 669.6 129.8 L 672.8 133.8 L 676.0 146.2 L 679.3 149.8 L 682.5 151.8 L 685.8 146.3 L 689.0 126.4 L 692.2 107.7 L 695.5 111.9 L 698.7 111.2 L 702.0 117.9 L 705.2 111.9 L 708.4 113.4 L 711.7 120.0 L 714.9 121.0 L 718.2 130.3 L 721.4 119.9 L 724.6 120.7 L 727.9 123.7 L 731.1 140.5 L 734.4 139.0 L 737.6 143.4 L 740.8 141.0 L 744.1 148.8 L 747.3 162.1 L 750.6 145.6 L 753.8 154.0 L 757.0 149.5 L 760.3 140.2 L 763.5 151.1 L 766.8 150.5 L 770.0 152.3" fill="none" stroke="#9aa1ab" stroke-width="1.6" stroke-linejoin="round"/><path d="M 54.0 259.7 H 81.2 V 263.5 H 92.2 V 267.4 H 95.5 V 260.0 H 99.4 V 258.2 H 102.6 V 262.1 H 106.5 V 266.9 H 108.4 V 269.8 H 112.3 V 260.9 H 116.2 V 262.6 H 118.8 V 266.9 H 122.0 V 257.3 H 125.3 V 245.7 H 129.2 V 244.6 H 133.7 V 226.6 H 145.4 V 228.5 H 153.1 V 218.2 H 160.9 V 222.1 H 166.1 V 227.3 H 176.5 V 231.2 H 193.3 V 206.3 H 195.3 V 209.8 H 200.4 V 186.6 H 203.7 V 192.8 H 207.6 V 199.1 H 215.3 V 205.2 H 222.5 V 210.2 H 237.4 V 177.8 H 247.7 V 183.2 H 260.1 V 187.9 H 266.5 V 195.0 H 286.0 V 180.6 H 289.2 V 185.3 H 293.1 V 189.3 H 295.7 V 192.8 H 298.9 V 196.4 H 300.9 V 200.1 H 302.8 V 203.4 H 308.0 V 207.1 H 313.2 V 212.2 H 322.9 V 178.8 H 338.5 V 176.3 H 340.4 V 181.6 H 344.9 V 185.8 H 346.9 V 192.7 H 348.8 V 192.7 H 370.9 V 187.4 H 378.6 V 190.8 H 383.8 V 194.2 H 390.3 V 168.6 H 398.1 V 166.7 H 413.0 V 158.3 H 419.5 V 132.0 H 425.9 V 130.2 H 431.8 V 116.8 H 435.7 V 83.2 H 440.8 V 93.2 H 444.7 V 103.2 H 454.4 V 108.1 H 462.2 V 115.2 H 466.8 V 121.6 H 488.1 V 117.2 H 497.2 V 119.7 H 499.2 V 122.7 H 501.1 V 135.7 H 515.4 V 120.1 H 523.1 V 123.7 H 535.4 V 96.5 H 556.2 V 83.7 H 575.6 V 90.0 H 598.3 V 92.9 H 601.5 V 98.8 H 621.6 V 87.6 H 625.5 V 91.6 H 641.7 V 95.8 H 643.6 V 98.6 H 646.9 V 100.6 H 650.8 V 102.9 H 665.0 V 75.2 H 679.3 V 79.9 H 690.3 V 51.6 H 704.6 V 46.8 H 706.5 V 52.9 H 715.6 V 58.4 H 717.5 V 62.3 H 729.2 V 66.0 H 735.0 V 69.7 H 737.0 V 73.5 H 742.8 V 77.4 H 746.7 V 81.8 H 753.2 V 86.9 H 770.0" fill="none" stroke="#c0392b" stroke-width="2.4" stroke-linejoin="round"/><circle cx="770.0" cy="86.9" r="3.6" fill="#c0392b"/><text x="764.0" y="74.5" text-anchor="end" font-size="15" font-weight="700" fill="#c0392b" paint-order="stroke" stroke="#fffefb" stroke-width="3" stroke-linejoin="round">115.5</text><circle cx="770.0" cy="152.3" r="3" fill="#9aa1ab"/><text x="756.0" y="170.5" text-anchor="end" font-size="13.5" fill="#666b75" paint-order="stroke" stroke="#fffefb" stroke-width="3" stroke-linejoin="round">25.15</text><line x1="148.6" y1="26" x2="148.6" y2="282" stroke="#f0ebe0" stroke-width="1"/><text x="152.6" y="300" font-size="13" fill="#666b75">2023</text><line x1="305.4" y1="26" x2="305.4" y2="282" stroke="#f0ebe0" stroke-width="1"/><text x="309.4" y="300" font-size="13" fill="#666b75">2024</text><line x1="462.2" y1="26" x2="462.2" y2="282" stroke="#f0ebe0" stroke-width="1"/><text x="466.2" y="300" font-size="13" fill="#666b75">2025</text><line x1="619.7" y1="26" x2="619.7" y2="282" stroke="#f0ebe0" stroke-width="1"/><text x="623.7" y="300" font-size="13" fill="#666b75">2026</text><line x1="54" y1="282" x2="770" y2="282" stroke="#d9d2c3" stroke-width="1"/><text x="54" y="315" font-size="13" fill="#666b75">2022-06</text><text x="770" y="315" text-anchor="end" font-size="13" fill="#666b75">2026-12-18</text></svg><div class="crosshair" id="chline"></div><div class="cross-v" id="chtip"></div>
       </div>
       <div class="kpis">
         <div class="kpi"><div class="k">净值（起点 100）</div><div class="v">115.5<span class="s">+15.5%</span></div></div>
