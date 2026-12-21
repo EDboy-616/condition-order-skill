@@ -6,6 +6,8 @@
 - 1.3 K 线改内联 SVG：槽位 `{{IMG_KLINE}}` → `{{SVG_KLINE}}`（`class="ksvg"`），46 根 `.kb`（影线 `.kbw` + 实体 `.kbb`）、MA20 `.kl-ma`、三条策略线 `.kl`（`.kll` 线 + `.klt` 标签：止盈红虚 / 触发金实 / 止损绿虚）、金三角 `.kl-mark`；出场顺序照 v2.1.6：三线 0.10s 同扫 → K 线逐根 0.74 + i×0.036s → MA20 2.78s → 金三角 3.26s。
 - 回测图（`{{SVG_BT_A}}/{{SVG_BT_B}}`，`class="btsvg"`）照 v2.1.5：净值按 100 拆红/绿 `.bt-net-up/.bt-net-dn`（行内 `--dly/--dur` 按弧长）、水下 `.bt-sub` 浅绿渐变、`netBreath/netBreathDn` 浅呼吸、股价灰线 `.bt-px` 先描 1.2s、面积 `.bt-area` 3.25s、末端 `.bt-end` 3.75s；图例红/绿渐变 +「跌破 100 显示绿色」；放大悬停读数净值 <100 转绿 `#9fd8bb`。
 - 2.1 六问六答 `.qa` 逐行淡入；`.slide` 离开视口移除 `.show`（可重复进入，2.5s 兜底仅在没有 IntersectionObserver 时生效）；修 1.2 流水线 `.pstep/.parrow` 行内样式盖住 `.on` 的旧 bug；`<noscript>` 兜底全显；`prefers-reduced-motion` 与打印保持静态。
+- 4.3 止盈止损屏补标注：照 4.2 样式，两条页内红签「止盈 {{TP_PCT}}」「止损 {{STOP_PCT}}」各带红点 + 红线，分别圈住止盈条件 / 止损条件两行的「请输入」框（红签从标签右侧起，不遮「止盈条件≥ / 止损条件≤」字样）；坐标写进模板，相对 `.phone` 内截图百分比。
+- **离线定稿样例入库**：`samples/2026-12-21_对外展示_条件单.html`（v1.1 成品，单文件 · 截图 base64 内嵌 · 无外链）。`展示页/` 仍 gitignored，换电脑 / 分享只发 samples 里这一个文件；`scripts/install.py` 复制 samples 时会一并带走。规范补「离线存档（必做）」一步。
 - 文档同步：`references/showcase-deck.md`（屏表、设计系统 / v1.1 动效、图形纪律、槽位表、检查清单）；模板头注释标明 v1.1。展示页产物 `展示页/2026-12-21_对外展示.html` 按新模板重建（gitignored）。
 
 ## v2.1.6（2026-12-21，01 价位阶梯出场顺序：三线齐出 → K 线逐根 → 收盘虚线）

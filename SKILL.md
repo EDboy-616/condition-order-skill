@@ -241,7 +241,8 @@ python scripts/calc_params.py /path/to/cond_input.json
 
 - 模板：`assets/showcase/showcase-template.html`（**v1.1**：自包含单文件，暖纸编辑式 CSS + 交互 JS + 16 屏骨架 + `{{槽位}}` 占位；版面 1200，1.3 K 线为内联 SVG `{{SVG_KLINE}}` 带出场动画，回测 SVG 净值 ≥100 红 / <100 绿 + 描线浅呼吸，2.1 逐行淡入）
 - 规范 / 槽位表 / 自检清单：`references/showcase-deck.md`
-- 落盘：`展示页/YYYY-MM-DD_对外展示.html`
+- 落盘：`展示页/YYYY-MM-DD_对外展示.html`（gitignored）+ **离线存档 `samples/YYYY-MM-DD_对外展示_条件单.html`（入库，必做）**——成品单文件含全部截图与 SVG，换电脑 / 分享只发这一个文件；样例 `samples/2026-12-21_对外展示_条件单.html`。
+- 4.1~4.3 截图各配红点 + 红线 + 红签标注（`.stepdot/.stepline/.callout`，坐标相对 `.phone` 内截图百分比）：4.3 止盈止损屏是**两条**——「止盈 {{TP_PCT}}」指止盈条件输入框、「止损 {{STOP_PCT}}」指止损条件输入框。
 
 **固定 16 屏**：`p0` 封面 → PART1 原理（`p1a` 1.1 五步 + 5 张内联 SVG、`p1b` 1.2 参数六步、`p1c` 1.3 K 线）→ PART2 设计取舍（`p2a` 六问六答、`p2b` 自动滚动）→ PART3 回测（`p3a` 标的B、`p3b` 标的A）→ PART4 手机操作（`p4a` 找入口 / `p4b` 定价买入 / `p4c` 止盈止损）→ `p5` 总结。
 
@@ -387,6 +388,7 @@ python scripts/calc_params.py /path/to/cond_input.json
 - `samples/2026-12-21_金山办公_688111_参数包.html`：v2.1.2 定稿样板卡（最新样式基准，新卡复制它）
 - `references/showcase-deck.md`：对外展示 HTML 标准（16 屏结构、暖纸编辑式 design token、槽位表、生成流程、红线）；与参数包 HTML 的区别见该文
 - `assets/showcase/showcase-template.html`：对外展示 HTML 标准模板 v1.1（复制即用，内联 SVG + 交互 JS + 动效钩子）
+- `samples/2026-12-21_对外展示_条件单.html`：对外展示定稿离线样例（v1.1 成品，单文件含全部素材，换电脑直接可开）
 - `scripts/backtest.py`：条件单历史回放引擎（`--rules` 单规则重放），产出 `回测报告/` 的 md / csv / json
 - `samples/2026-12-20_中信证券_600030_参数包.html`：参数包母版卡（视觉范式定稿，新卡以它为模板）
 - `samples/2026-12-20_中远海控_601919_参数包.html`：母版流程产出的实盘样例
