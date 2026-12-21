@@ -3,13 +3,13 @@
 </h1>
 
 <p align="center">
-  <a href="#快速开始"><strong>快速开始</strong></a>　·　<a href="#三种场景"><strong>三种场景</strong></a>　·　<a href="#一次交付长什么样"><strong>交付样例</strong></a>　·　<a href="#默认条件与成本口径"><strong>成本口径</strong></a>　·　<a href="#参数包与历史回测"><strong>参数包与回测</strong></a>　·　<a href="#跨-agent-安装"><strong>跨 Agent</strong></a>　·　<a href="#技术文档"><strong>技术文档</strong></a>
+  <a href="#快速开始"><strong>快速开始</strong></a>　·　<a href="#三种场景"><strong>三种场景</strong></a>　·　<a href="#一次交付长什么样"><strong>交付样例</strong></a>　·　<a href="#默认条件与成本口径"><strong>成本口径</strong></a>　·　<a href="#参数包与历史回测"><strong>参数包与回测</strong></a>　·　<a href="#对外展示"><strong>对外展示</strong></a>　·　<a href="#跨-agent-安装"><strong>跨 Agent</strong></a>　·　<a href="#技术文档"><strong>技术文档</strong></a>
 </p>
 
 **条件单**把一只 A 股的价格结构算出可直接填进券商 App 的条件单参数，并生成两样东西：顾问用的**一页纸底稿**，和对客交付的**参数包**（单文件 HTML，含成仓口径、手续费对比、交互式回测图）。用户说「对外展示的条件单 HTML」时另出 **对外展示长页**（28 屏：原理→设计取舍→回测→手机操作）；还可以出 **16:9 演示版**（41 页一页一屏 HTML，点击 / 键盘 / 滚轮翻页），并把它 **1:1 导出成 PPT**（在线 Slides + 本地 .pptx，带动画）。价位、仓位、有效期、手续费都由 `calc_params.py` 确定性计算，有效期由脚本按个股波动自动测算。**只算参数，不下单；不连接券商，不发送任何委托。**
 
 <p align="center">
-  <code>Agent Skills 标准格式</code>　<code>Python 3.8+ 标准库</code>　<code>佣金万 1 · 最低 5 元</code>　<code>前复权 qfq</code>　<code>参数包 HTML</code>
+  <code>Agent Skills 标准格式</code>　<code>Python 3.8+ 标准库</code>　<code>佣金万 1 · 最低 5 元</code>　<code>前复权 qfq</code>　<code>参数包 HTML</code>　<code>对外展示 28 屏</code>　<code>16:9 演示版 41 页</code>　<code>可导出 PPT</code>
 </p>
 
 **v2.2 更新**　两套定稿设计实装为标准：**参数包**母版卡换为 2026-12-21 金山办公 688111 定稿卡（v2.1.6：1600 宽 · 顶部四小块 · 阶梯 v4 · 08 按年 · 09 净值拆色 · 整页动效；旧 600030 母版卡退为历史存档）；**对外展示**模板升到 v1.23（长页 28 屏：三只标的回测 + 总结屏拟物三图标 + PART 4 外引标注：4.1 示例票 / 4.2 找入口 / 4.3 首次开通 / 4.4–4.6 定价买入（拆三页）/ 4.7 止盈止损入口 / 4.8–4.10 止盈止损（拆三页）/ 4.11 我的智能交易 / 4.12 触发之后 / 4.13–4.14 特殊情况（h2 并入分类；极简简图卡：8 张小图 + 一句情况 + 一句怎么办，2×2）；v1.22 全局文字精简：删 `.sub` / `.dek` / `.note` / `.cnote` / `.annofoot` 等小字，策略步骤每步只留一句，红签引到手机外，一页 ≤3 步；v1.23 总结屏日历顶部改具体日期 12-25，并新增 **16:9 演示版 HTML**（41 页，1600×900 舞台，点击 / 键盘 / 滚轮翻页，动画进页自动播）与 **演示版 1:1 导出 PPT**（在线 Slides + 本地 .pptx，17 页 21 个自动动画））。
@@ -114,7 +114,9 @@ python scripts/install.py --agent workbuddy --dry-run
 
 滚动机制：同一标的同时只挂 1 期；到期未成交自动作废，收到新一期参数按新参数重挂即可，客户不做任何手工记录。
 
-**对外展示（另一条交付线，两个 HTML 形态 + 可选导出 PPT）**：用户说「对外展示的条件单 HTML」时输出 28 屏宣讲长页（封面 → 原理 → 设计取舍 → 回测 → 手机操作 → 总结），暖纸编辑式、内联 SVG 矢量图、回测图十字线悬停读数；模板 `assets/showcase/showcase-template.html`、规范 `references/showcase-deck.md`。
+## 对外展示
+
+用户说「对外展示的条件单 HTML」时输出 28 屏宣讲长页（封面 → 原理 → 设计取舍 → 回测 → 手机操作 → 总结），暖纸编辑式、内联 SVG 矢量图、回测图十字线悬停读数。模板 `assets/showcase/showcase-template.html`、规范 `references/showcase-deck.md`。对外成品共四种选择：
 
 | 选择 | 形态 | 用途 |
 | :--- | :--- | :--- |
@@ -122,6 +124,10 @@ python scripts/install.py --agent workbuddy --dry-run
 | 对外展示 · 长页 | 28 屏长滚动 HTML（母版） | 手机下滑 / 发出去宣讲 |
 | 对外展示 · 演示版 | 41 页 16:9 HTML，1600×900 舞台，点击 / 键盘 / 滚轮翻页，动画进页自动播 | 电脑投屏演示 |
 | PPT（特殊要求，可选） | 从演示版 1:1 导出：在线 Slides + 本地 .pptx，41 页，整页高清图层 + 21 个自动动画 | 只从演示版导出，不做第二套设计 |
+
+- **演示版**：由长页拆成 41 页（1.1 五步 ×5、1.2 六步 ×6、2.2 五步 ×5，其余 25 屏各 1 页），点击 / `→` / 滚轮翻页，`F` 全屏；进页重播动画，3.x 回测十字线可悬停读数。
+- **导出 PPT**：整页 3200×1800 高清底图 + 17 页动画差异层；17 页 21 个动画全部进页自动播（不用点），页切换淡入 450ms；文字为高清位图、非可编辑文本框。
+- **离线样例**：`samples/2026-12-21_对外展示_条件单.html`（长页 28 屏）· `samples/2026-12-21_对外展示_演示版.html`（演示版 41 页），单文件、无外链，浏览器直接打开。
 
 它和参数包不是同一个东西：参数包是客户每期照填的一期一卡，对外展示是讲原理与过程的长页；演示版与长页同源（由长页拆成 41 页），PPT 是演示版的派生件。
 
@@ -190,5 +196,5 @@ python scripts/install.py --agent workbuddy --dry-run
 ---
 
 <p align="center">
-  <strong>condition-order-skill</strong>　 ·　 A 股个股与 ETF <code>v2.2</code>　 ·　 <a href="#快速开始">返回顶部 ↑</a>
+  <strong>condition-order-skill</strong>　 ·　 A 股个股与 ETF　<code>参数包 v2.2</code>　<code>对外展示 v1.23</code>　 ·　 <a href="#快速开始">返回顶部 ↑</a>
 </p>
