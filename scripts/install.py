@@ -21,7 +21,7 @@ AGENT_PATHS = {
     "claude-code": ".claude/skills",
     "cursor": ".cursor/skills",
 }
-INCLUDE_DIRS = ("references", "scripts", "assets")
+INCLUDE_DIRS = ("references", "scripts", "assets", "samples")
 INCLUDE_FILES = ("SKILL.md",)
 
 

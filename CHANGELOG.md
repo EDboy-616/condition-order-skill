@@ -6,7 +6,7 @@
 - SKILL.md 新增 5.6 节「对外展示 HTML」：触发词「对外展示的条件单 HTML」→ 召唤标准模板；并于前端 description 加入触发词。
 - 1.1 原理屏定稿为五步时间轴 + 5 张内联 SVG 矢量图（弃用位图）；顺手修正时间轴竖线与圆点的对齐（`left:17px → 44px`）。
 - 模板全部槽位化（`{{DATE}} {{TRIGGER}} {{STOP}} {{TP}} …`、`{{IMG_*}}`、`{{SVG_BT_*}}`），回测序列外置为 `<script id="bt-data" type="application/json">`；模板 0 位图、0 外链，16 屏骨架完整可打开。
-- `scripts/install.py` 复制范围加入 `assets/`；产物目录 `展示页/` 加入 `.gitignore`。
+- `scripts/install.py` 复制范围加入 `assets/` 与 `samples/`（main 合并后补：5.5 母版卡在 samples/，参数包生成依赖它）；产物目录 `展示页/` 加入 `.gitignore`。
 
 ## v1.9.2（2026-12-21，参数包回归母版卡）
 
