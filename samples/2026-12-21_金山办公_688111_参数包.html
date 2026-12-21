@@ -185,29 +185,30 @@
   .af .ok{color:var(--red)} .af .free{color:var(--ink2)}
   .af p{font-size:14.5px;color:var(--ink2);line-height:1.7;margin-top:6px}
   @media (max-width:720px){.after{grid-template-columns:1fr}}
-  /* ---- 顶部一行：3 个指标 + 有效期，4 个小块各一种色调 ---- */
-  .facts{display:grid;grid-template-columns:1.25fr 1.4fr .72fr 1.5fr;gap:12px;padding:0 30px;margin:2px 0 4px}
-  .fact{display:flex;align-items:baseline;gap:10px;min-width:0;white-space:nowrap;
-    border:1px solid var(--fl);border-radius:12px;padding:11px 16px 10px;background:var(--fb)}
-  .fact .k{font-size:14px;font-weight:600;letter-spacing:.04em;color:var(--fk)}
-  .fact .v{margin-left:auto;font-family:"DIN Alternate","Bahnschrift","Segoe UI",sans-serif;
-    font-size:30px;font-weight:700;line-height:1.1;color:var(--fv);font-variant-numeric:tabular-nums}
-  .fact .v small{font-size:15px;font-weight:500;margin-left:3px}
-  .fact .x{font-size:13.5px;font-weight:500;color:var(--fk);margin-left:6px}
+  /* ---- 顶部一行：4 个小块各一种色调；标签在上、数值在下（自适应：不溢出、窄屏 2 列→1 列） ---- */
+  .facts{display:grid;grid-auto-rows:1fr;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;padding:0 30px;margin:2px 0 4px}
+  .fact{display:flex;flex-wrap:wrap;align-content:center;align-items:baseline;column-gap:8px;min-width:0;
+    border:1px solid var(--fl);border-radius:12px;padding:9px 16px 10px;background:var(--fb)}
+  .fact .k{flex:0 0 100%;font-size:13px;font-weight:600;letter-spacing:.04em;line-height:1.4;color:var(--fk);
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .fact .v{font-family:"DIN Alternate","Bahnschrift","Segoe UI",sans-serif;
+    font-size:28px;font-weight:700;line-height:1.15;color:var(--fv);font-variant-numeric:tabular-nums;white-space:nowrap}
+  .fact .v small{font-size:14px;font-weight:500;margin-left:3px}
+  .fact .x{font-size:13px;font-weight:500;line-height:1.2;color:var(--fk);white-space:nowrap}
   .fact.f-gold{--fk:#8a6a3a;--fv:#7a5c2e;--fb:#fbf4ea;--fl:#ecd9b8}
   .fact.f-ink{--fk:#4d5361;--fv:#171a21;--fb:#f1eee6;--fl:#dcd5c6}
   .fact.f-green{--fk:#1e7d54;--fv:#1e7d54;--fb:#e9f4ee;--fl:#c9e2d4}
   .fact.f-red{--fk:#a33a2d;--fv:#c0392b;--fb:#fbeae6;--fl:#f0cdc6}
   @media (max-width:1180px){
     .facts{gap:10px}
-    .fact{padding:9px 12px 8px;gap:8px}
-    .fact .k{font-size:13.5px}
-    .fact .v{font-size:24px}
-    .fact .v small{font-size:13.5px}
-    .fact .x{font-size:13px;margin-left:4px}
+    .fact{padding:8px 12px 9px}
+    .fact .k{font-size:13px}
+    .fact .v{font-size:23px}
+    .fact .v small{font-size:13px}
+    .fact .x{font-size:13px}
   }
-  @media (max-width:900px){.facts{grid-template-columns:repeat(2,minmax(0,1fr))}.fact.f-red{grid-column:span 2}}
-  @media (max-width:560px){.facts{grid-template-columns:1fr}.fact.f-red{grid-column:auto}}
+  @media (max-width:900px){.facts{grid-template-columns:repeat(2,minmax(0,1fr))}}
+  @media (max-width:350px){.facts{grid-template-columns:1fr}}
   @media (max-width:720px){.facts{padding-left:18px;padding-right:18px}}
   /* ---- 滚动到视口时的动画 ---- */
   .rvjs .rv{opacity:0;transform:translateY(16px)}
