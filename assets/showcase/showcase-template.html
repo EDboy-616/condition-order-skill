@@ -2,13 +2,13 @@
 <html lang="zh-CN">
 <head>
 <!--
-  condition-order-skill · 对外展示 HTML 标准模板 v1.19  (assets/showcase/showcase-template.html)
+  condition-order-skill · 对外展示 HTML 标准模板 v1.19.1  (assets/showcase/showcase-template.html)
   ───────────────────────────────────────────────────────────────────────────────
   用法：复制本文件 → 展示页/YYYY-MM-DD_对外展示.html → 按 references/showcase-deck.md 的槽位表替换 {{槽位}}。
   固定 25 屏：p0 封面 / p1 PART1 / p1a 1.1 skill原理 / p1b 1.2 参数六步 / p1c 1.3 K线 /
              p2 PART2 / p2a 2.1 六问六答 / p2b 2.2 自动滚动 / p3 PART3 /
              p3a 3.1 标的B回测 / p3b 3.2 标的A回测 / p3c 3.3 标的C回测 / p4 PART4 /
-             p4a 4.1 示例参数卡 / p4b 4.2 找入口 / p4c 4.3 首次开通 /
+             p4a 4.1 示例票 / p4b 4.2 找入口 / p4c 4.3 首次开通 /
              p4d–p4f 4.4–4.6 定价买入（1/3–3/3） / p4g–p4i 4.7–4.9 止盈止损（1/3–3/3） /
              p4j 4.10 我的智能交易 / p4k 4.11 触发之后 / p5 总结
   数据槽位：{{DATE}} {{TRIGGER}} {{STOP}} {{TP}} {{ATR}} {{RISK_PS}} {{REWARD_PS}}
@@ -20,7 +20,7 @@
               <script id="bt-data" type="application/json"> 里的净值/股价序列 + nlo/nhi/plo/phi（3.x 十字线悬停读数用）
   总结屏 p5（v1.15）：换暖纸线稿风「拟物小物件」三连图标（复用 .part-art 的 .pa-d/.pa-f/.pa-n/.pa-p 与 .on 观察器）：① 挂买单＝手机 + 「定价买入」表单（监控价 {{TRIGGER}}）+ 迷你走势回落到金色触发线打点 + 金色「挂单」按钮；② 成交挂卖单＝「止盈止损」委托单（止盈 {{TP}} / +{{TP_PCT}} 红、止损 {{STOP}} / −{{STOP_PCT}} 绿）+ 右上角金圈 ✓ 印章；③ 到期失效＝撕页日历（{{REVIEW_MM}}月 / 大号 {{REVIEW_DD}} + 红圈圈住 + 「截止日」）+ 金色轮换弧线箭头；图标间金色虚线箭头；下方 .endfoot：宋体结语 + 4 枚浅色胶囊（不再用深色底）
   3.x 三只标的（v1.16）：PART 3 从两只加到三只——新增 p3c「3.3 标的C · 办公软件龙头」（同款 09 回测块：图例 + 双轴图 {{SVG_BT_C}} + 4 KPI + 6 档区间收益，区间 {{BT_C_RANGE}}＝2022-01 ~ 2026-12 共 5 年，与 A/B 的 4 年半不同故单独一个槽位）；PART 3 配图从两条净值曲线加到三条（红/金/绿 + 三枚图例 + 三个末端圆点）；3.1 / 3.2 / 3.3 标题去掉「（已脱敏）」后缀——脱敏只靠图上背景水印「已 脱 敏 · D E M O」，标题只写 标的X · 行业别称；bt-data 增加 C 组（nlo 95 / nhi 140 / plo 140 / phi 540）
-  4.x 外引标注（v1.19，全 PART 4 统一，每页 ≤3 个步骤）：11 屏 —— p4a 4.1 示例参数卡（虚构示例票「山岚科技」：左 .excard 参数卡〔监控价 {{TRIGGER}} / 止盈 {{TP}} +{{TP_PCT}} / 止损 {{STOP}} −{{STOP_PCT}} / 数量 {{SHARES_50W}} 股 / 截止 {{HOLD_DAYS}}〕+ 右 .exmap 四行路线图 4.2–4.3 / 4.4–4.6 / 4.7–4.9 / 4.10–4.11 + .ex-note 数字来历）、p4b 4.2 找入口（首页裁图圈「智能交易」+ 签在机下 → 箭头 → 目录页外引 ②定价买入 ③止盈止损）、p4c 4.3 首次开通（.opn：权限检测裁图 .ring[data-k=o] + .call.below ① → .opn-list ②适当性 ③两份协议 ④密码）、p4d–p4f 4.4–4.6 定价买入 9 签拆三页（①②③ / ④⑤⑥ / ⑦⑧⑨）、p4g–p4i 4.7–4.9 止盈止损 7 签拆三页（①②③ / ④⑤ / ⑥⑦）、p4j 4.10 我的智能交易 3 签、p4k 4.11 触发之后 3 签；结构 .anno > 左 .calls.left + .dev>.phone（.ring[data-k]）+ 右 .calls.right + svg.leads；红签 .ctag + 签下解释 .cnote 全部在手机机身外，引线由模板末尾脚本按 .ring 与 .call 的 getBoundingClientRect 现算（.l=左缘平连 / .r=右缘平连 / .below=圈底垂直下连 / [data-at="tl"]=圈左上角斜连）；ring 的 left/top/width/height 与 .call 的 top:calc(X% - 13px) 都写在模板里，X 按「圈中心在手机高（含 9px 边框）里的百分比」换算；屏底 .annofoot 一行口径（.afk 金色小标头）；3.x 用 25 屏清单校验；≤900px 折叠为单栏并隐藏引线
+  4.x 外引标注（v1.19，全 PART 4 统一，每页 ≤3 个步骤）：11 屏 —— p4a 4.1 示例票参数（虚构「山岚科技」：一张 .ex-one 卡 + 4 个大数字〔监控价 {{TRIGGER}} / 止盈 {{TP_PCT}} / 止损 {{STOP_PCT}} / 数量 {{SHARES_50W}} 股〕+ 一行截止说明 + .ex-lead 引导句；不写公式、不列路线图）、p4b 4.2 找入口（首页裁图圈「智能交易」+ 签在机下 → 箭头 → 目录页外引 ②定价买入 ③止盈止损）、p4c 4.3 首次开通（.opn：权限检测裁图 .ring[data-k=o] + .call.below ① → .opn-list ②适当性 ③两份协议 ④密码）、p4d–p4f 4.4–4.6 定价买入 9 签拆三页（①②③ / ④⑤⑥ / ⑦⑧⑨）、p4g–p4i 4.7–4.9 止盈止损 7 签拆三页（①②③ / ④⑤ / ⑥⑦）、p4j 4.10 我的智能交易 3 签、p4k 4.11 触发之后 3 签；结构 .anno > 左 .calls.left + .dev>.phone（.ring[data-k]）+ 右 .calls.right + svg.leads；红签 .ctag + 签下解释 .cnote 全部在手机机身外，引线由模板末尾脚本按 .ring 与 .call 的 getBoundingClientRect 现算（.l=左缘平连 / .r=右缘平连 / .below=圈底垂直下连 / [data-at="tl"]=圈左上角斜连）；ring 的 left/top/width/height 与 .call 的 top:calc(X% - 13px) 都写在模板里，X 按「圈中心在手机高（含 9px 边框）里的百分比」换算；屏底 .annofoot 一行口径（.afk 金色小标头）；3.x 用 25 屏清单校验；≤900px 折叠为单栏并隐藏引线
   1.3 说明卡（v1.13）：下方两张卡换成「图例三行 + 编号三行」——左卡每条线 = 与图上同款虚线样条 + 黑体「线名 价格」+ 说明（不再用金/绿/红彩色字块），右卡 01/02/03 金色编号三行 + 尾注
   1.3 K 线（v1.11）：行情窗口 2026-04-13 ~ 06-18（46 根：横盘→拉升 27.4→回踩 05-28 跌破 25.07 触发→次日 26.34 越过止盈→再涨 27.5）；止盈区 / 止损区 色带 + 右侧「盈亏比尺」（红 0.50 / 绿 0.32 同比例）+ 顶部盈亏比徽标；三条策略线仍全虚；金三角标在跌破触发价那根，次日越过止盈打红点
   2.2 自动滚动（v1.9）：原来的 5 格横排流水线 + 说明卡，改成左图右字五步 .flow > .frow（复用 .tlsec .rv / .vsvg 自绘：5 张 420×220 小图——参数卡发信号 / 手机两张委托单 / 云端监测跌破触发线 / 到期作废章 / 双弧循环箭头）
@@ -102,40 +102,26 @@ body{background:var(--paper);color:var(--ink);font-family:"PingFang SC","Microso
 .annofoot{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 30px;margin-top:26px;padding-top:16px;border-top:1px solid var(--line);font-size:13.5px;color:var(--ink2);line-height:1.7}
 .annofoot .afk{color:var(--gold);font-weight:800;margin-right:8px;letter-spacing:.04em}
 .annofoot b{color:var(--ink);font-weight:700}
-/* ===== v1.19：4.1 示例参数卡 + 4.3 首次开通页 ===== */
-.exwrap{display:grid;grid-template-columns:minmax(0,392px) minmax(0,1fr);gap:46px;align-items:start;margin-top:2px}
-.excard{position:relative;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:20px 26px 18px;box-shadow:0 18px 40px rgba(40,32,18,.09)}
-.excard::before{content:"";position:absolute;left:26px;right:26px;top:0;height:4px;border-radius:0 0 4px 4px;background:linear-gradient(90deg,var(--red) 0 33.3%,var(--gold) 33.3% 66.6%,var(--green) 66.6% 100%)}
-.ex-top{display:flex;justify-content:space-between;align-items:center;padding-top:4px}
-.ex-k{font-size:13px;font-weight:800;color:var(--gold);letter-spacing:.1em}
-.ex-demo{font-size:12.5px;color:var(--ink3);border:1px solid var(--line);border-radius:999px;padding:1px 10px;white-space:nowrap}
-.ex-name{font-family:"Songti SC",serif;font-size:30px;font-weight:800;margin-top:12px;line-height:1.2}
-.ex-name small{font-family:"PingFang SC","Microsoft YaHei",sans-serif;font-size:13px;color:var(--ink3);font-weight:400;margin-left:10px;letter-spacing:.02em}
-.ex-dir{font-size:13.5px;color:var(--ink2);margin-top:3px}
-.ex-main{display:flex;align-items:baseline;justify-content:space-between;margin-top:12px;padding:10px 0 8px;border-top:1px solid var(--line)}
-.ex-main span{font-size:14px;color:var(--ink2)}
-.ex-main b{font-family:"DIN Alternate","Bahnschrift",sans-serif;font-size:44px;font-weight:800;line-height:1;color:var(--gold);font-variant-numeric:tabular-nums}
-.ex-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px 18px;padding:12px 0 14px;border-top:1px solid var(--line)}
-.ex-grid>div{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 7px}
-.ex-grid span{flex:0 0 100%;font-size:13px;color:var(--ink2)}
-.ex-grid b{font-family:"DIN Alternate","Bahnschrift",sans-serif;font-size:23px;font-weight:800;font-variant-numeric:tabular-nums}
-.ex-grid i{font-style:normal;font-size:12.5px;color:var(--ink3)}
-.ex-grid .red{color:var(--red)}.ex-grid .green{color:var(--green)}
-.ex-rows{border-top:1px solid var(--line);padding-top:10px;display:grid;gap:5px}
-.ex-rows>div{display:flex;justify-content:space-between;align-items:baseline;font-size:13.5px}
-.ex-rows span{color:var(--ink2)}
-.ex-rows b{font-weight:700}
-.exright{padding-top:2px}
-.ex-h{font-size:16px;font-weight:800}
-.exmap{list-style:none;margin:14px 0 0;display:grid;gap:14px}
-.exmap li{display:grid;grid-template-columns:30px minmax(0,1fr);gap:13px;align-items:start}
-.exmap li>i{font-style:normal;width:30px;height:30px;border-radius:50%;background:var(--gold);color:#fff;font-family:"DIN Alternate","Bahnschrift",sans-serif;font-weight:800;font-size:15px;display:flex;align-items:center;justify-content:center;margin-top:2px}
-.exmap .exr{font-style:normal;font-family:"DIN Alternate","Bahnschrift",sans-serif;font-size:12.5px;font-weight:700;color:var(--gold);letter-spacing:.04em;margin-right:8px}
-.exmap b{font-size:16px;font-weight:800}
-.exmap span{display:block;font-size:14px;color:var(--ink2);line-height:1.7;margin-top:3px}
-.exmap .ev{font-family:"DIN Alternate","Bahnschrift",sans-serif;font-weight:800;color:var(--ink)}
-.ex-note{margin-top:18px;padding:13px 16px;border:1px dashed var(--line);border-radius:12px;font-size:13.5px;color:var(--ink2);line-height:1.75;background:rgba(255,253,248,.65)}
-.ex-note b{color:var(--ink)}
+/* ===== v1.19.1：4.1 示例票（只留 4 个关键数字）+ 4.3 首次开通页 ===== */
+.ex-one{position:relative;background:var(--card);border:1px solid var(--line);border-radius:20px;box-shadow:0 18px 40px rgba(40,32,18,.08);padding:24px 34px 20px;margin-top:6px;overflow:hidden}
+.ex-one::before{content:"";position:absolute;left:0;right:0;top:0;height:4px;background:linear-gradient(90deg,var(--gold) 0 33.3%,var(--red) 33.3% 66.6%,var(--green) 66.6% 100%)}
+.ex-head{display:flex;align-items:baseline;gap:14px;padding:4px 0 16px;border-bottom:1px solid var(--line)}
+.ex-tag{font-size:13px;font-weight:800;color:#fff;background:var(--gold);border-radius:999px;padding:2px 12px;letter-spacing:.06em;align-self:center;white-space:nowrap}
+.ex-title{font-family:"Songti SC",serif;font-size:32px;font-weight:800;line-height:1.2}
+.ex-code{font-size:13.5px;color:var(--ink3);white-space:nowrap}
+.ex-act{margin-left:auto;font-size:14px;color:var(--ink2);white-space:nowrap}
+.ex-four{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));padding:22px 0 20px}
+.exf{padding:0 24px;border-left:1px solid var(--line)}
+.exf:first-child{border-left:0;padding-left:2px}
+.exf>span{display:block;font-size:14.5px;color:var(--ink2);font-weight:600}
+.exf b{display:block;font-family:"DIN Alternate","Bahnschrift",sans-serif;font-size:56px;font-weight:800;line-height:1.12;margin-top:8px;font-variant-numeric:tabular-nums;letter-spacing:-.01em;white-space:nowrap}
+.exf b .u{font-size:24px;font-weight:700;margin-left:4px;letter-spacing:0;display:inline}
+.exf i{display:block;font-style:normal;font-size:14px;color:var(--ink2);margin-top:6px}
+.exf.gold b{color:var(--gold)} .exf.red b{color:var(--red)} .exf.green b{color:var(--green)}
+.ex-foot{border-top:1px solid var(--line);padding-top:14px;font-size:14.5px;color:var(--ink2)}
+.ex-foot b{color:var(--ink);font-weight:700}
+.ex-lead{margin-top:26px;text-align:center;font-size:17px;color:var(--ink2);letter-spacing:.01em}
+.ex-lead b{color:var(--ink);font-weight:800}
 .opn{display:grid;grid-template-columns:minmax(0,440px) minmax(0,1fr);gap:48px;align-items:center;margin-top:2px}
 .opn .cropbox{border-width:7px;border-radius:20px}
 .opn-cap{margin-top:12px;font-size:13.5px;color:var(--ink2);text-align:center}
@@ -147,8 +133,7 @@ body{background:var(--paper);color:var(--ink);font-family:"PingFang SC","Microso
 .opn .anno{display:block}
 .opn-left{position:relative}
 .opn-left .call.below{margin-top:26px}
-.ex-note .nw{white-space:nowrap}
-@media (max-width:900px){.exwrap,.opn{grid-template-columns:minmax(0,1fr);gap:20px}}
+@media (max-width:900px){.opn{grid-template-columns:minmax(0,1fr);gap:20px}.ex-four{grid-template-columns:repeat(2,minmax(0,1fr));row-gap:20px}.exf:nth-child(3){border-left:0;padding-left:2px}}
 @media (max-width:1180px) and (min-width:901px){.call.l{right:34px}.call.r{left:34px}.anno.solo .call.r{left:22px}.ctag{font-size:12.8px}}
 @media (max-width:900px){.anno,.anno.solo{display:block}.anno>.dev{margin:0 auto}.anno .calls{margin-top:14px}.call.l,.call.r{position:static;text-align:left;margin:12px 0}.leads{display:none}.entry2{grid-template-columns:minmax(0,1fr)}.earrow{display:none}.entry-foot{grid-template-columns:minmax(0,1fr);gap:12px}.ef-shot{max-width:286px}}
 /* ===== 3.x 回测块：与参数包 09「策略历史回测」同款（HTML 图例 + 白底图框 + 左对齐 KPI + 区间收益） ===== */
@@ -869,7 +854,7 @@ body{background:var(--paper);color:var(--ink);font-family:"PingFang SC","Microso
     <div class="ptxt">
       <div class="pl">PART 4</div>
       <h3>落到手机上：客户实际怎么操作</h3>
-      <p>全部用一创智富通「智能交易」原生功能。先给你一张「示例票」的参数卡，再照卡一格一格填——截图里画圈，红签引到手机外，签下写清这一格填什么。</p>
+      <p>全部用一创智富通「智能交易」原生功能。先认一只「示例票」，记住 4 个关键数字，再照着它在手机上一格一格填——截图里画圈，红签引到手机外，签下写清这一格填什么。</p>
     </div>
     <!-- PART 4 抽象配图：参数卡 → 手机（迷你 K 线 + 三条条件线）+ 信号弧 + 点击涟漪 -->
     <svg class="part-art" viewBox="0 0 520 380" aria-hidden="true" focusable="false">
@@ -928,36 +913,18 @@ body{background:var(--paper);color:var(--ink);font-family:"PingFang SC","Microso
 </section>
 
 <section class="slide" id="p4a">
-  <div class="slide-head"><span class="no">4.1</span><h2>先看一张「示例票」的参数卡</h2><span class="sub">示例参数 · 后面每一步都照这张卡填</span></div>
-  <div class="exwrap">
-    <div class="excard">
-      <div class="ex-top"><span class="ex-k">参数卡 · 示例</span><span class="ex-demo">示例票 · 非真实标的</span></div>
-      <div class="ex-name">山岚科技<small>示例票 · 代码 000000</small></div>
-      <div class="ex-dir">回踩买入 · 挂买单（用「定价买入」）</div>
-      <div class="ex-main"><span>监控价（触发价）</span><b>{{TRIGGER}}</b></div>
-      <div class="ex-grid">
-        <div><span>止盈</span><b class="red">{{TP}}</b><i>+{{TP_PCT}}</i></div>
-        <div><span>止损</span><b class="green">{{STOP}}</b><i>−{{STOP_PCT}}</i></div>
-        <div><span>数量</span><b>{{SHARES_50W}} 股</b><i>50 万权益 · {{POSITION}}仓</i></div>
-        <div><span>截止</span><b>{{HOLD_DAYS}}</b><i>{{REVIEW_MMDD}} 复核</i></div>
-      </div>
-      <div class="ex-rows">
-        <div><span>委托价格</span><b>{{TRIGGER}}（= 监控价）</b></div>
-        <div><span>委托类型</span><b>自定义价格（限价）</b></div>
-        <div><span>成交后基准价</span><b>按实际成交价（{{TRIGGER}} 成交就填 {{TRIGGER}}）</b></div>
-      </div>
+  <div class="slide-head"><span class="no">4.1</span><h2>先看这只「示例票」：山岚科技</h2><span class="sub">示例票 · 非真实标的</span></div>
+  <div class="ex-one">
+    <div class="ex-head"><span class="ex-tag">示例票</span><b class="ex-title">山岚科技</b><span class="ex-code">代码 000000（示例）</span><span class="ex-act">回踩买入 · 挂买单</span></div>
+    <div class="ex-four">
+      <div class="exf gold"><span>监控价（触发价）</span><b>{{TRIGGER}}</b><i>跌到它就触发买入</i></div>
+      <div class="exf red"><span>止盈</span><b>{{TP_PCT}}</b><i>涨到 {{TP}} 就卖</i></div>
+      <div class="exf green"><span>止损</span><b>{{STOP_PCT}}</b><i>跌到 {{STOP}} 就卖</i></div>
+      <div class="exf"><span>数量</span><b>{{SHARES_50W}}<small class="u"> 股</small></b><i>50 万 · {{POSITION}}仓</i></div>
     </div>
-    <div class="exright">
-      <div class="ex-h">拿到卡，照这个顺序填（讲哪页翻哪页）</div>
-      <ul class="exmap">
-        <li><i>1</i><div><em class="exr">4.2 – 4.3</em><b>找入口 · 首次开通</b><span>打开一创智富通首页 → 第二排中间「智能交易」→ 点「定价买入」；第一次点要先走一遍开通（只做一次）。</span></div></li>
-        <li><i>2</i><div><em class="exr">4.4 – 4.6</em><b>挂「定价买入」· 9 个位置</b><span>监控价 <b class="ev">{{TRIGGER}}</b>、委托价格 <b class="ev">{{TRIGGER}}</b>、委托数量 <b class="ev">{{SHARES_50W}} 股</b>、截止 <b class="ev">{{HOLD_DAYS}}</b>…… 每页 3 格。</span></div></li>
-        <li><i>3</i><div><em class="exr">4.7 – 4.9</em><b>成交当天挂「止盈止损」· 7 个位置</b><span>基准价 <b class="ev">{{TRIGGER}}</b>、止盈 <b class="ev">{{TP_PCT}}</b>、止损 <b class="ev">{{STOP_PCT}}</b>、数量 <b class="ev">{{SHARES_50W}} 股</b>、截止 <b class="ev">{{HOLD_DAYS}}</b>…… 每页 2–3 格。</span></div></li>
-        <li><i>4</i><div><em class="exr">4.10 – 4.11</em><b>挂上之后 · 触发之后</b><span>在哪看、在哪改、在哪撤。</span></div></li>
-      </ul>
-      <p class="ex-note">卡上的数字不是拍的：监控价＝支撑×1.003、止损＝监控价−0.8×ATR、止盈＝达成率≥42% 的目标、数量＝<span class="nw">50 万×2 成÷{{TRIGGER}}</span>。<b>「山岚科技」是虚构的示例票</b>，只用来演示填法——你拿到自己的卡，在同样的位置填同样的东西。</p>
-    </div>
+    <div class="ex-foot"><b>截止日期</b>：挂单时点「5 日」→ 到 {{REVIEW_MMDD}} 自动失效，不用撤　·　「山岚科技」是虚构的示例票，只用来演示填法</div>
   </div>
+  <p class="ex-lead">下面 4.2 起是实操：<b>照着这 4 个数字，在手机上一格一格填</b>。</p>
 </section>
 
 <section class="slide" id="p4b">
@@ -1018,7 +985,7 @@ body{background:var(--paper);color:var(--ink);font-family:"PingFang SC","Microso
       <div class="phone"><img src="{{IMG_STEP2}}" alt="定价买入设置页（1/3）"><span class="ring" data-k="1" style="left:3%;top:14.2%;width:94%;height:8.6%"></span><span class="ring" data-k="2" style="left:3%;top:30.5%;width:94%;height:6.3%"></span><span class="ring" data-k="3" style="left:3%;top:41.7%;width:94%;height:5%"></span></div>
     </div>
     <ul class="calls right">
-      <li class="call r" data-k="2" style="top:calc(34.1% - 13px)"><b class="ctag"><i>2</i>监控价格 {{TRIGGER}}</b><span class="cnote">填 {{TRIGGER}}（示例卡上的监控价）。触发条件只看这一条：分时成交价 ≤ {{TRIGGER}} 就触发。</span></li>
+      <li class="call r" data-k="2" style="top:calc(34.1% - 13px)"><b class="ctag"><i>2</i>监控价格 {{TRIGGER}}</b><span class="cnote">填 {{TRIGGER}}（示例票的监控价）。触发条件只看这一条：分时成交价 ≤ {{TRIGGER}} 就触发。</span></li>
     </ul>
     <svg class="leads" aria-hidden="true"></svg>
   </div>
