@@ -21,7 +21,7 @@
 
 | # | id | 编号 | 屏标题 | 内容要点 | 组件 |
 |---|---|---|---|---|---|
-| 1 | p0 | — | 封面 | CONDITION ORDER / 让纪律替客户盯盘 / 副题 / `{{DATE}}` 声明 | 居中 hero |
+| 1 | p0 | — | 封面 | CONDITION ORDER / 让纪律替你盯盘 / 副题 / `{{DATE}}` 声明 | 居中 hero |
 | 2 | p1 | PART 1 | 条件单的原理 | 分隔屏 + 一句引子 + 右侧抽象配图（一只票 → 五步流水线 → 参数卡） | `.part .pwrap .part-art` |
 | 3 | p1a | 1.1 | skill 是怎么工作的 | 五步时间轴（取数/找结构/四套/筛选/输出）+ 5 张内联 SVG 图（每步逐件出场 + 图自绘） | `.tl .tli .dot .rv` + `.vsvg`（`.vd .vx .vy .vp .vf`） |
 | 4 | p1b | 1.2 | 参数是怎么算出来的 | 六步流水线 + 公式 chips | `.pipe .pstep .parrow .formula` |
