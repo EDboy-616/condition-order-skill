@@ -190,16 +190,15 @@ body{background:var(--paper);color:var(--ink);font-family:"PingFang SC","Microso
   .qa .q{font-size:19px;font-weight:800;line-height:1.5}
   .qa .a{font-size:15px;color:var(--ink2);line-height:1.85;margin-top:10px}
   @media (max-width:860px){.qalist{grid-template-columns:1fr}}
-  /* v1.21.1：4.13–4.14 特殊情况备注（抽象简图卡：左线稿简图 + 右一句白话；2×2） */
+  /* v1.21.2：4.13–4.14 特殊情况（极简简图卡：左线稿简图 + 右一句情况 + 一句怎么办；2×2） */
   .spgrid{display:grid;grid-template-columns:1fr 1fr;gap:14px 18px;margin-top:6px}
   .spcard{display:grid;grid-template-columns:220px minmax(0,1fr);gap:16px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 18px 12px 12px;box-shadow:0 10px 26px rgba(40,32,18,.05)}
   .spfig{display:block;width:100%;height:auto}
-  .spbody .sptag{display:flex;align-items:center;gap:8px;font-size:12.5px;font-weight:700;letter-spacing:.08em;color:var(--gold)}
-  .spbody .sptag i{font-style:normal;font-family:"Bahnschrift","DIN Alternate",sans-serif;font-size:12.5px;font-weight:700;line-height:1;letter-spacing:.04em;color:#fffdf8;background:var(--gold);border-radius:6px;padding:4px 7px}
-  .spbody .spt{font-size:17.5px;font-weight:800;line-height:1.45;margin-top:6px}
-  .spbody .spd{font-size:14px;color:var(--ink2);line-height:1.72;margin-top:5px}
+  .spbody .spt{display:flex;align-items:center;gap:9px;font-size:19px;font-weight:800;line-height:1.4}
+  .spbody .spt i{flex:none;font-style:normal;font-family:"Bahnschrift","DIN Alternate",sans-serif;font-size:13px;font-weight:700;line-height:1;letter-spacing:.04em;color:#fffdf8;background:var(--gold);border-radius:6px;padding:5px 7px}
+  .spbody .spd{font-size:14.5px;color:var(--ink2);line-height:1.6;margin-top:7px}
   .spbody .spd b{color:var(--ink);font-weight:700}
-  @media (max-width:1180px){.spbody .spt{font-size:16px}}
+  @media (max-width:1180px){.spbody .spt{font-size:17px}}
   @media (max-width:860px){.spgrid{grid-template-columns:1fr}}
   @media (max-width:520px){.spcard{grid-template-columns:minmax(0,1fr)}}
 
@@ -1146,9 +1145,9 @@ body{background:var(--paper);color:var(--ink);font-family:"PingFang SC","Microso
   </div>
 </section>
 
-<!-- 4.13–4.14 特殊情况 · 分类备注（v1.21 新增 / v1.21.1 改版）：抽象简图卡 .spcard（左 220×132 线稿 SVG + 右一句白话），2×2 + 屏底 .annofoot 备注 -->
+<!-- 4.13–4.14 特殊情况（v1.21 新增 / v1.21.1 简图卡 / v1.21.2 极简）：.spcard（左 220×132 线稿 SVG + 右 .spt 编号+一句情况 + .spd 一句怎么办），2×2 + 屏底 .annofoot 备注 -->
 <section class="slide" id="p4m">
-  <div class="slide-head"><span class="no">4.13</span><h2>特殊情况（一）· 没触发 · 没成交 · 最后一天</h2><span class="sub">分类备注 01–04 · 看图对号</span></div>
+  <div class="slide-head"><span class="no">4.13</span><h2>特殊情况（一）</h2><span class="sub">没触发 · 没成交 · 最后一天</span></div>
   <div class="spgrid">
     <div class="spcard">
       <svg class="spfig" viewBox="0 0 220 132" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="简图：价格线一直在触发价上方，截止日历打叉" font-family="PingFang SC,Microsoft YaHei,Noto Sans SC,sans-serif">
@@ -1161,7 +1160,7 @@ body{background:var(--paper);color:var(--ink);font-family:"PingFang SC","Microso
         <path d="M166 48 V39 A9 9 0 0 1 175 30 H203 A9 9 0 0 1 212 39 V48 Z" fill="#e9e3d5"/>
         <path d="M177 58 L201 84 M201 58 L177 84" stroke="#8b8f99" stroke-width="2.4" stroke-linecap="round"/>
       </svg>
-      <div class="spbody"><div class="sptag"><i>01</i>分类 1 · 没触发</div><div class="spt">到截止日都没触发</div><div class="spd">单子<b>自动失效、不用撤</b> → 复核日重算，挂下一期</div></div>
+      <div class="spbody"><div class="spt"><i>01</i>到截止日没触发</div><div class="spd">→ <b>自动失效</b>，不用撤</div></div>
     </div>
     <div class="spcard">
       <svg class="spfig" viewBox="0 0 220 132" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="简图：价格碰到触发价，报出一张限价买单，没成交打叉" font-family="PingFang SC,Microsoft YaHei,Noto Sans SC,sans-serif">
@@ -1176,7 +1175,7 @@ body{background:var(--paper);color:var(--ink);font-family:"PingFang SC","Microso
         <path d="M184 44 L206 78 M206 44 L184 78" stroke="#c0392b" stroke-width="2.8" stroke-linecap="round"/>
         <text x="163" y="108" text-anchor="middle" font-size="13" fill="#c0392b">没成交</text>
       </svg>
-      <div class="spbody"><div class="sptag"><i>02</i>分类 2 · 触发没成交</div><div class="spt">买单触发价到了，没成交</div><div class="spd">只是当天的一张限价单，<b>没成交收盘作废</b> → 次日重算重挂</div></div>
+      <div class="spbody"><div class="spt"><i>02</i>买单触发，没成交</div><div class="spd">→ 收盘<b>作废</b>，次日重挂</div></div>
     </div>
     <div class="spcard">
       <svg class="spfig" viewBox="0 0 220 132" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="简图：价格跌破止损价，报出一张限价卖单，没成交打叉" font-family="PingFang SC,Microsoft YaHei,Noto Sans SC,sans-serif">
@@ -1191,7 +1190,7 @@ body{background:var(--paper);color:var(--ink);font-family:"PingFang SC","Microso
         <path d="M184 48 L206 82 M206 48 L184 82" stroke="#c0392b" stroke-width="2.8" stroke-linecap="round"/>
         <text x="163" y="112" text-anchor="middle" font-size="13" fill="#c0392b">没成交</text>
       </svg>
-      <div class="spbody"><div class="sptag"><i>03</i>分类 2 · 触发没成交</div><div class="spt">止盈止损触发，卖单没成交</div><div class="spd">到「当日委托」<b>撤单改价重报</b>；不撤也作废 → 次日重挂止盈止损</div></div>
+      <div class="spbody"><div class="spt"><i>03</i>止盈止损，卖单没成交</div><div class="spd">→ <b>撤单改价</b>重报；不撤也作废</div></div>
     </div>
     <div class="spcard">
       <svg class="spfig" viewBox="0 0 220 132" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="简图：红头日历写着最后一天，价格压到触发价" font-family="PingFang SC,Microsoft YaHei,Noto Sans SC,sans-serif">
@@ -1206,19 +1205,19 @@ body{background:var(--paper);color:var(--ink);font-family:"PingFang SC","Microso
         <path d="M96 44 L118 50 L136 68 L154 82 L172 92 L192 78 L210 64" fill="none" stroke="#171a21" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
         <circle cx="172" cy="92" r="4.6" fill="#a8834a" stroke="#fffdf8" stroke-width="1.6"/>
       </svg>
-      <div class="spbody"><div class="sptag"><i>04</i>分类 3 · 最后一天</div><div class="spt">最后一天才触发</div><div class="spd">成交 → 照常挂止盈止损；没成交 → <b>作废，次日重算重挂</b></div></div>
+      <div class="spbody"><div class="spt"><i>04</i>最后一天才触发</div><div class="spd">→ 成交照挂，没成交<b>次日重挂</b></div></div>
     </div>
   </div>
   <div class="annofoot">
-    <span><b class="afk">盯盘时间</b>交易日 9:30–11:30、13:00–14:57；9:15–9:25 集合竞价不盯</span>
-    <span><b class="afk">最后一天</b>只盯到 14:57——之后才到触发价，当天不算触发</span>
-    <span><b class="afk">3 秒一次</b>Level-1 分时成交价，不是最高价 / 最低价</span>
-    <span><b class="afk">除权除息</b>分红送转 → 策略单自动失效，按新价重挂</span>
+    <span><b class="afk">盯盘时间</b>9:30–11:30、13:00–14:57（集合竞价不算）</span>
+    <span><b class="afk">最后一天</b>只盯到 14:57，之后不算触发</span>
+    <span><b class="afk">3 秒一次</b>只看分时成交价，不是最高最低价</span>
+    <span><b class="afk">除权除息</b>自动失效，按新价重挂</span>
   </div>
 </section>
 
 <section class="slide" id="p4n">
-  <div class="slide-head"><span class="no">4.14</span><h2>特殊情况（二）· 成交之后 · 其他易踩的</h2><span class="sub">分类备注 05–08 · 看图对号</span></div>
+  <div class="slide-head"><span class="no">4.14</span><h2>特殊情况（二）</h2><span class="sub">成交之后 · 其他易踩的</span></div>
   <div class="spgrid">
     <div class="spcard">
       <svg class="spfig" viewBox="0 0 220 132" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="简图：价格在止盈红线与止损绿线之间来回，右边日历到期" font-family="PingFang SC,Microsoft YaHei,Noto Sans SC,sans-serif">
@@ -1233,7 +1232,7 @@ body{background:var(--paper);color:var(--ink);font-family:"PingFang SC","Microso
         <path d="M170 60 V53 A9 9 0 0 1 179 44 H205 A9 9 0 0 1 214 53 V60 Z" fill="#e9e3d5"/>
         <text x="192" y="86" text-anchor="middle" font-size="13" fill="#8b8f99">到期</text>
       </svg>
-      <div class="spbody"><div class="sptag"><i>05</i>分类 4 · 成交之后</div><div class="spt">挂到到期，两边都没碰到</div><div class="spd">到期<b>自动失效</b>，股票还在手上 → 复核日重算，重挂止盈止损</div></div>
+      <div class="spbody"><div class="spt"><i>05</i>到期两边都没碰到</div><div class="spd">→ <b>自动失效</b>，重挂止盈止损</div></div>
     </div>
     <div class="spcard">
       <svg class="spfig" viewBox="0 0 220 132" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="简图：成交单到止盈止损单之间的虚线箭头断了，写着忘了挂" font-family="PingFang SC,Microsoft YaHei,Noto Sans SC,sans-serif">
@@ -1249,7 +1248,7 @@ body{background:var(--paper);color:var(--ink);font-family:"PingFang SC","Microso
         <line x1="146" y1="72" x2="204" y2="72" stroke="#c0392b" stroke-width="2.2" stroke-dasharray="4 4" stroke-linecap="round"/>
         <line x1="146" y1="82" x2="204" y2="82" stroke="#1e7d54" stroke-width="2.2" stroke-dasharray="4 4" stroke-linecap="round"/>
       </svg>
-      <div class="spbody"><div class="sptag"><i>06</i>分类 4 · 成交之后</div><div class="spt">成交当天忘了挂止盈止损</div><div class="spd">次日补挂（数量 = 成交股数）；没挂的这段时间没有保护</div></div>
+      <div class="spbody"><div class="spt"><i>06</i>成交当天忘了挂</div><div class="spd">→ 次日补挂，期间<b>没保护</b></div></div>
     </div>
     <div class="spcard">
       <svg class="spfig" viewBox="0 0 220 132" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="简图：十格股票五格金色成交、五格灰色作废" font-family="PingFang SC,Microsoft YaHei,Noto Sans SC,sans-serif">
@@ -1267,7 +1266,7 @@ body{background:var(--paper);color:var(--ink);font-family:"PingFang SC","Microso
         <text x="146" y="54" font-size="13" font-weight="700" fill="#a8834a">2,000 成交</text>
         <text x="146" y="90" font-size="13" fill="#8b8f99">1,900 作废</text>
       </svg>
-      <div class="spbody"><div class="sptag"><i>07</i>分类 5 · 其他</div><div class="spt">只成交了一部分</div><div class="spd">止盈止损数量<b>只填实际成交股数</b>，没成交的收盘作废</div></div>
+      <div class="spbody"><div class="spt"><i>07</i>只成交了一部分</div><div class="spd">→ 数量只填<b>成交股数</b></div></div>
     </div>
     <div class="spcard">
       <svg class="spfig" viewBox="0 0 220 132" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="简图：转走资金、卖了票、改过密码，触发报单打叉成废单" font-family="PingFang SC,Microsoft YaHei,Noto Sans SC,sans-serif">
@@ -1284,15 +1283,15 @@ body{background:var(--paper);color:var(--ink);font-family:"PingFang SC","Microso
         <path d="M102 88 V85 A5 5 0 0 1 112 85 V88" fill="none" stroke="#171a21" stroke-width="2.2" stroke-linecap="round"/>
         <text x="124" y="99" font-size="13" fill="#4d5361">改过密码</text>
       </svg>
-      <div class="spbody"><div class="sptag"><i>08</i>分类 5 · 其他</div><div class="spt">动过钱、动过票、改过密码</div><div class="spd">触发时资金不足 / 数量不足 / 发不出委托 → <b>废单</b>；改过密码要重挂</div></div>
+      <div class="spbody"><div class="spt"><i>08</i>动钱、动票、改密码</div><div class="spd">→ 触发<b>废单</b>；改密码要重挂</div></div>
     </div>
   </div>
   <div class="annofoot">
-    <span><b class="afk">T+1</b>当天买的当天不能卖 → 止盈止损最早次日生效</span>
-    <span><b class="afk">别预挂</b>空仓不能卖，成交前别提前挂「止盈止损」</span>
-    <span><b class="afk">先到先得</b>止盈、止损同一天都碰到 → 只触发先到的</span>
-    <span><b class="afk">跳空越过</b>照样触发报单，成交价按当时盘口</span>
-    <span><b class="afk">截止日</b>赶上周末 / 节假日 → 以 App 显示的为准</span>
+    <span><b class="afk">T+1</b>当天买的最早次日生效</span>
+    <span><b class="afk">别预挂</b>空仓不能卖，成交后再挂</span>
+    <span><b class="afk">先到先得</b>同一天都碰到，只触发先到的</span>
+    <span><b class="afk">跳空越过</b>照样触发，成交价按盘口</span>
+    <span><b class="afk">截止日</b>遇周末节假日，以 App 显示为准</span>
   </div>
 </section>
 
