@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
 <!--
-  condition-order-skill · 对外展示 HTML 标准模板 v1.12  (assets/showcase/showcase-template.html)
+  condition-order-skill · 对外展示 HTML 标准模板 v1.13  (assets/showcase/showcase-template.html)
   ───────────────────────────────────────────────────────────────────────────────
   用法：复制本文件 → 展示页/YYYY-MM-DD_对外展示.html → 按 references/showcase-deck.md 的槽位表替换 {{槽位}}。
   固定 16 屏：p0 封面 / p1 PART1 / p1a 1.1 skill原理 / p1b 1.2 参数六步 / p1c 1.3 K线 /
@@ -14,6 +14,7 @@
            {{KLINE_N}} {{BT_RANGE}} {{BT_A_*}} {{BT_B_*}}
   图/数据槽位：{{SVG_KLINE}}（1.3 K 线内联 SVG） {{IMG_STEP1~3}}（手机实拍 base64） {{SVG_BT_A}} {{SVG_BT_B}}（回测双轴图）
               <script id="bt-data" type="application/json"> 里的净值/股价序列 + nlo/nhi/plo/phi（3.x 十字线悬停读数用）
+  1.3 说明卡（v1.13）：下方两张卡换成「图例三行 + 编号三行」——左卡每条线 = 与图上同款虚线样条 + 黑体「线名 价格」+ 说明（不再用金/绿/红彩色字块），右卡 01/02/03 金色编号三行 + 尾注
   1.3 K 线（v1.11）：行情窗口 2026-04-13 ~ 06-18（46 根：横盘→拉升 27.4→回踩 05-28 跌破 25.07 触发→次日 26.34 越过止盈→再涨 27.5）；止盈区 / 止损区 色带 + 右侧「盈亏比尺」（红 0.50 / 绿 0.32 同比例）+ 顶部盈亏比徽标；三条策略线仍全虚；金三角标在跌破触发价那根，次日越过止盈打红点
   2.2 自动滚动（v1.9）：原来的 5 格横排流水线 + 说明卡，改成左图右字五步 .flow > .frow（复用 .tlsec .rv / .vsvg 自绘：5 张 420×220 小图——参数卡发信号 / 手机两张委托单 / 云端监测跌破触发线 / 到期作废章 / 双弧循环箭头）
   2.1 六问六答（v1.8）：.qalist 2×3 卡片（白底圆角 + Q 金徽标 + 小标签 + 问题 + 答案），按行成对淡入
@@ -235,6 +236,20 @@ body{background:var(--paper);color:var(--ink);font-family:"PingFang SC","Microso
 .rvjs .ksvg.on .klt2{opacity:1;transition:opacity .38s ease var(--ld,.10s)}
 .rvjs .ksvg .kl-mark2{opacity:0}
 .rvjs .ksvg.on .kl-mark2{opacity:1;transition:opacity .4s ease 3.62s}
+/* ===== 1.3 下方两张说明卡（v1.13）：左卡＝图例三行（线段样条 + 名称价格 + 说明），右卡＝编号三行；不再用彩色字块 ===== */
+.k3card{padding:16px 22px 14px}
+.k3h{font-size:15.5px;font-weight:800;margin-bottom:10px}
+.k3list{display:flex;flex-direction:column;gap:8px}
+.k3row{display:grid;align-items:center;column-gap:10px;font-size:14.5px;line-height:1.55}
+.k3row.k3l{grid-template-columns:26px auto minmax(0,1fr)}
+.k3row.k3n{grid-template-columns:26px minmax(0,1fr)}
+.k3row .sw{display:block}
+.k3row .nm{font-weight:800;color:var(--ink);white-space:nowrap}
+.k3row .nm b{font-family:Consolas,"SFMono-Regular",Menlo,monospace;font-weight:700;margin-left:4px;font-variant-numeric:tabular-nums}
+.k3row .ds{color:var(--ink2)}
+.k3row em{font-style:normal;font-family:"Bahnschrift","DIN Alternate",sans-serif;font-size:14px;font-weight:700;color:var(--gold);letter-spacing:.02em}
+.k3foot{margin-top:12px;padding-top:9px;border-top:1px solid var(--line);font-size:14px;color:var(--ink2);line-height:1.7}
+.k3foot b{color:var(--ink)}
 /* ===== 3.x 回测双轴图（.btsvg）：股价灰线先描（快）→ 净值线慢描 + 浅呼吸；跌破 100 变绿 ===== */
 .rvjs .btsvg .bt-net,.rvjs .btsvg .bt-px{stroke-dasharray:var(--len);stroke-dashoffset:var(--len)}
 .rvjs .btsvg.on .bt-px{stroke-dashoffset:0;transition:stroke-dashoffset 1.2s cubic-bezier(.3,.45,.35,1) .05s}
@@ -397,19 +412,23 @@ body{background:var(--paper);color:var(--ink);font-family:"PingFang SC","Microso
     <div class="kline-slot">{{SVG_KLINE}}</div>
   </div>
   <div class="cols" style="margin-top:14px">
-    <div class="card" style="padding:16px 22px">
-      <div style="font-size:15.5px;font-weight:800;margin-bottom:6px">三条线怎么定</div>
-      <p style="font-size:14.5px;color:var(--ink2);line-height:1.85">
-        <b style="color:var(--gold)">触发线 {{TRIGGER}}</b>＝最近 60 分钟摆动低点 · <b style="color:var(--green)">止损线 {{STOP}}</b>＝触发价−0.8×ATR（跌穿 0.8 个日波动认错）· <b style="color:var(--red)">止盈线 {{TP}}</b>＝历史够得着的最大涨幅。<br>
-        全部由脚本按当日数据自动计算，<b>人只决定做不做，线由数学决定</b>。
-      </p>
+    <div class="card k3card">
+      <div class="k3h">三条线怎么定</div>
+      <div class="k3list">
+        <div class="k3row k3l"><svg class="sw" width="26" height="6" viewBox="0 0 26 6" aria-hidden="true"><line x1="0" y1="3" x2="26" y2="3" stroke="#a8834a" stroke-width="2.4" stroke-dasharray="9 5"/></svg><span class="nm">触发线<b>{{TRIGGER}}</b></span><span class="ds">最近 60 分钟摆动低点</span></div>
+        <div class="k3row k3l"><svg class="sw" width="26" height="6" viewBox="0 0 26 6" aria-hidden="true"><line x1="0" y1="3" x2="26" y2="3" stroke="#1e7d54" stroke-width="1.7" stroke-dasharray="7 5"/></svg><span class="nm">止损线<b>{{STOP}}</b></span><span class="ds">触发价−0.8×ATR（跌穿 0.8 个日波动认错）</span></div>
+        <div class="k3row k3l"><svg class="sw" width="26" height="6" viewBox="0 0 26 6" aria-hidden="true"><line x1="0" y1="3" x2="26" y2="3" stroke="#c0392b" stroke-width="1.7" stroke-dasharray="7 5"/></svg><span class="nm">止盈线<b>{{TP}}</b></span><span class="ds">历史够得着的最大涨幅</span></div>
+      </div>
+      <div class="k3foot">全部由脚本按当日数据自动计算，<b>人只决定做不做，线由数学决定</b>。</div>
     </div>
-    <div class="card" style="padding:16px 22px">
-      <div style="font-size:15.5px;font-weight:800;margin-bottom:6px">盘面怎么读</div>
-      <p style="font-size:14.5px;color:var(--ink2);line-height:1.85">
-        金三角处：绿蜡烛跌破 {{TRIGGER}} → 定价买入触发。此后不碰 {{STOP}} 就等向止盈走；碰到哪条线，哪张单自动执行。<br>
-        <b>K 线是盘面，三张条件单就是规则。</b>
-      </p>
+    <div class="card k3card">
+      <div class="k3h">盘面怎么读</div>
+      <div class="k3list">
+        <div class="k3row k3n"><em>01</em><span class="ds">金三角处：绿蜡烛跌破 {{TRIGGER}} → 定价买入触发</span></div>
+        <div class="k3row k3n"><em>02</em><span class="ds">此后不碰 {{STOP}} 就等向止盈走</span></div>
+        <div class="k3row k3n"><em>03</em><span class="ds">碰到哪条线，哪张单自动执行</span></div>
+      </div>
+      <div class="k3foot"><b>K 线是盘面，三张条件单就是规则。</b></div>
     </div>
   </div>
 </section>
