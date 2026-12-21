@@ -239,7 +239,7 @@ python scripts/calc_params.py /path/to/cond_input.json
 
 **触发词：用户说「对外展示的条件单 HTML」（或「对外展示条件单」「对外展示页」）→ 直接召唤标准模板，不要用参数包 HTML：**
 
-- 模板：`assets/showcase/showcase-template.html`（**v1.3**：自包含单文件，暖纸编辑式 CSS + 交互 JS + 16 屏骨架 + `{{槽位}}` 占位；版面 1200，1.3 K 线为内联 SVG `{{SVG_KLINE}}` 带出场动画；3.1/3.2 回测块整套同参数包 09「策略历史回测」——HTML 图例 `.chart-legend` + 十字线悬停读数 `.cross-v` + 左对齐 KPI `.kpis`（净值/胜率/最大回撤/成交笔数）+ 区间收益 `.periods`；4 张 PART 分隔屏右侧各带一张内联 SVG 抽象线稿配图 `.part-art`（描线 / 淡入错开，填右侧留白）；2.1 逐行淡入）
+- 模板：`assets/showcase/showcase-template.html`（**v1.4**：自包含单文件，暖纸编辑式 CSS + 交互 JS + 16 屏骨架 + `{{槽位}}` 占位；版面 1200，1.3 K 线为内联 SVG `{{SVG_KLINE}}` 带出场动画；3.1/3.2 回测块整套同参数包 09「策略历史回测」——HTML 图例 `.chart-legend` + 十字线悬停读数 `.cross-v` + 左对齐 KPI `.kpis`（净值/胜率/最大回撤/成交笔数）+ 区间收益 `.periods`；4 张 PART 分隔屏右侧各带一张内联 SVG 抽象线稿配图 `.part-art`（描线 / 淡入错开，填右侧留白）；1.1 五步逐件出场 + 五张内嵌 `.vsvg` 自绘（`.vd/.vx/.vy/.vp/.vf`）；2.1 逐行淡入）
 - 规范 / 槽位表 / 自检清单：`references/showcase-deck.md`
 - 落盘：`展示页/YYYY-MM-DD_对外展示.html`（gitignored）+ **离线存档 `samples/YYYY-MM-DD_对外展示_条件单.html`（入库，必做）**——成品单文件含全部截图与 SVG，换电脑 / 分享只发这一个文件；样例 `samples/2026-12-21_对外展示_条件单.html`。
 - 4.1~4.3 截图各配红点 + 红线 + 红签标注（`.stepdot/.stepline/.callout`，坐标相对 `.phone` 内截图百分比）：4.3 止盈止损屏是**两条**——「止盈 {{TP_PCT}}」指止盈条件输入框、「止损 {{STOP_PCT}}」指止损条件输入框。
@@ -387,8 +387,8 @@ python scripts/calc_params.py /path/to/cond_input.json
 - `references/pack-data-pipeline.md`：**参数包数据接口与计算链路**（东财前复权 K 线 / 新浪实时 / 交易日历接口，calc_params 输入组装，同卡回测 → 净值·胜率·回撤·区间收益·手续费·阶梯坐标口径，v2.1.2 样式与动效要点、自检清单）
 - `samples/2026-12-21_金山办公_688111_参数包.html`：v2.1.2 定稿样板卡（最新样式基准，新卡复制它）
 - `references/showcase-deck.md`：对外展示 HTML 标准（16 屏结构、暖纸编辑式 design token、槽位表、生成流程、红线）；与参数包 HTML 的区别见该文
-- `assets/showcase/showcase-template.html`：对外展示 HTML 标准模板 v1.3（复制即用，内联 SVG + 交互 JS + 动效钩子）
-- `samples/2026-12-21_对外展示_条件单.html`：对外展示定稿离线样例（v1.3 成品，单文件含全部素材，换电脑直接可开）
+- `assets/showcase/showcase-template.html`：对外展示 HTML 标准模板 v1.4（复制即用，内联 SVG + 交互 JS + 动效钩子）
+- `samples/2026-12-21_对外展示_条件单.html`：对外展示定稿离线样例（v1.4 成品，单文件含全部素材，换电脑直接可开）
 - `scripts/backtest.py`：条件单历史回放引擎（`--rules` 单规则重放），产出 `回测报告/` 的 md / csv / json
 - `samples/2026-12-20_中信证券_600030_参数包.html`：参数包母版卡（视觉范式定稿，新卡以它为模板）
 - `samples/2026-12-20_中远海控_601919_参数包.html`：母版流程产出的实盘样例
