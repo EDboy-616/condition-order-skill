@@ -2,20 +2,21 @@
 <html lang="zh-CN">
 <head>
 <!--
-  condition-order-skill · 对外展示 HTML 标准模板 v1.16  (assets/showcase/showcase-template.html)
+  condition-order-skill · 对外展示 HTML 标准模板 v1.17  (assets/showcase/showcase-template.html)
   ───────────────────────────────────────────────────────────────────────────────
   用法：复制本文件 → 展示页/YYYY-MM-DD_对外展示.html → 按 references/showcase-deck.md 的槽位表替换 {{槽位}}。
   固定 17 屏：p0 封面 / p1 PART1 / p1a 1.1 skill原理 / p1b 1.2 参数六步 / p1c 1.3 K线 /
              p2 PART2 / p2a 2.1 六问六答 / p2b 2.2 自动滚动 / p3 PART3 /
              p3a 3.1 标的B回测 / p3b 3.2 标的A回测 / p3c 3.3 标的C回测 / p4 PART4 /
-             p4a 4.1 入口 / p4b 4.2 定价买入 / p4c 4.3 止盈止损 / p5 总结
+             p4a 4.1 首页找入口 / p4b 4.2 定价买入 / p4c 4.3 止盈止损 / p5 总结
   数据槽位：{{DATE}} {{TRIGGER}} {{STOP}} {{TP}} {{ATR}} {{RISK_PS}} {{REWARD_PS}}
            {{TP_PCT}} {{STOP_PCT}} {{SHARES_50W}} {{POSITION}} {{HOLD_DAYS}} {{REVIEW_MMDD}}
            {{KLINE_N}} {{BT_RANGE}} {{BT_C_RANGE}} {{BT_A_*}} {{BT_B_*}} {{BT_C_*}}（另：{{REVIEW_MM}} / {{REVIEW_DD}} 由 {{REVIEW_MMDD}} 拆出——12 / 25，给总结屏日历图标用）
-  图/数据槽位：{{SVG_KLINE}}（1.3 K 线内联 SVG） {{IMG_STEP1~3}}（手机实拍 base64） {{SVG_BT_A}} {{SVG_BT_B}} {{SVG_BT_C}}（回测双轴图）
+  图/数据槽位：{{SVG_KLINE}}（1.3 K 线内联 SVG） {{IMG_HOME}}（4.1 首页） {{IMG_STEP1~3}}（4.1 主页 / 4.2 / 4.3 手机实拍 base64） {{SVG_BT_A}} {{SVG_BT_B}} {{SVG_BT_C}}（回测双轴图）
               <script id="bt-data" type="application/json"> 里的净值/股价序列 + nlo/nhi/plo/phi（3.x 十字线悬停读数用）
   总结屏 p5（v1.15）：换暖纸线稿风「拟物小物件」三连图标（复用 .part-art 的 .pa-d/.pa-f/.pa-n/.pa-p 与 .on 观察器）：① 挂买单＝手机 + 「定价买入」表单（监控价 {{TRIGGER}}）+ 迷你走势回落到金色触发线打点 + 金色「挂单」按钮；② 成交挂卖单＝「止盈止损」委托单（止盈 {{TP}} / +{{TP_PCT}} 红、止损 {{STOP}} / −{{STOP_PCT}} 绿）+ 右上角金圈 ✓ 印章；③ 到期撤单＝撕页日历（{{REVIEW_MM}}月 / 大号 {{REVIEW_DD}} + 红圈圈住 + 「截止日」）+ 金色轮换弧线箭头；图标间金色虚线箭头；下方 .endfoot：宋体结语 + 4 枚浅色胶囊（不再用深色底）
   3.x 三只标的（v1.16）：PART 3 从两只加到三只——新增 p3c「3.3 标的C · 办公软件龙头」（同款 09 回测块：图例 + 双轴图 {{SVG_BT_C}} + 4 KPI + 6 档区间收益，区间 {{BT_C_RANGE}}＝2022-01 ~ 2026-12 共 5 年，与 A/B 的 4 年半不同故单独一个槽位）；PART 3 配图从两条净值曲线加到三条（红/金/绿 + 三枚图例 + 三个末端圆点）；3.1 / 3.2 / 3.3 标题去掉「（已脱敏）」后缀——脱敏只靠图上背景水印「已 脱 敏 · D E M O」，标题只写 标的X · 行业别称；bt-data 增加 C 组（nlo 95 / nhi 140 / plo 140 / phi 540）
+  4.1 找入口（v1.17）：从「只放一张智能交易目录页」改成双截图流程——① 一创智富通 App「首页」原图（红框 .ring 圈住第二排中间「智能交易」+ 红签「点「智能交易」」）② 「智能交易」主页目录（红框圈第一项「定价买入」行 + 红签「点「定价买入」」）；每张图下一条 .shotcap ①② 说明（打开 App → 首页 → 智能交易 → 定价买入）；右卡「首次进入要开通（只做一次）」3 条 + 备选入口（交易页 / 首页搜索）；三栏 .cols.entry = minmax(0,330px) / minmax(0,330px) / minmax(250px,1fr)；4.1 的标注坐标直接写在模板里（不再由构建脚本改）
   1.3 说明卡（v1.13）：下方两张卡换成「图例三行 + 编号三行」——左卡每条线 = 与图上同款虚线样条 + 黑体「线名 价格」+ 说明（不再用金/绿/红彩色字块），右卡 01/02/03 金色编号三行 + 尾注
   1.3 K 线（v1.11）：行情窗口 2026-04-13 ~ 06-18（46 根：横盘→拉升 27.4→回踩 05-28 跌破 25.07 触发→次日 26.34 越过止盈→再涨 27.5）；止盈区 / 止损区 色带 + 右侧「盈亏比尺」（红 0.50 / 绿 0.32 同比例）+ 顶部盈亏比徽标；三条策略线仍全虚；金三角标在跌破触发价那根，次日越过止盈打红点
   2.2 自动滚动（v1.9）：原来的 5 格横排流水线 + 说明卡，改成左图右字五步 .flow > .frow（复用 .tlsec .rv / .vsvg 自绘：5 张 420×220 小图——参数卡发信号 / 手机两张委托单 / 云端监测跌破触发线 / 到期作废章 / 双弧循环箭头）
@@ -61,6 +62,11 @@ body{background:var(--paper);color:var(--ink);font-family:"PingFang SC","Microso
 .callout{position:absolute;background:var(--red);color:#fff;font-size:13px;font-weight:600;padding:6px 11px;border-radius:8px;white-space:nowrap;box-shadow:0 5px 16px rgba(192,57,43,.4)}
 .stepdot{position:absolute;width:16px;height:16px;border:3px solid var(--red);border-radius:50%;background:rgba(255,255,255,.25)}
 .stepline{position:absolute;height:2px;background:var(--red)}
+.ring{position:absolute;border:2.5px solid var(--red);border-radius:10px;box-shadow:0 0 0 3px rgba(192,57,43,.16);pointer-events:none}
+.shotcap{margin-top:11px;text-align:center;font-size:13.5px;color:var(--ink2);line-height:1.55}
+.shotcap b{font-family:"DIN Alternate","Bahnschrift",sans-serif;color:var(--gold);font-weight:800;margin-right:6px}
+.cols.entry{grid-template-columns:minmax(0,330px) minmax(0,330px) minmax(250px,1fr);align-items:center}
+@media (max-width:1120px){.cols.entry{grid-template-columns:minmax(0,330px) minmax(0,330px);justify-content:center}.cols.entry .card{grid-column:1/-1}}
 /* ===== 3.x 回测块：与参数包 09「策略历史回测」同款（HTML 图例 + 白底图框 + 左对齐 KPI + 区间收益） ===== */
 .chart-legend{display:flex;gap:20px;flex-wrap:wrap;align-items:center;font-size:14.5px;color:var(--ink2);margin:0 0 8px;padding:0 4px}
 .chart-legend i{display:inline-block;width:20px;height:3px;border-radius:2px;margin-right:7px;vertical-align:middle}
@@ -117,7 +123,7 @@ body{background:var(--paper);color:var(--ink);font-family:"PingFang SC","Microso
 .toc{position:fixed;right:14px;top:50%;transform:translateY(-50%);z-index:55;display:flex;flex-direction:column;gap:10px}
 .toc a{width:9px;height:9px;border-radius:50%;background:#d5cdba;display:block;transition:all .3s}
 .toc a.on{background:var(--gold);transform:scale(1.5)}
-@media (max-width:860px){.cols,.why{grid-template-columns:1fr}.part .pwrap{grid-template-columns:1fr;gap:22px}.part-art{max-width:400px;justify-self:start}.kpis{grid-template-columns:repeat(2,1fr)}.periods{grid-template-columns:repeat(3,1fr)}.toc{display:none}}
+@media (max-width:860px){.cols,.cols.entry,.why{grid-template-columns:1fr}.part .pwrap{grid-template-columns:1fr;gap:22px}.part-art{max-width:400px;justify-self:start}.kpis{grid-template-columns:repeat(2,1fr)}.periods{grid-template-columns:repeat(3,1fr)}.toc{display:none}}
 @media print{.slide{opacity:1;transform:none;page-break-after:always}.progress,.toc{display:none}}
 
   .pipe{display:grid;grid-template-columns:1fr 30px 1fr 30px 1fr 30px 1fr 30px 1fr 30px 1fr;gap:0;align-items:stretch}
@@ -838,15 +844,25 @@ body{background:var(--paper);color:var(--ink);font-family:"PingFang SC","Microso
 </section>
 
 <section class="slide" id="p4a">
-  <div class="slide-head"><span class="no">4.1</span><h2>第 1 步 · 找到入口（一次性）</h2><span class="sub">交易 → 智能交易</span></div>
-  <div class="cols">
-    <div class="phone"><img src="{{IMG_STEP1}}" alt="智能交易入口"><span class="stepdot" style="top:15.5%;left:17%"></span><span class="stepline" style="top:16.3%;left:21%;width:10%"></span><div class="callout" style="top:14%;left:33%">点「定价买入」进入</div></div>
-    <div class="card" style="padding:22px 28px;align-self:center">
-      <div style="font-size:17px;font-weight:800;margin-bottom:10px">首次开通（只做一次）</div>
-      <p style="font-size:15px;color:var(--ink2);line-height:2">
-        ① 交易页 → 智能交易<br>
-        ② 验证交易密码 + 签风险揭示书（C3+）<br>
-        ③ 开通后 13 个策略全可用 · 功能免费
+  <div class="slide-head"><span class="no">4.1</span><h2>第 1 步 · 打开首页，找到「智能交易」</h2><span class="sub">首页 → 智能交易 → 定价买入</span></div>
+  <div class="cols entry">
+    <figure>
+      <div class="phone"><img src="{{IMG_HOME}}" alt="一创智富通 App 首页"><span class="ring" style="left:41.5%;top:19.1%;width:17%;height:7.3%"></span><div class="callout" style="top:26.9%;left:50%;transform:translateX(-50%)">点「智能交易」</div></div>
+      <figcaption class="shotcap"><b>①</b>打开 App，停在首页：第二排中间「智能交易」</figcaption>
+    </figure>
+    <figure>
+      <div class="phone"><img src="{{IMG_STEP1}}" alt="智能交易主页"><span class="ring" style="left:1.8%;top:19.3%;width:96.4%;height:7%"></span><div class="callout" style="top:20.4%;left:61%">点「定价买入」</div></div>
+      <figcaption class="shotcap"><b>②</b>进入「智能交易」主页：点第一项「定价买入」</figcaption>
+    </figure>
+    <div class="card" style="padding:22px 26px;align-self:center">
+      <div style="font-size:16.5px;font-weight:800;margin-bottom:8px">首次进入要开通（只做一次）</div>
+      <p style="font-size:14.5px;color:var(--ink2);line-height:1.95">
+        · 点「智能交易」→ 先校验交易密码<br>
+        · 再签风险揭示书 + 功能协议书（需 C3 及以上）<br>
+        · 开通后 13 个策略全可用 · 功能免费
+      </p>
+      <p style="font-size:13.5px;color:var(--ink3);line-height:1.75;margin-top:10px;padding-top:10px;border-top:1px solid var(--line)">
+        备选入口：底部「交易」页 → 智能交易；首页顶部搜索框直接搜「智能交易」。
       </p>
     </div>
   </div>
