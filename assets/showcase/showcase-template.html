@@ -2,8 +2,12 @@
 <html lang="zh-CN">
 <head>
 <!--
-  condition-order-skill · 对外展示 HTML 标准模板 v1.22  (assets/showcase/showcase-template.html)
+  condition-order-skill · 对外展示 HTML 标准模板 v1.23  (assets/showcase/showcase-template.html)
   ───────────────────────────────────────────────────────────────────────────────
+  v1.23（2026-12-21）：总结屏 p5 日历顶部小字由「{{REVIEW_MM}}月」改为具体日期「{{REVIEW_MMDD}}」（渲染为 12-25，
+    与同屏「到 12-25 失效」一致）；大号 {{REVIEW_DD}}（25）+ 红圈 + 截止日保留。布局未动。
+    同一份长页可经 build_present.py 拆成 16:9 演示版（41 页 HTML），演示版可 1:1 导出 PPT（在线 Slides + 本地 pptx）——
+    见 references/showcase-deck.md「演示版 HTML 与导出 PPT」。
   v1.22 全局文字精简（展示用，不解释小字原理；细节只在隐性策略里）：删全部小字 —— .sub 副题 / .dek / .note /
     .tl 首句 / .k3foot / .ex-foot / .ex-lead / .annofoot 屏底备注 / .cnote 签下解释 / .endsm / .endtags / 2.2 底部对顾问对客户卡；
     1.1 / 1.2 / 2.2 每步只留 1 句极短说明（h4 + 一句 + 图）；2.1 六问六答 q 保留、a 压到一句；1.3 三条线 / 盘面只留短词；
@@ -18,12 +22,12 @@
              p4m 4.13 特殊情况①（没触发 / 没成交 / 最后一天） / p4n 4.14 特殊情况②（成交之后 / 其他易踩的） / p5 总结
   数据槽位：{{DATE}} {{TRIGGER}} {{STOP}} {{TP}} {{ATR}} {{RISK_PS}} {{REWARD_PS}}
            {{TP_PCT}} {{STOP_PCT}} {{SHARES_50W}} {{POSITION}} {{HOLD_DAYS}} {{REVIEW_MMDD}}
-           {{KLINE_N}} {{BT_RANGE}} {{BT_C_RANGE}} {{BT_A_*}} {{BT_B_*}} {{BT_C_*}}（另：{{REVIEW_MM}} / {{REVIEW_DD}} 由 {{REVIEW_MMDD}} 拆出——12 / 25，给总结屏日历图标用）
+           {{KLINE_N}} {{BT_RANGE}} {{BT_C_RANGE}} {{BT_A_*}} {{BT_B_*}} {{BT_C_*}}（另：{{REVIEW_MMDD}} 同时用于总结屏日历顶部小字（12-25）与各屏到期说明；{{REVIEW_DD}} 为日号（25），给日历大号数字用）
   图/数据槽位：{{SVG_KLINE}}（1.3 K 线内联 SVG） {{IMG_HOME_TOP}}（4.2 首页上半裁图） {{IMG_OPEN}}（4.3 权限开通条件检测裁图）
               {{IMG_STEP1}}（4.2 / 4.7 智能交易目录） {{IMG_STEP2}}（4.4–4.6 定价买入） {{IMG_STEP3}}（4.8–4.10 止盈止损）
               {{IMG_MYZX}}（4.11 我的智能交易） {{IMG_TRADE}}（4.12 交易页） {{SVG_BT_A}} {{SVG_BT_B}} {{SVG_BT_C}}（回测双轴图）
               <script id="bt-data" type="application/json"> 里的净值/股价序列 + nlo/nhi/plo/phi（3.x 十字线悬停读数用）
-  总结屏 p5（v1.15）：换暖纸线稿风「拟物小物件」三连图标（复用 .part-art 的 .pa-d/.pa-f/.pa-n/.pa-p 与 .on 观察器）：① 挂买单＝手机 + 「定价买入」表单（监控价 {{TRIGGER}}）+ 迷你走势回落到金色触发线打点 + 金色「挂单」按钮；② 成交挂卖单＝「止盈止损」委托单（止盈 {{TP}} / +{{TP_PCT}} 红、止损 {{STOP}} / −{{STOP_PCT}} 绿）+ 右上角金圈 ✓ 印章；③ 到期失效＝撕页日历（{{REVIEW_MM}}月 / 大号 {{REVIEW_DD}} + 红圈圈住 + 「截止日」）+ 金色轮换弧线箭头；图标间金色虚线箭头；下方 .endfoot：宋体结语 + 4 枚浅色胶囊（不再用深色底）
+  总结屏 p5（v1.15）：换暖纸线稿风「拟物小物件」三连图标（复用 .part-art 的 .pa-d/.pa-f/.pa-n/.pa-p 与 .on 观察器）：① 挂买单＝手机 + 「定价买入」表单（监控价 {{TRIGGER}}）+ 迷你走势回落到金色触发线打点 + 金色「挂单」按钮；② 成交挂卖单＝「止盈止损」委托单（止盈 {{TP}} / +{{TP_PCT}} 红、止损 {{STOP}} / −{{STOP_PCT}} 绿）+ 右上角金圈 ✓ 印章；③ 到期失效＝撕页日历（{{REVIEW_MMDD}} 具体日期 / 大号 {{REVIEW_DD}} + 红圈圈住 + 「截止日」）+ 金色轮换弧线箭头；图标间金色虚线箭头；下方 .endfoot：宋体结语 + 4 枚浅色胶囊（不再用深色底）
   3.x 三只标的（v1.16）：PART 3 从两只加到三只——新增 p3c「3.3 标的C · 办公软件龙头」（同款 09 回测块：图例 + 双轴图 {{SVG_BT_C}} + 4 KPI + 6 档区间收益，区间 {{BT_C_RANGE}}＝2022-01 ~ 2026-12 共 5 年，与 A/B 的 4 年半不同故单独一个槽位）；PART 3 配图从两条净值曲线加到三条（红/金/绿 + 三枚图例 + 三个末端圆点）；3.1 / 3.2 / 3.3 标题去掉「（已脱敏）」后缀——脱敏只靠图上背景水印「已 脱 敏 · D E M O」，标题只写 标的X · 行业别称；bt-data 增加 C 组（nlo 95 / nhi 140 / plo 140 / phi 540）
   4.x 外引标注（v1.20，全 PART 4 统一，每页 ≤3 个步骤）：12 屏 —— p4a 4.1 示例票参数（虚构「山岚科技」：一张 .ex-one 卡 + 4 个大数字〔监控价 {{TRIGGER}} / 止盈 {{TP_PCT}} / 止损 {{STOP_PCT}} / 数量 {{SHARES_50W}} 股〕；不写公式、不列路线图；v1.22 删 .ex-foot / .ex-lead）、p4b 4.2 找入口（首页裁图圈「智能交易」+ 签在机下 → 箭头 → 目录页外引 ②定价买入 ③止盈止损）、p4c 4.3 首次开通（.opn：权限检测裁图 .ring[data-k=o] + .call.below ① → .opn-list ②适当性 ③两份协议 ④密码）、p4d–p4f 4.4–4.6 定价买入 9 签拆三页（①②③ / ④⑤⑥ / ⑦⑧⑨）、p4g 4.7 止盈止损入口（目录页外引 ①认「智能卖出」分组 ②点「止盈止损」；v1.20 新增）、p4h–p4j 4.8–4.10 止盈止损 7 签拆三页（①②③ / ④⑤ / ⑥⑦）、p4k 4.11 我的智能交易 3 签、p4l 4.12 触发之后 3 签；结构 .anno > 左 .calls.left + .dev>.phone（.ring[data-k]）+ 右 .calls.right + svg.leads；红签 .ctag 全部在手机机身外（v1.22 删 .cnote 签下解释与 .annofoot 屏底备注），引线由模板末尾脚本按 .ring 与 .call .ctag 的 getBoundingClientRect 现算（.l=左缘平连 / .r=右缘平连 / .below=圈底垂直下连 / [data-at="tl"]=圈左上角斜连）；ring 的 left/top/width/height 与 .call 的 top:calc(X% - 13px) 都写在模板里，X 按「圈中心在手机高（含 9px 边框）里的百分比」换算；；3.x 用 28 屏清单校验；≤900px 折叠为单栏并隐藏引线
   4.13–4.14 特殊情况（v1.21 新增，v1.21.1 改简图卡，v1.21.2 极简：只留图 + 一句情况 + 一句怎么办；接在 4.12 之后、p5 总结之前，2 屏）：不写截图、不画 .ring，自建 .spgrid（2×2）> .spcard（左 220×132 线稿 SVG .spfig 简图 + 右 .spbody：.spt〔金徽标编号 + 一句情况〕/ .spd 一句怎么办）+ 屏底 .annofoot 备注；简图配色沿用全篇：墨线价格 / 金虚线触发价 / 绿虚线止损价 / 红虚线止盈价 / 灰 = 失效作废 —— p4m 4.13「特殊情况（一）· 没触发 · 没成交 · 最后一天」：01 到截止日没触发 → 自动失效，不用撤（价格一直在触发价上方 + 截止日历打叉）/ 02 买单触发，没成交 → 收盘作废，次日重挂（碰线 → 限价买单打叉）/ 03 止盈止损，卖单没成交 → 撤单改价重报；不撤也作废（跌破止损价 → 限价卖单打叉）/ 04 最后一天才触发 → 成交照挂，没成交次日重挂（红头日历「最后一天」+ 价格压到触发价）；屏底备注 盯盘时间 / 最后一天 / 3 秒一次 / 除权除息；p4n 4.14「特殊情况（二）· 成交之后 · 其他易踩的」：05 到期两边都没碰到 → 自动失效，重挂止盈止损（价格在止盈红线与止损绿线之间来回 + 到期日历）/ 06 成交当天忘了挂 → 次日补挂，期间没保护（成交单 → 虚线箭头「忘了挂」→ 止盈止损单）/ 07 只成交了一部分 → 数量只填成交股数（10 格：5 格金 = 2,000 成交、5 格灰虚 = 1,900 作废）/ 08 动钱、动票、改密码 → 触发废单；改密码要重挂（报单打叉 + ¥ / 股 / 锁 三行）；屏底备注 T+1 / 别预挂 / 先到先得 / 跳空越过 / 截止日
@@ -1315,7 +1319,7 @@ body{background:var(--paper);color:var(--ink);font-family:"PingFang SC","Microso
         <rect class="pa-f" style="--dly:.12s;--dur:.7s" x="92" y="48" width="116" height="130" rx="14" fill="none" stroke="#171a21" stroke-width="2.6"/>
         <line class="pa-d" pathLength="1" style="--dly:.34s;--dur:.3s" x1="126" y1="34" x2="126" y2="60" stroke="#171a21" stroke-width="3" stroke-linecap="round"/>
         <line class="pa-d" pathLength="1" style="--dly:.40s;--dur:.3s" x1="174" y1="34" x2="174" y2="60" stroke="#171a21" stroke-width="3" stroke-linecap="round"/>
-        <text class="pa-f" style="--dly:.48s" x="150" y="70" text-anchor="middle" font-size="12" font-weight="700" fill="#4d5361" letter-spacing=".06em">{{REVIEW_MM}}月</text>
+        <text class="pa-f" style="--dly:.48s" x="150" y="70" text-anchor="middle" font-size="12" font-weight="700" fill="#4d5361" letter-spacing=".06em">{{REVIEW_MMDD}}</text>
         <text class="pa-f" style="--dly:.6s" x="150" y="140" text-anchor="middle" font-size="50" font-weight="800" fill="#171a21" font-family="Bahnschrift,DIN Alternate,sans-serif">{{REVIEW_DD}}</text>
         <ellipse cx="150" cy="123" rx="40" ry="33" fill="none" stroke="#c0392b" stroke-width="1.5" opacity=".35" class="pa-p" style="--pdly:2.2s" transform="rotate(-5 150 123)"/>
         <ellipse class="pa-d" pathLength="1" style="--dly:1s;--dur:.55s" cx="150" cy="123" rx="35" ry="28" fill="none" stroke="#c0392b" stroke-width="2.2" transform="rotate(-5 150 123)"/>

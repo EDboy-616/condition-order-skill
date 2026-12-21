@@ -6,13 +6,13 @@
   <a href="#快速开始"><strong>快速开始</strong></a>　·　<a href="#三种场景"><strong>三种场景</strong></a>　·　<a href="#一次交付长什么样"><strong>交付样例</strong></a>　·　<a href="#默认条件与成本口径"><strong>成本口径</strong></a>　·　<a href="#参数包与历史回测"><strong>参数包与回测</strong></a>　·　<a href="#跨-agent-安装"><strong>跨 Agent</strong></a>　·　<a href="#技术文档"><strong>技术文档</strong></a>
 </p>
 
-**条件单**把一只 A 股的价格结构算出可直接填进券商 App 的条件单参数，并生成两样东西：顾问用的**一页纸底稿**，和对客交付的**参数包**（单文件 HTML，含成仓口径、手续费对比、交互式回测图）。用户说「对外展示的条件单 HTML」时另出 28 屏**对外展示长页**（原理→设计取舍→回测→手机操作）。价位、仓位、有效期、手续费都由 `calc_params.py` 确定性计算，有效期由脚本按个股波动自动测算。**只算参数，不下单；不连接券商，不发送任何委托。**
+**条件单**把一只 A 股的价格结构算出可直接填进券商 App 的条件单参数，并生成两样东西：顾问用的**一页纸底稿**，和对客交付的**参数包**（单文件 HTML，含成仓口径、手续费对比、交互式回测图）。用户说「对外展示的条件单 HTML」时另出 **对外展示长页**（28 屏：原理→设计取舍→回测→手机操作）；还可以出 **16:9 演示版**（41 页一页一屏 HTML，点击 / 键盘 / 滚轮翻页），并把它 **1:1 导出成 PPT**（在线 Slides + 本地 .pptx，带动画）。价位、仓位、有效期、手续费都由 `calc_params.py` 确定性计算，有效期由脚本按个股波动自动测算。**只算参数，不下单；不连接券商，不发送任何委托。**
 
 <p align="center">
   <code>Agent Skills 标准格式</code>　<code>Python 3.8+ 标准库</code>　<code>佣金万 1 · 最低 5 元</code>　<code>前复权 qfq</code>　<code>参数包 HTML</code>
 </p>
 
-**v2.2 更新**　两套定稿设计实装为标准：**参数包**母版卡换为 2026-12-21 金山办公 688111 定稿卡（v2.1.6：1600 宽 · 顶部四小块 · 阶梯 v4 · 08 按年 · 09 净值拆色 · 整页动效；旧 600030 母版卡退为历史存档）；**对外展示**模板升到 v1.22（28 屏：三只标的回测 + 总结屏拟物三图标 + PART 4 外引标注：4.1 示例票 / 4.2 找入口 / 4.3 首次开通 / 4.4–4.6 定价买入（拆三页）/ 4.7 止盈止损入口 / 4.8–4.10 止盈止损（拆三页）/ 4.11 我的智能交易 / 4.12 触发之后 / 4.13–4.14 特殊情况（h2 并入分类；极简简图卡：8 张小图 + 一句情况 + 一句怎么办，2×2）；v1.22 全局文字精简：删 `.sub` / `.dek` / `.note` / `.cnote` / `.annofoot` 等小字，策略步骤每步只留一句，红签引到手机外，一页 ≤3 步）。
+**v2.2 更新**　两套定稿设计实装为标准：**参数包**母版卡换为 2026-12-21 金山办公 688111 定稿卡（v2.1.6：1600 宽 · 顶部四小块 · 阶梯 v4 · 08 按年 · 09 净值拆色 · 整页动效；旧 600030 母版卡退为历史存档）；**对外展示**模板升到 v1.23（长页 28 屏：三只标的回测 + 总结屏拟物三图标 + PART 4 外引标注：4.1 示例票 / 4.2 找入口 / 4.3 首次开通 / 4.4–4.6 定价买入（拆三页）/ 4.7 止盈止损入口 / 4.8–4.10 止盈止损（拆三页）/ 4.11 我的智能交易 / 4.12 触发之后 / 4.13–4.14 特殊情况（h2 并入分类；极简简图卡：8 张小图 + 一句情况 + 一句怎么办，2×2）；v1.22 全局文字精简：删 `.sub` / `.dek` / `.note` / `.cnote` / `.annofoot` 等小字，策略步骤每步只留一句，红签引到手机外，一页 ≤3 步；v1.23 总结屏日历顶部改具体日期 12-25，并新增 **16:9 演示版 HTML**（41 页，1600×900 舞台，点击 / 键盘 / 滚轮翻页，动画进页自动播）与 **演示版 1:1 导出 PPT**（在线 Slides + 本地 .pptx，17 页 21 个自动动画））。
 
 **v2.0 更新**　新增对外展示 HTML 标准（`references/showcase-deck.md` + `assets/showcase/showcase-template.html` 模板：暖纸宣讲长页，与参数包 HTML 区分）；1.1 原理屏定稿五步时间轴 + 5 张内联 SVG 矢量图。
 
@@ -114,7 +114,16 @@ python scripts/install.py --agent workbuddy --dry-run
 
 滚动机制：同一标的同时只挂 1 期；到期未成交自动作废，收到新一期参数按新参数重挂即可，客户不做任何手工记录。
 
-**对外展示 HTML（另一件交付物）**：用户说「对外展示的条件单 HTML」时输出 28 屏宣讲长页（封面 → 原理 → 设计取舍 → 回测 → 手机操作 → 总结），暖纸编辑式、内联 SVG 矢量图、回测图 zoombox 缩放交互。模板 `assets/showcase/showcase-template.html`、规范 `references/showcase-deck.md`。它和参数包不是同一个东西：参数包是客户每期照填的一期一卡，对外展示是讲原理与过程的长页。
+**对外展示（另一条交付线，两个 HTML 形态 + 可选导出 PPT）**：用户说「对外展示的条件单 HTML」时输出 28 屏宣讲长页（封面 → 原理 → 设计取舍 → 回测 → 手机操作 → 总结），暖纸编辑式、内联 SVG 矢量图、回测图十字线悬停读数；模板 `assets/showcase/showcase-template.html`、规范 `references/showcase-deck.md`。
+
+| 选择 | 形态 | 用途 |
+| :--- | :--- | :--- |
+| 参数包 | 单文件 HTML，一只票一期一卡（母版卡 v2.2.0） | 直接发客户照填 |
+| 对外展示 · 长页 | 28 屏长滚动 HTML（母版） | 手机下滑 / 发出去宣讲 |
+| 对外展示 · 演示版 | 41 页 16:9 HTML，1600×900 舞台，点击 / 键盘 / 滚轮翻页，动画进页自动播 | 电脑投屏演示 |
+| PPT（特殊要求，可选） | 从演示版 1:1 导出：在线 Slides + 本地 .pptx，41 页，整页高清图层 + 21 个自动动画 | 只从演示版导出，不做第二套设计 |
+
+它和参数包不是同一个东西：参数包是客户每期照填的一期一卡，对外展示是讲原理与过程的长页；演示版与长页同源（由长页拆成 41 页），PPT 是演示版的派生件。
 
 ## 默认条件与成本口径
 
@@ -160,7 +169,7 @@ python scripts/install.py --agent workbuddy --dry-run
 | [a-share-rules.md](references/a-share-rules.md) | T+1、价格笼子、涨跌停、除权、ETF 差异 |
 | [backtest.py](scripts/backtest.py) · [backtest-method.md](references/backtest-method.md) | 历史回放引擎与口径（逐日滚动、费用、T+1、一创约束、已知局限） |
 | [product-pack.md](references/product-pack.md) | 对外参数包模板：成仓口径、七件套、App 字段、发布/同步频率、教学与合规边界 |
-| [showcase-deck.md](references/showcase-deck.md) · [showcase-template.html](assets/showcase/showcase-template.html) | 对外展示 HTML 标准：28 屏结构、设计 token、槽位表、自检清单（与参数包 HTML 区分） |
+| [showcase-deck.md](references/showcase-deck.md) · [showcase-template.html](assets/showcase/showcase-template.html) | 对外展示 HTML 标准：28 屏长页结构、设计 token、槽位表、自检清单 + 41 页演示版与 PPT 导出规范（与参数包 HTML 区分） |
 | [CHANGELOG.md](CHANGELOG.md) | 版本记录 |
 
 另有 `advisor-scripts.md`（顾问讲解稿）、`param-tuning.md`（调参手册）在 `references/`。
