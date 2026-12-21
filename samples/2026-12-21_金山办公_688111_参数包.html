@@ -692,14 +692,16 @@
   document.documentElement.classList.add('rvjs');
   var lad=document.querySelector('svg.ladder');
   if(lad){
+    // 阶梯出场顺序：三条价位横线（+圆点/标签）一块扫出 → K 线从前往后一根一根长出 → 最后出卡收盘灰虚线淡入
+    var TL=0.10, K0=0.74, KS=0.060, TC=2.82, TCT=2.88;
     var kids=[].slice.call(lad.querySelectorAll('.kbar > *'));
-    for(var i=0;i<kids.length;i++){ kids[i].style.setProperty('--d',(0.10+Math.floor(i/2)*0.024).toFixed(3)+'s'); }
+    for(var i=0;i<kids.length;i++){ kids[i].style.setProperty('--d',(K0+Math.floor(i/2)*KS).toFixed(3)+'s'); }
     var lvs=[].slice.call(lad.querySelectorAll('.lv'));
-    for(i=0;i<lvs.length;i++) lvs[i].style.setProperty('--ld',(0.72+i*0.12).toFixed(2)+'s');
+    for(i=0;i<lvs.length;i++) lvs[i].style.setProperty('--ld',(lvs[i].classList.contains('lvcl')?TC:TL).toFixed(2)+'s');
     var lvts=[].slice.call(lad.querySelectorAll('.lvt'));
-    for(i=0;i<lvts.length;i++) lvts[i].style.setProperty('--ld',(0.72+Math.floor(i/2)*0.12).toFixed(2)+'s');
+    for(i=0;i<lvts.length;i++) lvts[i].style.setProperty('--ld',(lvts[i].classList.contains('lvclt')?TCT:TL).toFixed(2)+'s');
     var lvms=[].slice.call(lad.querySelectorAll('.lvm'));
-    for(i=0;i<lvms.length;i++) lvms[i].style.setProperty('--ld',(0.72+i*0.12).toFixed(2)+'s');
+    for(i=0;i<lvms.length;i++) lvms[i].style.setProperty('--ld',TL.toFixed(2)+'s');
   }
   var bts=document.getElementById('btsvg');
   if(bts){

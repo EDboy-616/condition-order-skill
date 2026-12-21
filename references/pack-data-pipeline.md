@@ -92,6 +92,6 @@
    - **注**：KPI 第二格「胜率」是用户 2026-12-21 点名加的，属对外口径例外；默认发卡仍按 `product-pack.md` 合规红线审核。
 6. **滚动 / 入场动效**（全部挂 `.rvjs` 类下才生效；`prefers-reduced-motion: reduce` 或无 IntersectionObserver 时自动退回静态；`@media print` 强制展开）：
    - 通用 reveal：`.hero,.facts,.panel,.foot` 加 `.rv`（淡入 + translateY 16px）；`.facts/.path/.after/.rule/.chips/.kill/table.sizes tbody` 加 `.stag`（子项逐个错开 60ms）；进入视口 ≥ `min(0.35, 半屏/高度)` 触发，滑出复位、再滚回重播。
-   - 阶梯：`.zn` 底色 scaleX；K 线逐根 scaleY 长出（`--d = 0.10 + floor(i/2)×0.024 s`）；价位线 `.lv` 左扫（`--ld = 0.72 + i×0.12 s`）；收盘虚线 `.lvcl` 最后（1.08s）。
+   - 阶梯（v2.1.6 顺序）：`.zn` 底色 scaleX（delay .04s）；**三条价位横线 `.lv`（止盈 / 触发·限价 / 止损）+ 圆点 `.lvm` + 标签 `.lvt` 同一时刻左扫/淡入**（`--ld = 0.10s`，.62s 扫完）；**然后 K 线从前往后一根一根长出**（`--d = 0.74 + k×0.060 s`，k = 0…27，每根 = 影线 line 淡入 .3s + 实体 rect scaleY .42s；最后一根 2.36s 起、2.78s 收）；**收盘灰虚线 `.lvcl` 最后**（`--ld = 2.82s`）、右下小字 `.lvclt` 2.88s（整套约 3.3s）。
    - 回测：灰线先描（1.2s，delay .05s）、净值线慢半拍（整条 2.9s，delay .45s；拆色后 3 段按弧长分摊 delay/时长，总时长仍 3.35s 描完）；净值线**浅呼吸** `stroke-width 2.4↔2.7 + drop-shadow 0 0 2px rgba(192,57,43,.26)`，2.8s 一周期（绿段用 `netBreathDn`，柔光换 `rgba(30,125,84,.28)`）；面积（含浅绿水下块）delay 3.25s、终点/标签 delay 3.75s；终点红圆 `scale 1↔1.15`（delay 3.25s，与线同相）。
 7. **自检清单**（任一命中不得交付）：禁词（客户 / 投顾 / 讲解课 / 模拟 / 期望；「胜率」按第 5 条例外）零命中；旧卡数字零残留；`<script>` 全部 `new Function` 语法通过、位于 `</body>` 前；`DATES / NET / PRICE` 三数组等长且 `yNet(NET 末值)`、`yPrice(PRICE 末值)` 与静态 SVG 末点 y 一致；CSS `font-size ≤12.5px` 只剩 2 处（`.tbl thead th` 12px、装饰箭头 11px），SVG 无 `<13px` 字号。
