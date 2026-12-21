@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
 <!--
-  condition-order-skill · 对外展示 HTML 标准模板 v1.1  (assets/showcase/showcase-template.html)
+  condition-order-skill · 对外展示 HTML 标准模板 v1.2  (assets/showcase/showcase-template.html)
   ───────────────────────────────────────────────────────────────────────────────
   用法：复制本文件 → 展示页/YYYY-MM-DD_对外展示.html → 按 references/showcase-deck.md 的槽位表替换 {{槽位}}。
   固定 16 屏：p0 封面 / p1 PART1 / p1a 1.1 skill原理 / p1b 1.2 参数六步 / p1c 1.3 K线 /
@@ -13,7 +13,8 @@
            {{TP_PCT}} {{STOP_PCT}} {{SHARES_50W}} {{POSITION}} {{HOLD_DAYS}} {{REVIEW_MMDD}}
            {{KLINE_N}} {{BT_RANGE}} {{BT_A_*}} {{BT_B_*}}
   图/数据槽位：{{SVG_KLINE}}（1.3 K 线内联 SVG） {{IMG_STEP1~3}}（手机实拍 base64） {{SVG_BT_A}} {{SVG_BT_B}}（回测双轴图）
-              <script id="bt-data" type="application/json"> 里的净值/股价序列（见脚本）
+              <script id="bt-data" type="application/json"> 里的净值/股价序列 + nlo/nhi/plo/phi（3.x 十字线悬停读数用）
+  3.x 回测块（v1.2）：整套同参数包 09「策略历史回测」——HTML 图例 .chart-legend → .chart-wrap（SVG 820×326）→ .kpis 四格 → 区间收益（净值）
   设计：暖纸编辑式 · 与「参数包 HTML」不是同一交付物
   ───────────────────────────────────────────────────────────────────────────────
 -->
@@ -47,17 +48,22 @@ body{background:var(--paper);color:var(--ink);font-family:"PingFang SC","Microso
 .callout{position:absolute;background:var(--red);color:#fff;font-size:13px;font-weight:600;padding:6px 11px;border-radius:8px;white-space:nowrap;box-shadow:0 5px 16px rgba(192,57,43,.4)}
 .stepdot{position:absolute;width:16px;height:16px;border:3px solid var(--red);border-radius:50%;background:rgba(255,255,255,.25)}
 .stepline{position:absolute;height:2px;background:var(--red)}
-.kpi-row{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-top:18px}
-.kpi{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;text-align:center}
-.kpi .k{font-size:13.5px;color:var(--ink3);letter-spacing:.06em}
-.kpi .v{font-family:"DIN Alternate","Bahnschrift",sans-serif;font-size:38px;font-weight:800;margin-top:4px;font-variant-numeric:tabular-nums}
-.kpi .v span{font-size:16px;color:var(--ink2);font-weight:600}
+/* ===== 3.x 回测块：与参数包 09「策略历史回测」同款（HTML 图例 + 白底图框 + 左对齐 KPI + 区间收益） ===== */
+.chart-legend{display:flex;gap:20px;flex-wrap:wrap;align-items:center;font-size:14.5px;color:var(--ink2);margin:0 0 8px;padding:0 4px}
+.chart-legend i{display:inline-block;width:20px;height:3px;border-radius:2px;margin-right:7px;vertical-align:middle}
+.chart-legend .lgn{font-style:normal;font-size:13px;color:#8a8474;margin-left:6px;letter-spacing:.02em}
+.chart-wrap{position:relative;width:100%;overflow:hidden;border:1px solid var(--line);border-radius:12px;background:#fffefb;padding:8px 6px 2px}
+.chart-wrap svg{width:100%;height:auto;display:block}
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:10px}
+.kpi{border:1px solid var(--line);border-radius:12px;padding:12px 14px;background:#fffefb}
+.kpi .k{font-size:13.5px;color:var(--ink3);letter-spacing:.03em}
+.kpi .v{font-family:"DIN Alternate","Bahnschrift","Segoe UI",sans-serif;font-size:27px;font-weight:700;margin-top:2px;font-variant-numeric:tabular-nums}
+.kpi .s{font-size:13.5px;color:var(--ink3);margin-left:4px}
 .periods{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;margin-top:8px}
-.per{border:1px solid var(--line);border-radius:10px;padding:8px 4px;background:#fffefb;text-align:center}
-.per .k{font-size:13px;color:var(--ink3)}
-.per .v{font-family:"DIN Alternate","Bahnschrift",sans-serif;font-size:20px;font-weight:800;margin-top:2px;font-variant-numeric:tabular-nums}
+.per{border:1px solid var(--line);border-radius:10px;padding:10px 6px 9px;background:#fffefb;text-align:center}
+.per .k{font-size:13.5px;color:var(--ink3);letter-spacing:.03em}
+.per .v{font-family:"DIN Alternate","Bahnschrift","Segoe UI",sans-serif;font-size:23px;font-weight:700;margin-top:2px;font-variant-numeric:tabular-nums}
 .pos{color:var(--red)} .neg{color:var(--green)} .zero{color:var(--ink2)}
-.chart-wrap{position:relative}
 .btchart{width:100%;height:auto;display:block}
 .mask-tag{position:absolute;top:42%;left:50%;transform:translate(-50%,-50%) rotate(-14deg);z-index:5;font-size:40px;font-weight:800;color:rgba(139,143,153,.15);letter-spacing:.25em;pointer-events:none;white-space:nowrap}
 .fee .fr{display:grid;grid-template-columns:64px 1fr 150px;align-items:center;gap:12px;margin:10px 0;opacity:0;transition:opacity .4s}
@@ -86,7 +92,7 @@ body{background:var(--paper);color:var(--ink);font-family:"PingFang SC","Microso
 .toc{position:fixed;right:14px;top:50%;transform:translateY(-50%);z-index:55;display:flex;flex-direction:column;gap:10px}
 .toc a{width:9px;height:9px;border-radius:50%;background:#d5cdba;display:block;transition:all .3s}
 .toc a.on{background:var(--gold);transform:scale(1.5)}
-@media (max-width:860px){.cols,.why,.kpi-row{grid-template-columns:1fr}.periods{grid-template-columns:repeat(3,1fr)}.toc{display:none}}
+@media (max-width:860px){.cols,.why{grid-template-columns:1fr}.kpis{grid-template-columns:repeat(2,1fr)}.periods{grid-template-columns:repeat(3,1fr)}.toc{display:none}}
 @media print{.slide{opacity:1;transform:none;page-break-after:always}.progress,.toc{display:none}}
 
   .pipe{display:grid;grid-template-columns:1fr 30px 1fr 30px 1fr 30px 1fr 30px 1fr 30px 1fr;gap:0;align-items:stretch}
@@ -113,13 +119,14 @@ body{background:var(--paper);color:var(--ink);font-family:"PingFang SC","Microso
   .qa .a{flex:1;font-size:15.5px;color:var(--ink2);line-height:1.8;align-self:center}
   @media (max-width:860px){.qa{flex-direction:column;gap:6px}.qa .q{flex:auto}}
 
-  .zoombox{position:relative;overflow:hidden;cursor:grab;border-radius:8px}
-  .zoombox:active{cursor:grabbing}
-  .zoombox svg{transition:transform .18s ease-out;transform-origin:0 0}
-  .zread{position:absolute;display:none;background:var(--ink);color:#f5f1e8;font-size:13.5px;font-weight:600;
-    padding:5px 10px;border-radius:7px;pointer-events:none;white-space:nowrap;font-variant-numeric:tabular-nums;z-index:6}
-  .zhint{position:absolute;top:8px;right:12px;font-size:12.5px;color:var(--ink3);pointer-events:none;background:rgba(255,253,248,.85);padding:3px 8px;border-radius:6px}
-  @media print{.zread,.zhint{display:none!important}}
+  /* 3.x 回测图十字线悬停读数（与参数包 09 同一套 .cross-v） */
+  .cross-v{position:absolute;pointer-events:none;display:none;white-space:nowrap;background:var(--ink);color:#f6f3ec;
+    font-size:13.5px;font-weight:600;padding:5px 9px;border-radius:6px;
+    font-variant-numeric:tabular-nums;line-height:1.5;z-index:6}
+  .cross-v .a{color:#f0b9b0}
+  .cross-v .b{color:#cfd3da}
+  .cross-v .a.g{color:#9fd8bb}   /* 净值 < 100 时悬停读数里的净值数字转绿 */
+  @media print{.cross-v{display:none!important}}
 
 /* ===== 1.1 原理 · 暖纸重构（五步 + 内联SVG矢量图，作用域 #p1a） ===== */
 #p1a h1{font-family:"Songti SC","STSong","Noto Serif SC",serif;font-size:40px;font-weight:800;line-height:1.4;margin-bottom:12px;letter-spacing:.01em}
@@ -157,7 +164,7 @@ body{background:var(--paper);color:var(--ink);font-family:"PingFang SC","Microso
 
 /* ===== 1.3 K 线（内联 SVG #p1c）：三线齐扫 → K 线逐根 → MA20 → 金三角（只挂 html.rvjs） ===== */
 .kline-slot svg{display:block;width:100%;height:auto}
-.chart-sub{font-size:14px;font-weight:700;color:var(--ink2);letter-spacing:.04em;margin:12px 0 4px}
+.chart-sub{font-size:14px;color:var(--ink3);letter-spacing:.02em;line-height:1.6;margin:12px 0 4px}
 .rvjs .ksvg .kll{transform-box:fill-box;transform-origin:0% 50%;transform:scaleX(0)}
 .rvjs .ksvg.on .kll{transform:none;transition:transform .62s cubic-bezier(.2,.7,.2,1) var(--ld,.10s)}
 .rvjs .ksvg .klt{opacity:0;transform:translateX(-8px)}
@@ -184,8 +191,6 @@ body{background:var(--paper);color:var(--ink);font-family:"PingFang SC","Microso
 .rvjs .btsvg .bt-dotN{transform-box:fill-box;transform-origin:50% 50%}
 .rvjs .btsvg.on .bt-dotN{animation:dotBreath 2.8s ease-in-out 3.25s infinite}
 @keyframes dotBreath{0%,100%{transform:scale(1)}50%{transform:scale(1.15)}}
-.zread .zv{font-variant-numeric:tabular-nums}
-.zread .zv.g{color:#9fd8bb}
 /* ===== 2.1 六问六答：逐行淡入 ===== */
 .rvjs #p2a .qa{opacity:0;transform:translateY(10px)}
 .rvjs #p2a.show .qa{opacity:1;transform:none;transition:opacity .5s ease,transform .55s cubic-bezier(.2,.7,.2,1)}
@@ -331,17 +336,22 @@ body{background:var(--paper);color:var(--ink);font-family:"PingFang SC","Microso
 
 <section class="slide" id="p3a">
   <div class="slide-head"><span class="no">3.1</span><h2>标的B · 周期航运蓝筹（已脱敏）</h2><span class="sub">{{BT_RANGE}} · {{BT_B_N}} 笔</span></div>
-  <div class="card" style="padding:16px 20px 10px;position:relative">
+  <div class="chart-legend">
+    <span><i style="background:linear-gradient(90deg,#c0392b 0 58%,#1e7d54 58% 100%)"></i>策略净值<em class="lgn">跌破 100 显示绿色</em></span>
+    <span><i style="background:#9aa1ab"></i>标的B 收盘价</span>
+  </div>
+  <div class="chart-wrap" data-bt="B">
     <div class="mask-tag">已 脱 敏 · D E M O</div>
-    <div class="zoombox" data-bt="B"><div class="chart-wrap"><div class="chart-slot">{{SVG_BT_B}}</div></div><div class="zread"></div><div class="zhint">滚轮缩放 · 拖动平移 · 双击复位</div></div>
+    <div class="chart-slot">{{SVG_BT_B}}</div>
+    <div class="cross-v"></div>
   </div>
-  <div class="kpi-row">
-    <div class="kpi"><div class="k">净值（起点100）</div><div class="v" style="color:var(--red)">{{BT_B_NET}}</div></div>
-    <div class="kpi"><div class="k">最大回撤</div><div class="v">{{BT_B_DD}}<span>%</span></div></div>
-    <div class="kpi"><div class="k">成交笔数</div><div class="v">{{BT_B_N}}<span>笔</span></div></div>
-    <div class="kpi"><div class="k">止盈胜率</div><div class="v">{{BT_B_WIN}}<span>%</span></div></div>
+  <div class="kpis">
+    <div class="kpi"><div class="k">净值</div><div class="v">{{BT_B_NET}}<span class="s">{{BT_B_NETPCT}}</span></div></div>
+    <div class="kpi"><div class="k">胜率</div><div class="v">{{BT_B_WIN}}%<span class="s">{{BT_B_WINS}} / {{BT_B_N}}</span></div></div>
+    <div class="kpi"><div class="k">最大回撤</div><div class="v">{{BT_B_DD}}%</div></div>
+    <div class="kpi"><div class="k">成交笔数</div><div class="v">{{BT_B_N}}<span class="s">笔</span></div></div>
   </div>
-  <div class="chart-sub" style="margin:12px 0 4px">标的B 区间收益（净值口径）</div>
+  <div class="chart-sub">区间收益（净值）</div>
       <div class="periods">
         <div class="per"><div class="k">近1月</div><div class="v pos">{{BT_B_P1}}</div></div>
         <div class="per"><div class="k">近3月</div><div class="v pos">{{BT_B_P2}}</div></div>
@@ -354,17 +364,22 @@ body{background:var(--paper);color:var(--ink);font-family:"PingFang SC","Microso
 
 <section class="slide" id="p3b">
   <div class="slide-head"><span class="no">3.2</span><h2>标的A · 券商龙头（已脱敏）</h2><span class="sub">{{BT_RANGE}} · {{BT_A_N}} 笔</span></div>
-  <div class="card" style="padding:16px 20px 10px;position:relative">
+  <div class="chart-legend">
+    <span><i style="background:linear-gradient(90deg,#c0392b 0 58%,#1e7d54 58% 100%)"></i>策略净值<em class="lgn">跌破 100 显示绿色</em></span>
+    <span><i style="background:#9aa1ab"></i>标的A 收盘价</span>
+  </div>
+  <div class="chart-wrap" data-bt="A">
     <div class="mask-tag">已 脱 敏 · D E M O</div>
-    <div class="zoombox" data-bt="A"><div class="chart-wrap"><div class="chart-slot">{{SVG_BT_A}}</div></div><div class="zread"></div><div class="zhint">滚轮缩放 · 拖动平移 · 双击复位</div></div>
+    <div class="chart-slot">{{SVG_BT_A}}</div>
+    <div class="cross-v"></div>
   </div>
-  <div class="kpi-row">
-    <div class="kpi"><div class="k">净值（起点100）</div><div class="v" style="color:var(--red)">{{BT_A_NET}}</div></div>
-    <div class="kpi"><div class="k">最大回撤</div><div class="v">{{BT_A_DD}}<span>%</span></div></div>
-    <div class="kpi"><div class="k">成交笔数</div><div class="v">{{BT_A_N}}<span>笔</span></div></div>
-    <div class="kpi"><div class="k">止盈胜率</div><div class="v">{{BT_A_WIN}}<span>%</span></div></div>
+  <div class="kpis">
+    <div class="kpi"><div class="k">净值</div><div class="v">{{BT_A_NET}}<span class="s">{{BT_A_NETPCT}}</span></div></div>
+    <div class="kpi"><div class="k">胜率</div><div class="v">{{BT_A_WIN}}%<span class="s">{{BT_A_WINS}} / {{BT_A_N}}</span></div></div>
+    <div class="kpi"><div class="k">最大回撤</div><div class="v">{{BT_A_DD}}%</div></div>
+    <div class="kpi"><div class="k">成交笔数</div><div class="v">{{BT_A_N}}<span class="s">笔</span></div></div>
   </div>
-  <div class="chart-sub" style="margin:12px 0 4px">标的A 区间收益（净值口径）</div>
+  <div class="chart-sub">区间收益（净值）</div>
       <div class="periods">
         <div class="per"><div class="k">近1月</div><div class="v zero">{{BT_A_P1}}</div></div>
         <div class="per"><div class="k">近3月</div><div class="v neg">{{BT_A_P2}}</div></div>
@@ -521,45 +536,56 @@ if(!('IntersectionObserver' in window)){
 
 <script>
 (function(){
+  /* 3.x 回测图十字线悬停读数：与参数包 09 同一套交互（虚线 + 双圆点 + 深色读数气泡） */
   var DATA=JSON.parse(document.getElementById('bt-data').textContent);
-  document.querySelectorAll('.zoombox').forEach(function(box){
-    var key=box.getAttribute('data-bt');
-    var D=DATA[key]; if(!D) return;
-    var svg=box.querySelector('svg');
-    var read=box.querySelector('.zread');
-    var scale=1, tx=0, ty=0, drag=null;
-    function apply(){ svg.style.transform='translate('+tx+'px,'+ty+'px) scale('+scale+')'; }
-    box.addEventListener('wheel',function(e){
-      e.preventDefault();
-      var r=box.getBoundingClientRect();
-      var mx=e.clientX-r.left, my=e.clientY-r.top;
-      var f=e.deltaY<0?1.18:1/1.18;
-      var ns=Math.min(8,Math.max(1,scale*f)); f=ns/scale;
-      tx=mx-(mx-tx)*f; ty=my-(my-ty)*f; scale=ns;
-      if(scale===1){tx=0;ty=0;}
-      apply();
-    },{passive:false});
-    box.addEventListener('mousedown',function(e){drag={x:e.clientX,y:e.clientY,tx:tx,ty:ty};});
-    window.addEventListener('mousemove',function(e){
-      if(!drag) return;
-      tx=drag.tx+(e.clientX-drag.x); ty=drag.ty+(e.clientY-drag.y); apply();
-    });
-    window.addEventListener('mouseup',function(){drag=null;});
-    box.addEventListener('mousemove',function(e){
-      if(scale===1){read.style.display='none';return;}
-      var r=svg.getBoundingClientRect();   /* 已含 translate+scale：直接按屏幕像素映射回 viewBox */
-      var X0=60,X1=830,n=D.dates.length;
-      var vx=(e.clientX-r.left)/r.width*900;
-      var i=Math.round((vx-X0)/(X1-X0)*(n-1));
+  var NS='http://www.w3.org/2000/svg';
+  var X0=54, X1=770, Y0=26, Y1=282, H=256;
+  document.querySelectorAll('.chart-wrap[data-bt]').forEach(function(wrap){
+    var D=DATA[wrap.getAttribute('data-bt')];
+    if(!D||!D.dates||!D.dates.length) return;
+    var svg=wrap.querySelector('svg'); if(!svg) return;
+    var tip=wrap.querySelector('.cross-v');
+    var n=D.dates.length;
+    function yNet(v){return Y1-(v-D.nlo)/(D.nhi-D.nlo)*H;}
+    function yPrice(v){return Y1-(v-D.plo)/(D.phi-D.plo)*H;}
+    function xi(i){return X0+(X1-X0)*i/(n-1);}
+    var overlay=document.createElementNS(NS,'rect');
+    overlay.setAttribute('x',X0);overlay.setAttribute('y',Y0);overlay.setAttribute('width',X1-X0);overlay.setAttribute('height',H);
+    overlay.setAttribute('fill','transparent');overlay.style.cursor='crosshair';
+    svg.appendChild(overlay);
+    var hi=document.createElementNS(NS,'line');
+    hi.setAttribute('y1',Y0);hi.setAttribute('y2',Y1);hi.setAttribute('stroke','#c9bda0');hi.setAttribute('stroke-width',1);
+    hi.setAttribute('stroke-dasharray','3 3');hi.style.display='none';hi.style.pointerEvents='none';
+    svg.appendChild(hi);
+    var dotN=document.createElementNS(NS,'circle');
+    dotN.setAttribute('r',4);dotN.setAttribute('fill','#c0392b');dotN.setAttribute('stroke','#fffefb');dotN.setAttribute('stroke-width',1.5);
+    dotN.style.display='none';dotN.style.pointerEvents='none';svg.appendChild(dotN);
+    var dotP=document.createElementNS(NS,'circle');
+    dotP.setAttribute('r',3.5);dotP.setAttribute('fill','#6f7681');dotP.setAttribute('stroke','#fffefb');dotP.setAttribute('stroke-width',1.5);
+    dotP.style.display='none';dotP.style.pointerEvents='none';svg.appendChild(dotP);
+    function hide(){tip.style.display='none';hi.style.display='none';dotN.style.display='none';dotP.style.display='none';}
+    function show(ev){
+      var r=svg.getBoundingClientRect();
+      var cx=(ev.touches?ev.touches[0].clientX:ev.clientX)-r.left;
+      var sx=820/r.width*cx;
+      var i=Math.round((sx-X0)/(X1-X0)*(n-1));
       if(i<0)i=0; if(i>n-1)i=n-1;
-      read.style.display='block';
-      read.innerHTML=D.dates[i]+'　<span class="zv'+(D.net[i]<100?' g':'')+'">净值 '+D.net[i].toFixed(1)+'</span>　现价 '+D.px[i].toFixed(2)+' 元';
-      var br=box.getBoundingClientRect();
-      read.style.left=(e.clientX-br.left+14)+'px';
-      read.style.top=(e.clientY-br.top-34)+'px';
-    });
-    box.addEventListener('mouseleave',function(){read.style.display='none';drag=null;});
-    box.addEventListener('dblclick',function(){scale=1;tx=0;ty=0;apply();read.style.display='none';});
+      var x=xi(i), nv=D.net[i], pv=D.px[i];
+      hi.setAttribute('x1',x);hi.setAttribute('x2',x);hi.style.display='';
+      dotN.setAttribute('cx',x);dotN.setAttribute('cy',yNet(nv));dotN.setAttribute('fill',nv<100?'#1e7d54':'#c0392b');dotN.style.display='';
+      dotP.setAttribute('cx',x);dotP.setAttribute('cy',yPrice(pv));dotP.style.display='';
+      tip.innerHTML=D.dates[i]+' <span class="a'+(nv<100?' g':'')+'">净值 '+nv.toFixed(1)+'</span> <span class="b">'+pv.toFixed(2)+' 元</span>';
+      tip.style.display='block';
+      var wr=wrap.getBoundingClientRect();
+      var lx=r.left-wr.left+x/820*r.width;
+      var ty=r.top-wr.top+yNet(nv)/326*r.height;
+      tip.style.left=lx+'px'; tip.style.top=(ty-8)+'px';
+      tip.style.transform=(lx>wrap.clientWidth*0.72)?'translate(-100%,-100%)':'translate(0,-100%)';
+    }
+    overlay.addEventListener('mousemove',show);
+    overlay.addEventListener('touchmove',function(e){show(e);e.preventDefault();},{passive:false});
+    overlay.addEventListener('mouseleave',hide);
+    overlay.addEventListener('touchend',hide);
   });
 })();
 </script>
