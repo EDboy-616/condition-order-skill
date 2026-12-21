@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
 <!--
-  condition-order-skill · 对外展示 HTML 标准模板 v1.8  (assets/showcase/showcase-template.html)
+  condition-order-skill · 对外展示 HTML 标准模板 v1.9  (assets/showcase/showcase-template.html)
   ───────────────────────────────────────────────────────────────────────────────
   用法：复制本文件 → 展示页/YYYY-MM-DD_对外展示.html → 按 references/showcase-deck.md 的槽位表替换 {{槽位}}。
   固定 16 屏：p0 封面 / p1 PART1 / p1a 1.1 skill原理 / p1b 1.2 参数六步 / p1c 1.3 K线 /
@@ -15,6 +15,7 @@
   图/数据槽位：{{SVG_KLINE}}（1.3 K 线内联 SVG） {{IMG_STEP1~3}}（手机实拍 base64） {{SVG_BT_A}} {{SVG_BT_B}}（回测双轴图）
               <script id="bt-data" type="application/json"> 里的净值/股价序列 + nlo/nhi/plo/phi（3.x 十字线悬停读数用）
   1.3 K 线（v1.6）：行情窗口 2026-03-25 ~ 06-02（46 根，横盘→放量突破→上涨→回踩触发）；三条策略横线全部虚线（触发线金色加粗虚线），网格虚线不变
+  2.2 自动滚动（v1.9）：原来的 5 格横排流水线 + 说明卡，改成左图右字五步 .flow > .frow（复用 .tlsec .rv / .vsvg 自绘：5 张 420×220 小图——参数卡发信号 / 手机两张委托单 / 云端监测跌破触发线 / 到期作废章 / 双弧循环箭头）
   2.1 六问六答（v1.8）：.qalist 2×3 卡片（白底圆角 + Q 金徽标 + 小标签 + 问题 + 答案），按行成对淡入
   3.x 回测块（v1.2）：整套同参数包 09「策略历史回测」——HTML 图例 .chart-legend → .chart-wrap（SVG 820×326）→ .kpis 四格 → 区间收益（净值）
   1.2 六步（v1.5）：与 1.1 共用 .tlsec 时间线与 .vsvg 自绘；六张图（取数窗口 / 箱体÷ATR 定档 / 支撑×1.003 触发 / 0.8×ATR 止损阶梯 / 120 根历史达成率选止盈 / 15%风险预算 vs 20%仓位上限）
@@ -156,6 +157,16 @@ body{background:var(--paper);color:var(--ink);font-family:"PingFang SC","Microso
 .tlsec figure{margin:22px 0 0}
 .tlsec .vsvg{display:block;width:100%;max-width:880px;height:auto;border-radius:6px}
 .tlsec .note{font-size:14px;color:var(--ink3);line-height:1.8;margin-top:56px;border-top:1px solid var(--line);padding-top:22px}
+/* 2.2 自动滚动（v1.9）：左图右字五步，复用 .tlsec 的 .rv 淡入与 .vsvg 自绘 */
+.tlsec .flow{display:flex;flex-direction:column;gap:24px;margin-top:6px}
+.tlsec .frow{display:grid;grid-template-columns:400px minmax(0,1fr);gap:38px;align-items:center}
+.tlsec .frow figure{margin:0}
+.tlsec .frow .vsvg{max-width:400px}
+.tlsec .frow .ftxt h4{font-size:22px;font-weight:800;margin-bottom:10px;line-height:1.4}
+.tlsec .frow .ftxt h4 b{color:var(--gold);font-family:"Bahnschrift","DIN Alternate",sans-serif;font-size:23px;margin-right:12px}
+.tlsec .frow:last-child .ftxt h4 b{color:var(--red)}
+.tlsec .frow .ftxt p{font-size:16.5px;color:var(--ink2);line-height:1.85;margin-bottom:0;max-width:700px}
+.tlsec .frow .ftxt p b{color:var(--ink)}
 .tlsec .rv{opacity:0;transform:translateY(14px);transition:opacity .6s ease,transform .6s ease}
 .tlsec .rv.in{opacity:1;transform:none}
 @media(max-width:700px){
@@ -180,6 +191,10 @@ body{background:var(--paper);color:var(--ink);font-family:"PingFang SC","Microso
 .rvjs .tlsec .tli.in p{opacity:1;transform:none}
 .rvjs .tlsec .tli figure{opacity:0;transform:translateY(16px);transition:opacity .6s ease .42s,transform .6s cubic-bezier(.2,.7,.2,1) .42s}
 .rvjs .tlsec .tli.in figure{opacity:1;transform:none}
+.rvjs .tlsec .frow h4{opacity:0;transform:translateX(-12px);transition:opacity .45s ease .1s,transform .5s cubic-bezier(.2,.7,.2,1) .1s}
+.rvjs .tlsec .frow.in h4{opacity:1;transform:none}
+.rvjs .tlsec .frow p{opacity:0;transform:translateY(8px);transition:opacity .5s ease .2s,transform .5s ease .2s}
+.rvjs .tlsec .frow.in p{opacity:1;transform:none}
 .rvjs .tlsec .vsvg .vd{stroke-dasharray:1;stroke-dashoffset:1}
 .rvjs .tlsec .vsvg.on .vd{stroke-dashoffset:0;transition:stroke-dashoffset var(--dur,.55s) cubic-bezier(.4,.1,.3,1) var(--d,0s)}
 .rvjs .tlsec .vsvg .vx{transform-box:fill-box;transform-origin:0% 50%;transform:scaleX(0)}
@@ -252,7 +267,7 @@ body{background:var(--paper);color:var(--ink);font-family:"PingFang SC","Microso
   .rvjs .btsvg .bt-net{stroke-width:2.4!important;filter:none!important}
   .rvjs .btsvg .bt-area,.rvjs .btsvg .bt-end{opacity:1!important;animation:none!important}
   .rvjs #p2a .qa{opacity:1!important;transform:none!important}
-  .rvjs .tlsec .tli .dot,.rvjs .tlsec .tli h4,.rvjs .tlsec .tli p,.rvjs .tlsec .tli figure{opacity:1!important;transform:none!important}
+  .rvjs .tlsec .tli .dot,.rvjs .tlsec .tli h4,.rvjs .tlsec .tli p,.rvjs .tlsec .tli figure,.rvjs .tlsec .frow h4,.rvjs .tlsec .frow p{opacity:1!important;transform:none!important}
   .rvjs .tlsec .vsvg .vd{stroke-dashoffset:0!important}
   .rvjs .tlsec .vsvg .vx,.rvjs .tlsec .vsvg .vy,.rvjs .tlsec .vsvg .vp{transform:none!important}
   .rvjs .tlsec .vsvg .vp,.rvjs .tlsec .vsvg .vf{opacity:1!important}
@@ -438,21 +453,115 @@ body{background:var(--paper);color:var(--ink);font-family:"PingFang SC","Microso
   </div>
 </section>
 
-<section class="slide" id="p2b">
+<section class="slide tlsec" id="p2b">
   <div class="slide-head"><span class="no">2.2</span><h2>到期之后 · 自动滚动</h2><span class="sub">5 个交易日一轮 · 参数随行情重算</span></div>
-  <div class="cycle">
-    <div class="cy" data-cy="0"><div class="t">发出参数包</div><div class="d">每期一个价位<br>一套止盈止损</div></div>
-    <div class="cy-arrow">→</div>
-    <div class="cy" data-cy="1"><div class="t">客户挂单</div><div class="d">定价买入 1 次<br>成交再挂卖出 1 次</div></div>
-    <div class="cy-arrow">→</div>
-    <div class="cy" data-cy="2"><div class="t">云端监控</div><div class="d">触发自动成交<br>触发自动了结</div></div>
-    <div class="cy-arrow">→</div>
-    <div class="cy" data-cy="3"><div class="t">到期作废</div><div class="d">未成交未触发<br>全部自动失效</div></div>
-    <div class="cy-arrow">↻</div>
-    <div class="cy" data-cy="0" style="border-style:dashed"><div class="t">下一期</div><div class="d">按最新行情<br>重算全套参数</div></div>
+  <div class="flow">
+    <div class="frow rv">
+      <figure><svg viewBox="0 0 420 220" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="发出参数包：每期一张参数卡" class="vsvg" font-family="PingFang SC,Microsoft YaHei,Noto Sans SC,sans-serif">
+        <rect class="vf" x="44" y="24" width="196" height="148" rx="14" fill="#fffdf8" stroke="#e2dccd" stroke-width="1.6"/>
+        <rect class="vf" x="62" y="44" width="70" height="9" rx="4.5" fill="#d8c39a"/>
+        <rect class="vf" x="62" y="60" width="38" height="5" rx="2.5" fill="#e9e0cc"/>
+        <circle class="vp" cx="220" cy="48" r="5" fill="#a8834a"/>
+        <text class="vf" x="62" y="84" font-size="12" fill="#8b8f99">一价位 · 一止盈 · 一止损</text>
+        <line class="vd" pathLength="1" x1="62" y1="104" x2="222" y2="104" stroke="#c0392b" stroke-width="2.4" stroke-linecap="round"/>
+        <circle class="vp" cx="176" cy="104" r="5.5" fill="#c0392b" stroke="#fffdf8" stroke-width="1.6"/>
+        <line class="vd" pathLength="1" x1="62" y1="128" x2="222" y2="128" stroke="#a8834a" stroke-width="2.4" stroke-linecap="round"/>
+        <circle class="vp" cx="128" cy="128" r="5.5" fill="#a8834a" stroke="#fffdf8" stroke-width="1.6"/>
+        <line class="vd" pathLength="1" x1="62" y1="152" x2="222" y2="152" stroke="#1e7d54" stroke-width="2.4" stroke-linecap="round"/>
+        <circle class="vp" cx="88" cy="152" r="5.5" fill="#1e7d54" stroke="#fffdf8" stroke-width="1.6"/>
+        <circle class="vp" cx="252" cy="122" r="6" fill="#a8834a"/>
+        <path class="vd" pathLength="1" d="M 252 92 A 30 30 0 0 1 282 122" fill="none" stroke="#d8c39a" stroke-width="2.4" stroke-linecap="round"/>
+        <path class="vd" pathLength="1" d="M 252 68 A 54 54 0 0 1 306 122" fill="none" stroke="#d8c39a" stroke-width="2.4" stroke-linecap="round" opacity=".72"/>
+        <path class="vd" pathLength="1" d="M 252 44 A 78 78 0 0 1 330 122" fill="none" stroke="#d8c39a" stroke-width="2.4" stroke-linecap="round" opacity=".45"/>
+        <line class="vd" pathLength="1" x1="24" y1="194" x2="396" y2="194" stroke="#e2dccd" stroke-width="1"/>
+        <text class="vf" x="210" y="213" text-anchor="middle" font-size="13" fill="#4d5361">1 期 = 1 张参数卡 = 1 个价位</text>
+      </svg></figure>
+      <div class="ftxt"><h4><b>01</b>发出参数包</h4><p>每期给出<b>一个触发价、一套止盈止损</b>——一张参数卡，客户照着填进 App。</p></div>
+    </div>
+    <div class="frow rv">
+      <figure><svg viewBox="0 0 420 220" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="客户挂单：先定价买入，成交再挂止盈止损" class="vsvg" font-family="PingFang SC,Microsoft YaHei,Noto Sans SC,sans-serif">
+        <rect class="vf" x="150" y="6" width="120" height="176" rx="22" fill="#fffdf8" stroke="#1b1d24" stroke-width="3"/>
+        <line class="vf" x1="192" y1="22" x2="228" y2="22" stroke="#1b1d24" stroke-width="2.4" stroke-linecap="round"/>
+        <rect class="vf" x="162" y="34" width="96" height="44" rx="8" fill="#fffdf8" stroke="#d9d2c3" stroke-width="1.4"/>
+        <text class="vf" x="210" y="52" text-anchor="middle" font-size="11.5" font-weight="700" fill="#171a21">① 定价买入</text>
+        <text class="vf" x="210" y="68" text-anchor="middle" font-size="10.5" font-weight="600" fill="#a8834a">监控 {{TRIGGER}}</text>
+        <line class="vd" pathLength="1" x1="210" y1="80" x2="210" y2="92" stroke="#4d5361" stroke-width="1.8" stroke-linecap="round"/>
+        <path class="vd" pathLength="1" d="M 204 88 L 210 94 L 216 88" fill="none" stroke="#4d5361" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+        <rect class="vf" x="162" y="96" width="96" height="72" rx="8" fill="#fffdf8" stroke="#d9d2c3" stroke-width="1.4"/>
+        <text class="vf" x="210" y="114" text-anchor="middle" font-size="11.5" font-weight="700" fill="#171a21">② 止盈止损</text>
+        <text class="vf" x="172" y="132" font-size="10" fill="#8b8f99">止盈</text>
+        <text class="vf" x="248" y="132" text-anchor="end" font-size="11" font-weight="700" fill="#c0392b">+{{TP_PCT}}</text>
+        <line class="vd" pathLength="1" x1="172" y1="139" x2="248" y2="139" stroke="#c0392b" stroke-width="2" stroke-linecap="round"/>
+        <text class="vf" x="172" y="156" font-size="10" fill="#8b8f99">止损</text>
+        <text class="vf" x="248" y="156" text-anchor="end" font-size="11" font-weight="700" fill="#1e7d54">−{{STOP_PCT}}</text>
+        <line class="vd" pathLength="1" x1="172" y1="163" x2="248" y2="163" stroke="#1e7d54" stroke-width="2" stroke-linecap="round"/>
+        <circle class="vd" pathLength="1" cx="88" cy="56" r="13" fill="none" stroke="#a8834a" stroke-width="2"/>
+        <text class="vf" x="88" y="61" text-anchor="middle" font-size="13" font-weight="700" fill="#a8834a">1</text>
+        <line class="vf" x1="101" y1="56" x2="150" y2="56" stroke="#d9c9a8" stroke-width="1.4" stroke-dasharray="3 4"/>
+        <circle class="vd" pathLength="1" cx="88" cy="132" r="13" fill="none" stroke="#a8834a" stroke-width="2"/>
+        <text class="vf" x="88" y="137" text-anchor="middle" font-size="13" font-weight="700" fill="#a8834a">2</text>
+        <line class="vf" x1="101" y1="132" x2="150" y2="132" stroke="#d9c9a8" stroke-width="1.4" stroke-dasharray="3 4"/>
+        <circle class="vd" pathLength="1" cx="330" cy="84" r="19" fill="none" stroke="#a8834a" stroke-width="2"/>
+        <path class="vd" pathLength="1" d="M 321 84 L 328 91 L 340 77" fill="none" stroke="#a8834a" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+        <text class="vf" x="330" y="122" text-anchor="middle" font-size="12.5" fill="#8b8f99">挂完即走</text>
+        <line class="vd" pathLength="1" x1="24" y1="194" x2="396" y2="194" stroke="#e2dccd" stroke-width="1"/>
+        <text class="vf" x="210" y="213" text-anchor="middle" font-size="13" fill="#4d5361">① 买入成交 → ② 才挂止盈止损</text>
+      </svg></figure>
+      <div class="ftxt"><h4><b>02</b>客户挂单</h4><p>先挂「定价买入」1 次；<b>成交之后再挂「止盈止损」1 次</b>，剩下的不用管。</p></div>
+    </div>
+    <div class="frow rv">
+      <figure><svg viewBox="0 0 420 220" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="云端监控：触发自动成交、触发自动了结" class="vsvg" font-family="PingFang SC,Microsoft YaHei,Noto Sans SC,sans-serif">
+        <path class="vd" pathLength="1" d="M 128 100 C 106 100 90 88 90 70 C 90 54 102 42 118 40 C 124 24 142 14 162 14 C 188 14 210 30 214 52 C 232 52 246 64 246 80 C 246 92 236 100 222 100 Z" fill="#fffdf8" stroke="#a8834a" stroke-width="2.2" stroke-linejoin="round"/>
+        <text class="vf" x="168" y="74" text-anchor="middle" font-size="12.5" font-weight="700" fill="#4d5361">云端 · 7×24 盯盘</text>
+        <line class="vf" x1="56" y1="140" x2="360" y2="140" stroke="#a8834a" stroke-width="1.8" stroke-dasharray="6 5"/>
+        <text class="vf" x="360" y="132" text-anchor="end" font-size="12" font-weight="700" fill="#a8834a">触发价 {{TRIGGER}}</text>
+        <path class="vd" pathLength="1" d="M 56 116 L 94 110 L 122 124 L 152 116 L 182 130 L 212 154 L 240 148" fill="none" stroke="#171a21" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+        <circle class="vp" cx="196" cy="141" r="12" fill="none" stroke="#c0392b" stroke-width="1.8"/>
+        <circle class="vp" cx="196" cy="141" r="4.5" fill="#c0392b"/>
+        <rect class="vf" x="252" y="152" width="96" height="26" rx="13" fill="#fffdf8" stroke="#c0392b" stroke-width="1.4"/>
+        <text class="vf" x="300" y="169" text-anchor="middle" font-size="12" font-weight="700" fill="#c0392b">自动成交</text>
+        <line class="vd" pathLength="1" x1="24" y1="194" x2="396" y2="194" stroke="#e2dccd" stroke-width="1"/>
+        <text class="vf" x="210" y="213" text-anchor="middle" font-size="13" fill="#4d5361">券商云端盯盘 · 不占手机</text>
+      </svg></figure>
+      <div class="ftxt"><h4><b>03</b>云端监控</h4><p>价格到触发价<b>自动成交</b>，碰到止盈 / 止损价<b>自动了结</b>——全程在券商云端跑。</p></div>
+    </div>
+    <div class="frow rv">
+      <figure><svg viewBox="0 0 420 220" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="到期作废：未成交未触发自动失效" class="vsvg" font-family="PingFang SC,Microsoft YaHei,Noto Sans SC,sans-serif">
+        <rect class="vf" x="100" y="18" width="220" height="150" rx="14" fill="#fffdf8" stroke="#e2dccd" stroke-width="1.6"/>
+        <text class="vf" x="120" y="50" font-size="12.5" fill="#4d5361">有效期 {{HOLD_DAYS}}</text>
+        <text class="vf" x="120" y="104" font-size="34" font-weight="800" fill="#171a21" font-family="Songti SC,STSong,Noto Serif SC,serif">到期</text>
+        <g transform="rotate(-10 252 92)">
+          <circle class="vd" pathLength="1" cx="252" cy="92" r="28" fill="none" stroke="#c0392b" stroke-width="2.4"/>
+          <text class="vf" x="252" y="98" text-anchor="middle" font-size="15" font-weight="700" fill="#c0392b">作废</text>
+        </g>
+        <rect class="vf" x="120" y="124" width="24" height="18" rx="4" fill="#a8834a" opacity=".25"/>
+        <rect class="vf" x="154" y="124" width="24" height="18" rx="4" fill="#a8834a" opacity=".25"/>
+        <rect class="vf" x="188" y="124" width="24" height="18" rx="4" fill="#a8834a" opacity=".25"/>
+        <rect class="vf" x="222" y="124" width="24" height="18" rx="4" fill="#a8834a" opacity=".25"/>
+        <rect class="vf" x="256" y="124" width="24" height="18" rx="4" fill="none" stroke="#c0392b" stroke-width="1.4" stroke-dasharray="3 3"/>
+        <line class="vd" pathLength="1" x1="24" y1="194" x2="396" y2="194" stroke="#e2dccd" stroke-width="1"/>
+        <text class="vf" x="210" y="213" text-anchor="middle" font-size="13" fill="#4d5361">未成交 · 未触发 → 全部自动失效</text>
+      </svg></figure>
+      <div class="ftxt"><h4><b>04</b>到期作废</h4><p>有效期内没成交、没触发，挂单<b>全部自动失效</b>，不用手工撤单，也不留持仓。</p></div>
+    </div>
+    <div class="frow rv">
+      <figure><svg viewBox="0 0 420 220" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="下一期：按最新行情重算全套参数" class="vsvg" font-family="PingFang SC,Microsoft YaHei,Noto Sans SC,sans-serif">
+        <path class="vd" pathLength="1" d="M 220.1 46.9 A 58 58 0 0 1 220.1 161.1" fill="none" stroke="#a8834a" stroke-width="2.6" stroke-linecap="round"/>
+        <path class="vf" d="M 220.1 161.1 L 233 151 L 233 171 Z" fill="#a8834a"/>
+        <path class="vd" pathLength="1" d="M 199.9 161.1 A 58 58 0 0 1 199.9 46.9" fill="none" stroke="#a8834a" stroke-width="2.6" stroke-linecap="round"/>
+        <path class="vf" d="M 199.9 46.9 L 187 37 L 187 57 Z" fill="#a8834a"/>
+        <rect class="vf" x="176" y="78" width="68" height="52" rx="9" fill="#fffdf8" stroke="#e2dccd" stroke-width="1.4"/>
+        <line class="vd" pathLength="1" x1="186" y1="92" x2="234" y2="92" stroke="#c0392b" stroke-width="2.2" stroke-linecap="round"/>
+        <line class="vd" pathLength="1" x1="186" y1="104" x2="234" y2="104" stroke="#a8834a" stroke-width="2.2" stroke-linecap="round"/>
+        <line class="vd" pathLength="1" x1="186" y1="116" x2="234" y2="116" stroke="#1e7d54" stroke-width="2.2" stroke-linecap="round"/>
+        <line class="vd" pathLength="1" x1="24" y1="194" x2="396" y2="194" stroke="#e2dccd" stroke-width="1"/>
+        <text class="vf" x="210" y="213" text-anchor="middle" font-size="13" fill="#4d5361">5 个交易日一轮 · 回到第 01 步</text>
+      </svg></figure>
+      <div class="ftxt"><h4><b>05</b>下一期</h4><p>到期后按最新行情<b>重算全套参数</b>，发新一期——5 个交易日一轮，回到第 01 步。</p></div>
+    </div>
   </div>
-  <div class="card" style="margin-top:22px;padding:18px 26px">
-    <p style="font-size:15px;line-height:1.95;color:var(--ink2)">
+  <div class="card" style="margin-top:28px;padding:18px 26px">
+    <p style="font-size:15px;line-height:1.95;color:var(--ink2);margin:0">
       <b style="color:var(--ink)">对顾问：</b>到期重跑一次 skill 即得新一期，无手工记录、无遗留仓位要清理，服务 10 个客户和 100 个客户的动作一样。<br>
       <b style="color:var(--ink)">对客户：</b>每天只需要在 15:30 后看一眼——有新一期就挂单，没有就等待。触发、卖出、轮换全部自动。
     </p>
