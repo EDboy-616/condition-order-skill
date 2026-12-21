@@ -3,7 +3,7 @@
 <head>
 <!--
   condition-order-skill · 对外展示 HTML（2026-12-21）
-  由 assets/showcase/showcase-template.html 填槽生成：28 屏固定骨架 · 槽位已填 · 图片 base64 内嵌 · 无外链
+  由 assets/showcase/showcase-template.html 填槽生成：29 屏固定骨架 · 槽位已填 · 图片 base64 内嵌 · 无外链
 -->
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -133,6 +133,30 @@ body{background:var(--paper);color:var(--ink);font-family:"PingFang SC","Microso
 .fee .fr.hl .lab{color:var(--red)}
 .fee .amt{font-family:"DIN Alternate",sans-serif;font-size:20px;font-weight:800;text-align:right;white-space:nowrap}
 .fee .amt em{font-style:normal;font-size:12px;color:var(--ink3);font-weight:500;margin-left:4px}
+/* ===== 3.4 佣金费率（v1.24）：50 万本金 · 同卡滚动 117 次往返 · 万1/2/3/5 全期费用对比 ===== */
+.feeblk{background:var(--card);border:1px solid var(--line);border-radius:18px;box-shadow:0 12px 36px rgba(40,32,18,.07);padding:24px 34px 26px;margin-top:4px}
+.feemeta{display:flex;flex-wrap:wrap;align-items:baseline;gap:8px 30px;padding:0 2px 18px;border-bottom:1px solid var(--line);font-size:15px;color:var(--ink2);line-height:1.4}
+.feemeta b{font-family:"DIN Alternate","Bahnschrift","Segoe UI",sans-serif;font-size:19px;font-weight:800;color:var(--ink);margin:0 3px;font-variant-numeric:tabular-nums}
+.feelist{margin-top:20px}
+.feeblk .feerow{--fd:0s;display:grid;grid-template-columns:160px minmax(0,1fr) 206px;align-items:center;gap:20px;margin:15px 0;opacity:0;transform:translateY(8px);transition:opacity .45s ease var(--fd),transform .45s ease var(--fd)}
+.feeblk .feerow:nth-child(1){--fd:.04s}.feeblk .feerow:nth-child(2){--fd:.16s}.feeblk .feerow:nth-child(3){--fd:.28s}.feeblk .feerow:nth-child(4){--fd:.40s}
+.feeblk .frl{display:flex;align-items:baseline;gap:10px;white-space:nowrap}
+.feeblk .frl b{font-family:"Songti SC","STSong","Noto Serif SC",serif;font-size:26px;font-weight:800;color:var(--ink2);letter-spacing:.02em}
+.feeblk .frl span{font-size:13.5px;color:var(--ink3);font-variant-numeric:tabular-nums}
+.feeblk .frt{height:24px;background:#efe8d8;border-radius:12px;overflow:hidden}
+.feeblk .frb{height:100%;border-radius:12px;background:#d3c19d;transform:scaleX(0);transform-origin:left;transition:transform 1s cubic-bezier(.2,.7,.3,1) calc(var(--fd) + .08s)}
+.feeblk .feerow.hl .frb{background:var(--red)}
+.feeblk .feerow.hl .frl b{color:var(--red)}
+.feeblk .fra{display:flex;align-items:baseline;justify-content:flex-end;gap:5px;font-family:"DIN Alternate","Bahnschrift","Segoe UI",sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap}
+.feeblk .fra b{font-size:32px;font-weight:800;line-height:1.1}
+.feeblk .fra em{font-style:normal;font-size:13.5px;font-weight:600;color:var(--ink3)}
+.feetip{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 18px;margin-top:18px;padding-top:16px;border-top:1px solid var(--line);font-size:16px;color:var(--ink2);line-height:1.5}
+.feetip b{font-family:"DIN Alternate","Bahnschrift","Segoe UI",sans-serif;font-size:23px;font-weight:800;color:var(--red);margin:0 3px;font-variant-numeric:tabular-nums}
+.feetip span{font-size:14px;color:var(--ink3)}
+.slide.show .feeblk .feerow,.feeblk.on .feerow{opacity:1;transform:none}
+.slide.show .feeblk .frb,.feeblk.on .frb{transform:scaleX(1)}
+@media (max-width:860px){.feeblk{padding:20px 20px 22px}.feeblk .feerow{grid-template-columns:118px minmax(0,1fr) 132px;gap:10px}.feeblk .frl{flex-direction:column;align-items:flex-start;gap:2px}.feeblk .frl b{font-size:22px}.feeblk .fra b{font-size:24px}}
+@media print{.feeblk .feerow{opacity:1!important;transform:none!important}.feeblk .frb{transform:scaleX(1)!important}}
 .why{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:6px}
 .whyc{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px 20px;transition:transform .3s}
 .whyc:hover{transform:translateY(-4px)}
@@ -822,6 +846,42 @@ body{background:var(--paper);color:var(--ink);font-family:"PingFang SC","Microso
         <div class="per"><div class="k">近2年</div><div class="v neg">-5.36%</div></div>
         <div class="per"><div class="k">近3年</div><div class="v neg">-2.84%</div></div>
       </div>
+</section>
+
+<!-- ============ 3.4 佣金费率（v1.24，接在回测之后） ============ -->
+<section class="slide" id="p3d">
+  <div class="slide-head"><span class="no">3.4</span><h2>佣金费率 · 50 万跟着策略走</h2></div>
+  <div class="feeblk">
+    <div class="feemeta">
+      <span>参考本金<b>50 万</b></span>
+      <span>跟着策略滚动<b>117</b>次往返</span>
+      <span>区间<b>2022-01 ~ 2026-12</b></span>
+      <span>口径<b>含佣金 · 印花税 · 过户费</b></span>
+    </div>
+    <div class="feelist">
+      <div class="feerow hl">
+        <div class="frl"><b>万 1</b><span>均 63 元 / 次</span></div>
+        <div class="frt"><div class="frb" style="width:47.5%"></div></div>
+        <div class="fra"><b>7,371.52</b><em>元</em></div>
+      </div>
+      <div class="feerow">
+        <div class="frl"><b>万 2</b><span>均 80 元 / 次</span></div>
+        <div class="frt"><div class="frb" style="width:60.6%"></div></div>
+        <div class="fra"><b>9,409.35</b><em>元</em></div>
+      </div>
+      <div class="feerow">
+        <div class="frl"><b>万 3</b><span>均 98 元 / 次</span></div>
+        <div class="frt"><div class="frb" style="width:73.7%"></div></div>
+        <div class="fra"><b>11,449.04</b><em>元</em></div>
+      </div>
+      <div class="feerow">
+        <div class="frl"><b>万 5</b><span>均 133 元 / 次</span></div>
+        <div class="frt"><div class="frb" style="width:100%"></div></div>
+        <div class="fra"><b>15,528.41</b><em>元</em></div>
+      </div>
+    </div>
+    <div class="feetip">全期 5 年：万 5 比 万 1 多花<b>8,156.89 元</b><span>≈ 50 万本金的 1.6%</span></div>
+  </div>
 </section>
 
 <!-- ============ PART 4 手机操作 ============ -->
