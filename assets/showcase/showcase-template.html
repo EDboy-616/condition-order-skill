@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
 <!--
-  condition-order-skill · 对外展示 HTML 标准模板 v1.21  (assets/showcase/showcase-template.html)
+  condition-order-skill · 对外展示 HTML 标准模板 v1.21.1  (assets/showcase/showcase-template.html)
   ───────────────────────────────────────────────────────────────────────────────
   用法：复制本文件 → 展示页/YYYY-MM-DD_对外展示.html → 按 references/showcase-deck.md 的槽位表替换 {{槽位}}。
   固定 28 屏：p0 封面 / p1 PART1 / p1a 1.1 skill原理 / p1b 1.2 参数六步 / p1c 1.3 K线 /
@@ -22,7 +22,7 @@
   总结屏 p5（v1.15）：换暖纸线稿风「拟物小物件」三连图标（复用 .part-art 的 .pa-d/.pa-f/.pa-n/.pa-p 与 .on 观察器）：① 挂买单＝手机 + 「定价买入」表单（监控价 {{TRIGGER}}）+ 迷你走势回落到金色触发线打点 + 金色「挂单」按钮；② 成交挂卖单＝「止盈止损」委托单（止盈 {{TP}} / +{{TP_PCT}} 红、止损 {{STOP}} / −{{STOP_PCT}} 绿）+ 右上角金圈 ✓ 印章；③ 到期失效＝撕页日历（{{REVIEW_MM}}月 / 大号 {{REVIEW_DD}} + 红圈圈住 + 「截止日」）+ 金色轮换弧线箭头；图标间金色虚线箭头；下方 .endfoot：宋体结语 + 4 枚浅色胶囊（不再用深色底）
   3.x 三只标的（v1.16）：PART 3 从两只加到三只——新增 p3c「3.3 标的C · 办公软件龙头」（同款 09 回测块：图例 + 双轴图 {{SVG_BT_C}} + 4 KPI + 6 档区间收益，区间 {{BT_C_RANGE}}＝2022-01 ~ 2026-12 共 5 年，与 A/B 的 4 年半不同故单独一个槽位）；PART 3 配图从两条净值曲线加到三条（红/金/绿 + 三枚图例 + 三个末端圆点）；3.1 / 3.2 / 3.3 标题去掉「（已脱敏）」后缀——脱敏只靠图上背景水印「已 脱 敏 · D E M O」，标题只写 标的X · 行业别称；bt-data 增加 C 组（nlo 95 / nhi 140 / plo 140 / phi 540）
   4.x 外引标注（v1.20，全 PART 4 统一，每页 ≤3 个步骤）：12 屏 —— p4a 4.1 示例票参数（虚构「山岚科技」：一张 .ex-one 卡 + 4 个大数字〔监控价 {{TRIGGER}} / 止盈 {{TP_PCT}} / 止损 {{STOP_PCT}} / 数量 {{SHARES_50W}} 股〕+ 一行截止说明 + .ex-lead 引导句；不写公式、不列路线图）、p4b 4.2 找入口（首页裁图圈「智能交易」+ 签在机下 → 箭头 → 目录页外引 ②定价买入 ③止盈止损）、p4c 4.3 首次开通（.opn：权限检测裁图 .ring[data-k=o] + .call.below ① → .opn-list ②适当性 ③两份协议 ④密码）、p4d–p4f 4.4–4.6 定价买入 9 签拆三页（①②③ / ④⑤⑥ / ⑦⑧⑨）、p4g 4.7 止盈止损入口（目录页外引 ①认「智能卖出」分组 ②点「止盈止损」；v1.20 新增）、p4h–p4j 4.8–4.10 止盈止损 7 签拆三页（①②③ / ④⑤ / ⑥⑦）、p4k 4.11 我的智能交易 3 签、p4l 4.12 触发之后 3 签；结构 .anno > 左 .calls.left + .dev>.phone（.ring[data-k]）+ 右 .calls.right + svg.leads；红签 .ctag + 签下解释 .cnote 全部在手机机身外，引线由模板末尾脚本按 .ring 与 .call 的 getBoundingClientRect 现算（.l=左缘平连 / .r=右缘平连 / .below=圈底垂直下连 / [data-at="tl"]=圈左上角斜连）；ring 的 left/top/width/height 与 .call 的 top:calc(X% - 13px) 都写在模板里，X 按「圈中心在手机高（含 9px 边框）里的百分比」换算；屏底 .annofoot 一行口径（.afk 金色小标头）；3.x 用 28 屏清单校验；≤900px 折叠为单栏并隐藏引线
-  4.13–4.14 特殊情况 · 分类备注（v1.21，接在 4.12 之后、p5 总结之前，2 屏）：复用 2.1 的 .qalist/.qa 卡片（加 .sp 压一档字号，6 张/屏，2×3），无截图、无 .ring，不动 .anno —— p4m 4.13「特殊情况（一）· 没触发 · 没成交 · 最后一天」分类 1–3（01 到截止日都没触发 / 02 除权除息 / 03 买单触发没成交 / 04 止盈止损触发没成交 / 05 最后一天·买单 / 06 最后一天·止盈止损）+ 屏底 .annofoot 备注（盯盘时间 / 最后一天 14:57 / 3 秒一次）；p4n 4.14「特殊情况（二）· 成交之后 · 其他易踩的」分类 4–5（07 两边都没碰到 / 08 忘了挂 / 09 部分成交 / 10 动过钱票密码 / 11 截止日周末节假日 / 12 跳空越过）+ 屏底 .annofoot 备注（T+1 / 别预挂 / 先到先得）
+  4.13–4.14 特殊情况 · 分类备注（v1.21 新增，v1.21.1 改版：文字卡 → 抽象简图卡；接在 4.12 之后、p5 总结之前，2 屏）：不写截图、不画 .ring，自建 .spgrid（2×2）> .spcard（左 220×132 线稿 SVG .spfig 简图 + 右 .spbody：.sptag〔金徽标编号 + 分类〕/ .spt 一句情况 / .spd 一句怎么办）+ 屏底 .annofoot 备注；简图配色沿用全篇：墨线价格 / 金虚线触发价 / 绿虚线止损价 / 红虚线止盈价 / 灰 = 失效作废 —— p4m 4.13「特殊情况（一）· 没触发 · 没成交 · 最后一天」分类 1–3：01 没触发（价格一直在触发价上方 + 截止日历打叉）/ 02 买单触发没成交（碰线 → 限价买单打叉）/ 03 止盈止损触发没成交（跌破止损价 → 限价卖单打叉）/ 04 最后一天（红头日历「最后一天」+ 价格压到触发价）；屏底备注 盯盘时间 / 最后一天 / 3 秒一次 / 除权除息；p4n 4.14「特殊情况（二）· 成交之后 · 其他易踩的」分类 4–5：05 两边都没碰到（价格在止盈红线与止损绿线之间来回 + 到期日历）/ 06 忘了挂（成交单 → 虚线箭头「忘了挂」→ 止盈止损单）/ 07 部分成交（10 格：5 格金 = 2,000 成交、5 格灰虚 = 1,900 作废）/ 08 动过钱票密码（报单打叉 + ¥ / 股 / 锁 三行）；屏底备注 T+1 / 别预挂 / 先到先得 / 跳空越过 / 截止日
   1.3 说明卡（v1.13）：下方两张卡换成「图例三行 + 编号三行」——左卡每条线 = 与图上同款虚线样条 + 黑体「线名 价格」+ 说明（不再用金/绿/红彩色字块），右卡 01/02/03 金色编号三行 + 尾注
   1.3 K 线（v1.11）：行情窗口 2026-04-13 ~ 06-18（46 根：横盘→拉升 27.4→回踩 05-28 跌破 25.07 触发→次日 26.34 越过止盈→再涨 27.5）；止盈区 / 止损区 色带 + 右侧「盈亏比尺」（红 0.50 / 绿 0.32 同比例）+ 顶部盈亏比徽标；三条策略线仍全虚；金三角标在跌破触发价那根，次日越过止盈打红点
   2.2 自动滚动（v1.9）：原来的 5 格横排流水线 + 说明卡，改成左图右字五步 .flow > .frow（复用 .tlsec .rv / .vsvg 自绘：5 张 420×220 小图——参数卡发信号 / 手机两张委托单 / 云端监测跌破触发线 / 到期作废章 / 双弧循环箭头）
@@ -221,13 +221,18 @@ body{background:var(--paper);color:var(--ink);font-family:"PingFang SC","Microso
   .qa .q{font-size:19px;font-weight:800;line-height:1.5}
   .qa .a{font-size:15px;color:var(--ink2);line-height:1.85;margin-top:10px}
   @media (max-width:860px){.qalist{grid-template-columns:1fr}}
-  /* v1.21：4.13–4.14 特殊情况备注（沿用 .qalist/.qa，.sp 压一档：6 张卡 / 屏） */
-  .qalist.sp{gap:14px 18px}
-  .qalist.sp .qa{padding:16px 22px 18px}
-  .qalist.sp .qa .qtop{margin-bottom:6px}
-  .qalist.sp .qa .q{font-size:18px}
-  .qalist.sp .qa .a{font-size:14.5px;line-height:1.8;margin-top:8px}
-  .qalist.sp .qa .a b{color:var(--ink);font-weight:700}
+  /* v1.21.1：4.13–4.14 特殊情况备注（抽象简图卡：左线稿简图 + 右一句白话；2×2） */
+  .spgrid{display:grid;grid-template-columns:1fr 1fr;gap:14px 18px;margin-top:6px}
+  .spcard{display:grid;grid-template-columns:220px minmax(0,1fr);gap:16px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 18px 12px 12px;box-shadow:0 10px 26px rgba(40,32,18,.05)}
+  .spfig{display:block;width:100%;height:auto}
+  .spbody .sptag{display:flex;align-items:center;gap:8px;font-size:12.5px;font-weight:700;letter-spacing:.08em;color:var(--gold)}
+  .spbody .sptag i{font-style:normal;font-family:"Bahnschrift","DIN Alternate",sans-serif;font-size:12.5px;font-weight:700;line-height:1;letter-spacing:.04em;color:#fffdf8;background:var(--gold);border-radius:6px;padding:4px 7px}
+  .spbody .spt{font-size:17.5px;font-weight:800;line-height:1.45;margin-top:6px}
+  .spbody .spd{font-size:14px;color:var(--ink2);line-height:1.72;margin-top:5px}
+  .spbody .spd b{color:var(--ink);font-weight:700}
+  @media (max-width:1180px){.spbody .spt{font-size:16px}}
+  @media (max-width:860px){.spgrid{grid-template-columns:1fr}}
+  @media (max-width:520px){.spcard{grid-template-columns:minmax(0,1fr)}}
 
   /* 3.x 回测图十字线悬停读数（与参数包 09 同一套 .cross-v） */
   .cross-v{position:absolute;pointer-events:none;display:none;white-space:nowrap;background:var(--ink);color:#f6f3ec;
@@ -1166,38 +1171,153 @@ body{background:var(--paper);color:var(--ink);font-family:"PingFang SC","Microso
   </div>
 </section>
 
-<!-- 4.13–4.14 特殊情况 · 分类备注（v1.21）：沿用 2.1 的 .qalist/.qa 卡片（.sp 压一档字号），6 张 / 屏 + 屏底 .annofoot 备注 -->
+<!-- 4.13–4.14 特殊情况 · 分类备注（v1.21 新增 / v1.21.1 改版）：抽象简图卡 .spcard（左 220×132 线稿 SVG + 右一句白话），2×2 + 屏底 .annofoot 备注 -->
 <section class="slide" id="p4m">
-  <div class="slide-head"><span class="no">4.13</span><h2>特殊情况（一）· 没触发 · 没成交 · 最后一天</h2><span class="sub">分类备注 01–06 · 对号入座</span></div>
-  <div class="qalist sp">
-    <div class="qa"><div class="qtop"><span class="qmark">01</span><span class="qtag">分类 1 · 没触发</span></div><div class="q">到截止日都没触发</div><div class="a">策略单自动失效、不再监控，<b>不用手动撤</b>。到复核日按最新行情重算全套参数，挂下一期；股价已经跑远的，不追。</div></div>
-    <div class="qa"><div class="qtop"><span class="qmark">02</span><span class="qtag">分类 1 · 没触发</span></div><div class="q">挂着的时候分红、送转（除权除息）</div><div class="a">监控标的除权除息 → 策略单<b>自动失效</b>。按除权后的新价重算一遍，重新挂一张。</div></div>
-    <div class="qa"><div class="qtop"><span class="qmark">03</span><span class="qtag">分类 2 · 触发了没成交</span></div><div class="q">触发价到了，买单却没成交</div><div class="a">触发只是自动报出一张普通限价买单：没成交，<b>日终清算后作废</b>；策略单触发一次就失效。次日按最新行情重算再挂。</div></div>
-    <div class="qa"><div class="qtop"><span class="qmark">04</span><span class="qtag">分类 2 · 触发了没成交</span></div><div class="q">止盈止损触发了，卖单却没成交</div><div class="a">「交易 → 当日委托」里还挂着 → <b>撤单</b>，自己改价重报；不撤，收盘也自动作废。股票还在手上 → 次日重挂一张「止盈止损」。</div></div>
-    <div class="qa"><div class="qtop"><span class="qmark">05</span><span class="qtag">分类 3 · 最后一天</span></div><div class="q">最后一天才触发（买单）</div><div class="a">当天成交 → 当天照常挂「止盈止损」（次日生效）。当天没成交 → 收盘作废 + 单子到期失效 → 次日重算重挂。</div></div>
-    <div class="qa"><div class="qtop"><span class="qmark">06</span><span class="qtag">分类 3 · 最后一天</span></div><div class="q">最后一天才触发（止盈止损）</div><div class="a">成交 → 这一轮结束。没成交 → 撤单改价重报，或等收盘作废 → 次日重挂。</div></div>
+  <div class="slide-head"><span class="no">4.13</span><h2>特殊情况（一）· 没触发 · 没成交 · 最后一天</h2><span class="sub">分类备注 01–04 · 看图对号</span></div>
+  <div class="spgrid">
+    <div class="spcard">
+      <svg class="spfig" viewBox="0 0 220 132" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="简图：价格线一直在触发价上方，截止日历打叉" font-family="PingFang SC,Microsoft YaHei,Noto Sans SC,sans-serif">
+        <line x1="10" y1="100" x2="150" y2="100" stroke="#a8834a" stroke-width="2.2" stroke-dasharray="6 5" stroke-linecap="round"/>
+        <text x="10" y="118" font-size="13" fill="#a8834a">触发价</text>
+        <path d="M10 70 C 24 58 36 74 50 62 S 74 52 88 66 S 112 56 126 68 S 142 62 152 70" fill="none" stroke="#171a21" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+        <rect x="166" y="30" width="46" height="68" rx="9" fill="#fffdf8" stroke="#b9b2a2" stroke-width="2.2"/>
+        <line x1="179" y1="24" x2="179" y2="37" stroke="#b9b2a2" stroke-width="2.2" stroke-linecap="round"/>
+        <line x1="199" y1="24" x2="199" y2="37" stroke="#b9b2a2" stroke-width="2.2" stroke-linecap="round"/>
+        <path d="M166 48 V39 A9 9 0 0 1 175 30 H203 A9 9 0 0 1 212 39 V48 Z" fill="#e9e3d5"/>
+        <path d="M177 58 L201 84 M201 58 L177 84" stroke="#8b8f99" stroke-width="2.4" stroke-linecap="round"/>
+      </svg>
+      <div class="spbody"><div class="sptag"><i>01</i>分类 1 · 没触发</div><div class="spt">到截止日都没触发</div><div class="spd">单子<b>自动失效、不用撤</b> → 复核日重算，挂下一期</div></div>
+    </div>
+    <div class="spcard">
+      <svg class="spfig" viewBox="0 0 220 132" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="简图：价格碰到触发价，报出一张限价买单，没成交打叉" font-family="PingFang SC,Microsoft YaHei,Noto Sans SC,sans-serif">
+        <line x1="10" y1="78" x2="100" y2="78" stroke="#a8834a" stroke-width="2.2" stroke-dasharray="6 5" stroke-linecap="round"/>
+        <text x="10" y="97" font-size="13" fill="#a8834a">触发价</text>
+        <path d="M10 40 L32 56 L52 74 L70 58 L88 44 L104 30" fill="none" stroke="#171a21" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+        <circle cx="52" cy="75" r="4.6" fill="#a8834a" stroke="#fffdf8" stroke-width="1.6"/>
+        <path d="M62 71 C 80 68 92 60 108 54" fill="none" stroke="#a8834a" stroke-width="1.8" stroke-dasharray="2 6" stroke-linecap="round"/>
+        <path d="M105 48 L114 52.5 L107 58.5 Z" fill="#a8834a"/>
+        <rect x="116" y="32" width="94" height="54" rx="9" fill="#fffdf8" stroke="#171a21" stroke-width="2.4"/>
+        <text x="126" y="64" font-size="13" font-weight="700" fill="#171a21">限价买单</text>
+        <path d="M184 44 L206 78 M206 44 L184 78" stroke="#c0392b" stroke-width="2.8" stroke-linecap="round"/>
+        <text x="163" y="108" text-anchor="middle" font-size="13" fill="#c0392b">没成交</text>
+      </svg>
+      <div class="spbody"><div class="sptag"><i>02</i>分类 2 · 触发没成交</div><div class="spt">买单触发价到了，没成交</div><div class="spd">只是当天的一张限价单，<b>没成交收盘作废</b> → 次日重算重挂</div></div>
+    </div>
+    <div class="spcard">
+      <svg class="spfig" viewBox="0 0 220 132" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="简图：价格跌破止损价，报出一张限价卖单，没成交打叉" font-family="PingFang SC,Microsoft YaHei,Noto Sans SC,sans-serif">
+        <line x1="10" y1="64" x2="100" y2="64" stroke="#1e7d54" stroke-width="2.2" stroke-dasharray="6 5" stroke-linecap="round"/>
+        <text x="10" y="83" font-size="13" fill="#1e7d54">止损价</text>
+        <path d="M10 28 L30 36 L48 50 L64 64 L82 78 L100 90" fill="none" stroke="#171a21" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+        <circle cx="64" cy="64" r="4.6" fill="#1e7d54" stroke="#fffdf8" stroke-width="1.6"/>
+        <path d="M74 73 C 86 70 98 64 108 58" fill="none" stroke="#1e7d54" stroke-width="1.8" stroke-dasharray="2 6" stroke-linecap="round"/>
+        <path d="M104 52 L113 57 L106 62.5 Z" fill="#1e7d54"/>
+        <rect x="116" y="36" width="94" height="54" rx="9" fill="#fffdf8" stroke="#171a21" stroke-width="2.4"/>
+        <text x="126" y="68" font-size="13" font-weight="700" fill="#171a21">限价卖单</text>
+        <path d="M184 48 L206 82 M206 48 L184 82" stroke="#c0392b" stroke-width="2.8" stroke-linecap="round"/>
+        <text x="163" y="112" text-anchor="middle" font-size="13" fill="#c0392b">没成交</text>
+      </svg>
+      <div class="spbody"><div class="sptag"><i>03</i>分类 2 · 触发没成交</div><div class="spt">止盈止损触发，卖单没成交</div><div class="spd">到「当日委托」<b>撤单改价重报</b>；不撤也作废 → 次日重挂止盈止损</div></div>
+    </div>
+    <div class="spcard">
+      <svg class="spfig" viewBox="0 0 220 132" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="简图：红头日历写着最后一天，价格压到触发价" font-family="PingFang SC,Microsoft YaHei,Noto Sans SC,sans-serif">
+        <rect x="10" y="28" width="72" height="68" rx="10" fill="#fffdf8" stroke="#171a21" stroke-width="2.4"/>
+        <line x1="28" y1="22" x2="28" y2="36" stroke="#171a21" stroke-width="2.4" stroke-linecap="round"/>
+        <line x1="64" y1="22" x2="64" y2="36" stroke="#171a21" stroke-width="2.4" stroke-linecap="round"/>
+        <path d="M10 48 V38 A10 10 0 0 1 20 28 H72 A10 10 0 0 1 82 38 V48 Z" fill="#c0392b"/>
+        <text x="46" y="43" text-anchor="middle" font-size="13" font-weight="700" fill="#fffdf8">最后一天</text>
+        <text x="46" y="79" text-anchor="middle" font-size="13" fill="#8b8f99">截止</text>
+        <line x1="96" y1="92" x2="212" y2="92" stroke="#a8834a" stroke-width="2.2" stroke-dasharray="6 5" stroke-linecap="round"/>
+        <text x="96" y="111" font-size="13" fill="#a8834a">触发价</text>
+        <path d="M96 44 L118 50 L136 68 L154 82 L172 92 L192 78 L210 64" fill="none" stroke="#171a21" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+        <circle cx="172" cy="92" r="4.6" fill="#a8834a" stroke="#fffdf8" stroke-width="1.6"/>
+      </svg>
+      <div class="spbody"><div class="sptag"><i>04</i>分类 3 · 最后一天</div><div class="spt">最后一天才触发</div><div class="spd">成交 → 照常挂止盈止损；没成交 → <b>作废，次日重算重挂</b></div></div>
+    </div>
   </div>
   <div class="annofoot">
     <span><b class="afk">盯盘时间</b>交易日 9:30–11:30、13:00–14:57；9:15–9:25 集合竞价不盯</span>
-    <span><b class="afk">最后一天</b>触发窗口到 14:57 截止——14:57 之后才到触发价，当天不算触发</span>
-    <span><b class="afk">3 秒一次</b>触发行情是 3 秒一次的 Level-1 分时成交价，不是最高价 / 最低价</span>
+    <span><b class="afk">最后一天</b>只盯到 14:57——之后才到触发价，当天不算触发</span>
+    <span><b class="afk">3 秒一次</b>Level-1 分时成交价，不是最高价 / 最低价</span>
+    <span><b class="afk">除权除息</b>分红送转 → 策略单自动失效，按新价重挂</span>
   </div>
 </section>
 
 <section class="slide" id="p4n">
-  <div class="slide-head"><span class="no">4.14</span><h2>特殊情况（二）· 成交之后 · 其他易踩的</h2><span class="sub">分类备注 07–12 · 对号入座</span></div>
-  <div class="qalist sp">
-    <div class="qa"><div class="qtop"><span class="qmark">07</span><span class="qtag">分类 4 · 成交之后</span></div><div class="q">止盈止损挂到到期，两边都没碰到</div><div class="a">止盈止损单到期<b>自动失效</b>，不会再帮你盯。股票还在手上 → 到复核日按最新行情重算，重挂一张新的「止盈止损」：基准价默认你的成本价，数量填成交股数。</div></div>
-    <div class="qa"><div class="qtop"><span class="qmark">08</span><span class="qtag">分类 4 · 成交之后</span></div><div class="q">成交当天忘了挂止盈止损</div><div class="a">下一个交易日补挂：基准价填成本价、数量填实际成交股数。没挂的这段时间没有保护，自己盯一下。</div></div>
-    <div class="qa"><div class="qtop"><span class="qmark">09</span><span class="qtag">分类 5 · 其他</span></div><div class="q">只成交了一部分（{{SHARES_50W}} 股只成了 2,000 股）</div><div class="a">止盈止损数量<b>只填实际成交的 2,000 股</b>；没成交的那部分收盘作废。想补齐 → 次日重算再挂。</div></div>
-    <div class="qa"><div class="qtop"><span class="qmark">10</span><span class="qtag">分类 5 · 其他</span></div><div class="q">挂着的时候动过钱、动过票、改过密码</div><div class="a">转走资金 / 手动卖了这只票 / 改过交易密码 → 触发时资金不足、数量不足、发不出委托 → <b>废单</b>。挂上后这笔钱别动、这只票别手动卖；改过密码要重新挂。</div></div>
-    <div class="qa"><div class="qtop"><span class="qmark">11</span><span class="qtag">分类 5 · 其他</span></div><div class="q">截止日赶上周末或节假日</div><div class="a">不用自己算：以 App 里显示的截止日为准（快捷档 5 日 / 20 日 / 60 日 / 365 日）。到期没触发，系统自动失效。</div></div>
-    <div class="qa"><div class="qtop"><span class="qmark">12</span><span class="qtag">分类 5 · 其他</span></div><div class="q">跳空高开 / 低开，直接越过止盈或止损价</div><div class="a">照样触发、照样报单，但成交价按当时盘口——可能比止盈价高，也可能比止损价低。触发价 ≠ 成交价。</div></div>
+  <div class="slide-head"><span class="no">4.14</span><h2>特殊情况（二）· 成交之后 · 其他易踩的</h2><span class="sub">分类备注 05–08 · 看图对号</span></div>
+  <div class="spgrid">
+    <div class="spcard">
+      <svg class="spfig" viewBox="0 0 220 132" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="简图：价格在止盈红线与止损绿线之间来回，右边日历到期" font-family="PingFang SC,Microsoft YaHei,Noto Sans SC,sans-serif">
+        <line x1="12" y1="34" x2="162" y2="34" stroke="#c0392b" stroke-width="2.2" stroke-dasharray="6 5" stroke-linecap="round"/>
+        <text x="12" y="27" font-size="13" fill="#c0392b">止盈</text>
+        <line x1="12" y1="106" x2="162" y2="106" stroke="#1e7d54" stroke-width="2.2" stroke-dasharray="6 5" stroke-linecap="round"/>
+        <text x="12" y="125" font-size="13" fill="#1e7d54">止损</text>
+        <path d="M16 70 C 28 58 38 60 48 72 S 64 92 76 80 S 92 56 104 60 S 118 86 130 82 S 146 68 156 74" fill="none" stroke="#171a21" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+        <rect x="170" y="44" width="44" height="58" rx="9" fill="#fffdf8" stroke="#b9b2a2" stroke-width="2.2"/>
+        <line x1="182" y1="38" x2="182" y2="51" stroke="#b9b2a2" stroke-width="2.2" stroke-linecap="round"/>
+        <line x1="202" y1="38" x2="202" y2="51" stroke="#b9b2a2" stroke-width="2.2" stroke-linecap="round"/>
+        <path d="M170 60 V53 A9 9 0 0 1 179 44 H205 A9 9 0 0 1 214 53 V60 Z" fill="#e9e3d5"/>
+        <text x="192" y="86" text-anchor="middle" font-size="13" fill="#8b8f99">到期</text>
+      </svg>
+      <div class="spbody"><div class="sptag"><i>05</i>分类 4 · 成交之后</div><div class="spt">挂到到期，两边都没碰到</div><div class="spd">到期<b>自动失效</b>，股票还在手上 → 复核日重算，重挂止盈止损</div></div>
+    </div>
+    <div class="spcard">
+      <svg class="spfig" viewBox="0 0 220 132" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="简图：成交单到止盈止损单之间的虚线箭头断了，写着忘了挂" font-family="PingFang SC,Microsoft YaHei,Noto Sans SC,sans-serif">
+        <rect x="6" y="44" width="64" height="48" rx="9" fill="#fffdf8" stroke="#171a21" stroke-width="2.4"/>
+        <text x="36" y="73" text-anchor="middle" font-size="13" font-weight="700" fill="#171a21">成交</text>
+        <circle cx="68" cy="46" r="9.5" fill="#1e7d54" stroke="#fffdf8" stroke-width="1.8"/>
+        <path d="M63.8 46.2 l3.2 3.4 l6.4 -6.8" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M80 68 H122" fill="none" stroke="#a8834a" stroke-width="2" stroke-dasharray="2 6" stroke-linecap="round"/>
+        <path d="M120 63 L130 68 L120 73 Z" fill="#a8834a"/>
+        <text x="102" y="56" text-anchor="middle" font-size="13" fill="#8b8f99">忘了挂</text>
+        <rect x="136" y="44" width="78" height="48" rx="9" fill="#fffdf8" stroke="#171a21" stroke-width="2.4"/>
+        <text x="143" y="61" font-size="13" font-weight="700" fill="#171a21">止盈止损</text>
+        <line x1="146" y1="72" x2="204" y2="72" stroke="#c0392b" stroke-width="2.2" stroke-dasharray="4 4" stroke-linecap="round"/>
+        <line x1="146" y1="82" x2="204" y2="82" stroke="#1e7d54" stroke-width="2.2" stroke-dasharray="4 4" stroke-linecap="round"/>
+      </svg>
+      <div class="spbody"><div class="sptag"><i>06</i>分类 4 · 成交之后</div><div class="spt">成交当天忘了挂止盈止损</div><div class="spd">次日补挂（数量 = 成交股数）；没挂的这段时间没有保护</div></div>
+    </div>
+    <div class="spcard">
+      <svg class="spfig" viewBox="0 0 220 132" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="简图：十格股票五格金色成交、五格灰色作废" font-family="PingFang SC,Microsoft YaHei,Noto Sans SC,sans-serif">
+        <text x="12" y="24" font-size="13" fill="#8b8f99">3,900 股</text>
+        <rect x="12" y="38" width="20" height="20" rx="5" fill="#a8834a"/>
+        <rect x="38" y="38" width="20" height="20" rx="5" fill="#a8834a"/>
+        <rect x="64" y="38" width="20" height="20" rx="5" fill="#a8834a"/>
+        <rect x="90" y="38" width="20" height="20" rx="5" fill="#a8834a"/>
+        <rect x="116" y="38" width="20" height="20" rx="5" fill="#a8834a"/>
+        <rect x="12" y="74" width="20" height="20" rx="5" fill="#f4f0e6" stroke="#b9b2a2" stroke-width="2" stroke-dasharray="3 3"/>
+        <rect x="38" y="74" width="20" height="20" rx="5" fill="#f4f0e6" stroke="#b9b2a2" stroke-width="2" stroke-dasharray="3 3"/>
+        <rect x="64" y="74" width="20" height="20" rx="5" fill="#f4f0e6" stroke="#b9b2a2" stroke-width="2" stroke-dasharray="3 3"/>
+        <rect x="90" y="74" width="20" height="20" rx="5" fill="#f4f0e6" stroke="#b9b2a2" stroke-width="2" stroke-dasharray="3 3"/>
+        <rect x="116" y="74" width="20" height="20" rx="5" fill="#f4f0e6" stroke="#b9b2a2" stroke-width="2" stroke-dasharray="3 3"/>
+        <text x="146" y="54" font-size="13" font-weight="700" fill="#a8834a">2,000 成交</text>
+        <text x="146" y="90" font-size="13" fill="#8b8f99">1,900 作废</text>
+      </svg>
+      <div class="spbody"><div class="sptag"><i>07</i>分类 5 · 其他</div><div class="spt">只成交了一部分</div><div class="spd">止盈止损数量<b>只填实际成交股数</b>，没成交的收盘作废</div></div>
+    </div>
+    <div class="spcard">
+      <svg class="spfig" viewBox="0 0 220 132" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="简图：转走资金、卖了票、改过密码，触发报单打叉成废单" font-family="PingFang SC,Microsoft YaHei,Noto Sans SC,sans-serif">
+        <rect x="8" y="34" width="78" height="58" rx="9" fill="#fffdf8" stroke="#171a21" stroke-width="2.4"/>
+        <text x="20" y="68" font-size="13" font-weight="700" fill="#171a21">报单</text>
+        <path d="M54 48 L78 78 M78 48 L54 78" stroke="#c0392b" stroke-width="2.8" stroke-linecap="round"/>
+        <circle cx="106" cy="38" r="10" fill="none" stroke="#a8834a" stroke-width="2.2"/>
+        <text x="106" y="43" text-anchor="middle" font-size="13" font-weight="700" fill="#a8834a">¥</text>
+        <text x="124" y="43" font-size="13" fill="#4d5361">转走资金</text>
+        <rect x="96" y="58" width="20" height="20" rx="5" fill="none" stroke="#171a21" stroke-width="2.2"/>
+        <text x="106" y="73" text-anchor="middle" font-size="13" font-weight="700" fill="#171a21">股</text>
+        <text x="124" y="73" font-size="13" fill="#4d5361">手动卖了票</text>
+        <rect x="98" y="88" width="17" height="13" rx="3" fill="none" stroke="#171a21" stroke-width="2.2"/>
+        <path d="M102 88 V85 A5 5 0 0 1 112 85 V88" fill="none" stroke="#171a21" stroke-width="2.2" stroke-linecap="round"/>
+        <text x="124" y="99" font-size="13" fill="#4d5361">改过密码</text>
+      </svg>
+      <div class="spbody"><div class="sptag"><i>08</i>分类 5 · 其他</div><div class="spt">动过钱、动过票、改过密码</div><div class="spd">触发时资金不足 / 数量不足 / 发不出委托 → <b>废单</b>；改过密码要重挂</div></div>
+    </div>
   </div>
   <div class="annofoot">
-    <span><b class="afk">T+1</b>当天买的当天不能卖 → 止盈止损当天挂、最早次日生效</span>
-    <span><b class="afk">别预挂</b>空仓不能卖，别在买单成交前提前挂「止盈止损」</span>
-    <span><b class="afk">先到先得</b>止盈、止损同一天都被碰到 → 只触发先到的那一边，策略单随即结束</span>
+    <span><b class="afk">T+1</b>当天买的当天不能卖 → 止盈止损最早次日生效</span>
+    <span><b class="afk">别预挂</b>空仓不能卖，成交前别提前挂「止盈止损」</span>
+    <span><b class="afk">先到先得</b>止盈、止损同一天都碰到 → 只触发先到的</span>
+    <span><b class="afk">跳空越过</b>照样触发报单，成交价按当时盘口</span>
+    <span><b class="afk">截止日</b>赶上周末 / 节假日 → 以 App 显示的为准</span>
   </div>
 </section>
 
