@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
 <!--
-  condition-order-skill · 对外展示 HTML 标准模板 v1.13  (assets/showcase/showcase-template.html)
+  condition-order-skill · 对外展示 HTML 标准模板 v1.14  (assets/showcase/showcase-template.html)
   ───────────────────────────────────────────────────────────────────────────────
   用法：复制本文件 → 展示页/YYYY-MM-DD_对外展示.html → 按 references/showcase-deck.md 的槽位表替换 {{槽位}}。
   固定 16 屏：p0 封面 / p1 PART1 / p1a 1.1 skill原理 / p1b 1.2 参数六步 / p1c 1.3 K线 /
@@ -14,6 +14,7 @@
            {{KLINE_N}} {{BT_RANGE}} {{BT_A_*}} {{BT_B_*}}
   图/数据槽位：{{SVG_KLINE}}（1.3 K 线内联 SVG） {{IMG_STEP1~3}}（手机实拍 base64） {{SVG_BT_A}} {{SVG_BT_B}}（回测双轴图）
               <script id="bt-data" type="application/json"> 里的净值/股价序列 + nlo/nhi/plo/phi（3.x 十字线悬停读数用）
+  总结屏 p5（v1.14）：黑底 .punch 卡改成暖纸线稿风——三张 300×210 内联 SVG 抽象线条图标（复用 .part-art 的 .pa-d/.pa-f/.pa-n/.pa-p 与 .on 观察器）：① 手机 + 金色触发线 + 价格回落脉冲（挂买单）② 止盈红虚 / 成本金实 / 止损绿虚 + 价格走到止盈红点（成交挂卖单）③ 日历 + 红点复核日 + 金色轮换弧线箭头（到期撤单）；图标间金色虚线箭头；下方 .endfoot：宋体结语 + 4 枚浅色胶囊（不再用深色底）
   1.3 说明卡（v1.13）：下方两张卡换成「图例三行 + 编号三行」——左卡每条线 = 与图上同款虚线样条 + 黑体「线名 价格」+ 说明（不再用金/绿/红彩色字块），右卡 01/02/03 金色编号三行 + 尾注
   1.3 K 线（v1.11）：行情窗口 2026-04-13 ~ 06-18（46 根：横盘→拉升 27.4→回踩 05-28 跌破 25.07 触发→次日 26.34 越过止盈→再涨 27.5）；止盈区 / 止损区 色带 + 右侧「盈亏比尺」（红 0.50 / 绿 0.32 同比例）+ 顶部盈亏比徽标；三条策略线仍全虚；金三角标在跌破触发价那根，次日越过止盈打红点
   2.2 自动滚动（v1.9）：原来的 5 格横排流水线 + 说明卡，改成左图右字五步 .flow > .frow（复用 .tlsec .rv / .vsvg 自绘：5 张 420×220 小图——参数卡发信号 / 手机两张委托单 / 云端监测跌破触发线 / 到期作废章 / 双弧循环箭头）
@@ -94,11 +95,23 @@ body{background:var(--paper);color:var(--ink);font-family:"PingFang SC","Microso
 .mechflow{width:100%;display:block;border-radius:10px;border:1px solid var(--line)}
 .formula{font-family:Consolas,"SFMono-Regular",monospace;font-size:13.5px;background:#f3eee2;padding:2px 8px;border-radius:5px;color:var(--ink);white-space:nowrap}
 .footnote{font-size:13px;color:var(--ink3);line-height:1.7;margin-top:14px}
-.punch{background:var(--ink);color:#f5f1e8;border-radius:18px;padding:38px 42px;position:relative;overflow:hidden}
-.punch:before{content:"";position:absolute;right:-60px;top:-60px;width:220px;height:220px;border-radius:50%;background:radial-gradient(circle,rgba(168,131,74,.35),transparent 70%)}
-.punch h3{font-family:"Songti SC",serif;font-size:30px;line-height:1.55;font-weight:700}
-.punch h3 b{color:#e8c37a}
-.punch p{margin-top:12px;font-size:15.5px;color:#b9bdc7;line-height:1.8}
+/* ===== 总结屏 #p5（v1.14）：暖纸线稿风三连图标（挂买单 / 成交挂卖单 / 到期撤单）+ 收尾句（替换原来的黑底 .punch） ===== */
+.end3{display:grid;grid-template-columns:minmax(0,1fr) 44px minmax(0,1fr) 44px minmax(0,1fr);align-items:start;margin-top:2px}
+.endc{display:flex;flex-direction:column;align-items:center;text-align:center}
+.part-art.endart{max-width:300px;justify-self:center;margin:0 auto}
+.endt{font-size:21px;font-weight:800;line-height:1.4;margin-top:2px}
+.endt b{font-family:"Bahnschrift","DIN Alternate",sans-serif;font-size:22px;font-weight:800;color:var(--gold);margin-right:10px}
+.endd{font-size:15px;color:var(--ink2);line-height:1.8;margin-top:8px;max-width:330px}
+.endd b{color:var(--ink);font-weight:700}
+.endarrow{height:210px;display:flex;align-items:center;justify-content:center}
+.endarrow svg{display:block}
+.endfoot{margin-top:18px;padding-top:22px;border-top:1px solid var(--line)}
+.endbig{font-family:"Songti SC","STSong","Noto Serif SC",serif;font-size:27px;font-weight:700;line-height:1.5}
+.endbig b{color:var(--gold)}
+.endsm{margin-top:8px;font-size:15px;color:var(--ink2);line-height:1.8}
+.endtags{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}
+.endtags span{font-size:13.5px;color:var(--ink2);border:1px solid #d9cfb8;border-radius:999px;padding:5px 14px;line-height:1.4}
+@media (max-width:860px){.end3{grid-template-columns:minmax(0,1fr)}.endarrow{height:56px}.endarrow svg{transform:rotate(90deg)}}
 .progress{position:fixed;top:0;left:0;height:3px;background:linear-gradient(90deg,var(--gold),var(--red));z-index:60;width:0}
 .toc{position:fixed;right:14px;top:50%;transform:translateY(-50%);z-index:55;display:flex;flex-direction:column;gap:10px}
 .toc a{width:9px;height:9px;border-radius:50%;background:#d5cdba;display:block;transition:all .3s}
@@ -844,15 +857,82 @@ body{background:var(--paper);color:var(--ink);font-family:"PingFang SC","Microso
 
 <!-- ============ 结尾 ============ -->
 <section class="slide" id="p5">
-  <div class="slide-head"><span class="no">END</span><h2>总结</h2></div>
-  <div class="punch">
-    <h3>客户只做三个动作：<b>挂买单 → 成交挂卖单 → 到期撤单</b>。<br>剩下的盯盘、触发、卖出、轮换，全部交给系统。</h3>
-    <p>参数由公式生成、由回测检验、由有效期自动轮换——顾问不手工记录，客户不看盘，仓位永不堆积。</p>
-    <div style="margin-top:20px;display:flex;gap:10px;flex-wrap:wrap">
-      <span style="font-size:13.5px;border:1px solid rgba(232,195,122,.4);color:#e8c37a;border-radius:999px;padding:5px 14px">券商原生功能</span>
-      <span style="font-size:13.5px;border:1px solid rgba(232,195,122,.4);color:#e8c37a;border-radius:999px;padding:5px 14px">一次设置 · 到期轮换</span>
-      <span style="font-size:13.5px;border:1px solid rgba(232,195,122,.4);color:#e8c37a;border-radius:999px;padding:5px 14px">自清算 · 仓位不堆积</span>
-      <span style="font-size:13.5px;border:1px solid rgba(232,195,122,.4);color:#e8c37a;border-radius:999px;padding:5px 14px">无未来函数回测</span>
+  <div class="slide-head"><span class="no">END</span><h2>总结</h2><span class="sub">客户只做三个动作 · 其余全自动</span></div>
+  <div class="end3">
+    <div class="endc">
+      <svg class="part-art endart" viewBox="0 0 300 210" aria-hidden="true" focusable="false">
+        <defs><radialGradient id="endG1" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="#a8834a" stop-opacity=".14"/><stop offset="100%" stop-color="#a8834a" stop-opacity="0"/></radialGradient></defs>
+        <circle cx="150" cy="106" r="100" fill="url(#endG1)" class="pa-f" style="--dly:.05s;--dur:.9s"/>
+        <!-- 手机 -->
+        <rect x="100" y="22" width="100" height="170" rx="22" fill="#fffdf8" stroke="#1b1d24" stroke-width="2.6" class="pa-f" style="--dly:.15s;--dur:.7s"/>
+        <line x1="138" y1="38" x2="162" y2="38" stroke="#1b1d24" stroke-width="2.4" stroke-linecap="round" class="pa-f" style="--dly:.22s"/>
+        <!-- 触发线（监控价） -->
+        <line class="pa-d" pathLength="1" style="--dly:.38s;--dur:.5s" x1="112" y1="130" x2="188" y2="130" stroke="#a8834a" stroke-width="2.2" stroke-linecap="round"/>
+        <!-- 价格回落到触发线 -->
+        <path class="pa-d" pathLength="1" style="--dly:.55s;--dur:.85s" d="M114 68 C122 58 130 60 136 70 C142 80 144 88 152 94 C158 99 162 96 168 104 C173 111 172 124 178 130" fill="none" stroke="#171a21" stroke-width="2.6" stroke-linecap="round"/>
+        <circle cx="178" cy="130" r="12" fill="none" stroke="#a8834a" stroke-width="1.5" opacity=".45" class="pa-p" style="--pdly:2.1s"/>
+        <circle class="pa-n" style="--dly:1.38s" cx="178" cy="130" r="5.5" fill="#a8834a" stroke="#fffdf8" stroke-width="1.5"/>
+        <!-- 挂单字段 -->
+        <rect class="pa-f" style="--dly:1.5s" x="116" y="148" width="46" height="5" rx="2.5" fill="#e3d9c3"/>
+        <rect class="pa-f" style="--dly:1.58s" x="116" y="160" width="30" height="5" rx="2.5" fill="#e3d9c3"/>
+      </svg>
+      <div class="endt"><b>01</b>挂买单</div>
+      <p class="endd">开盘前挂「定价买入」：监控价 <b>{{TRIGGER}}</b>，有效期到 <b>{{REVIEW_MMDD}}</b>。</p>
+    </div>
+    <div class="endarrow" aria-hidden="true"><svg width="44" height="12" viewBox="0 0 44 12"><line x1="1" y1="6" x2="33" y2="6" stroke="#a8834a" stroke-width="1.8" stroke-dasharray="2 6" stroke-linecap="round"/><path d="M32 1.5 L40 6 L32 10.5" fill="none" stroke="#a8834a" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+    <div class="endc">
+      <svg class="part-art endart" viewBox="0 0 300 210" aria-hidden="true" focusable="false">
+        <defs><radialGradient id="endG2" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="#a8834a" stop-opacity=".13"/><stop offset="100%" stop-color="#a8834a" stop-opacity="0"/></radialGradient></defs>
+        <circle cx="150" cy="106" r="100" fill="url(#endG2)" class="pa-f" style="--dly:.05s;--dur:.9s"/>
+        <!-- 三条线：止盈红虚 / 成本金实 / 止损绿虚 -->
+        <line class="pa-f" style="--dly:.30s" x1="44" y1="56" x2="256" y2="56" stroke="#c0392b" stroke-width="2.2" stroke-dasharray="7 5" stroke-linecap="round"/>
+        <line class="pa-d" pathLength="1" style="--dly:.15s;--dur:.5s" x1="44" y1="122" x2="256" y2="122" stroke="#a8834a" stroke-width="2.2" stroke-linecap="round"/>
+        <line class="pa-f" style="--dly:.40s" x1="44" y1="170" x2="256" y2="170" stroke="#1e7d54" stroke-width="2.2" stroke-dasharray="7 5" stroke-linecap="round"/>
+        <!-- 价格：从成本线出发，一路走到止盈线 -->
+        <path class="pa-d" pathLength="1" style="--dly:.55s;--dur:.95s" d="M70 122 C80 112 88 110 98 118 C106 124 112 125 120 118 C130 108 138 102 150 94 C164 85 176 76 190 67 C204 60 216 56 232 56" fill="none" stroke="#171a21" stroke-width="2.6" stroke-linecap="round"/>
+        <circle class="pa-n" style="--dly:.66s" cx="70" cy="122" r="5.5" fill="#a8834a" stroke="#fffdf8" stroke-width="1.5"/>
+        <circle cx="232" cy="56" r="12" fill="none" stroke="#c0392b" stroke-width="1.5" opacity=".45" class="pa-p" style="--pdly:2.2s"/>
+        <circle class="pa-n" style="--dly:1.5s" cx="232" cy="56" r="5.5" fill="#c0392b" stroke="#fffdf8" stroke-width="1.5"/>
+      </svg>
+      <div class="endt"><b>02</b>成交挂卖单</div>
+      <p class="endd">成交当天挂「止盈止损」：止盈 <b>{{TP}}</b>、止损 <b>{{STOP}}</b>，触发即自动卖。</p>
+    </div>
+    <div class="endarrow" aria-hidden="true"><svg width="44" height="12" viewBox="0 0 44 12"><line x1="1" y1="6" x2="33" y2="6" stroke="#a8834a" stroke-width="1.8" stroke-dasharray="2 6" stroke-linecap="round"/><path d="M32 1.5 L40 6 L32 10.5" fill="none" stroke="#a8834a" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+    <div class="endc">
+      <svg class="part-art endart" viewBox="0 0 300 210" aria-hidden="true" focusable="false">
+        <defs><radialGradient id="endG3" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="#a8834a" stop-opacity=".13"/><stop offset="100%" stop-color="#a8834a" stop-opacity="0"/></radialGradient></defs>
+        <circle cx="150" cy="106" r="100" fill="url(#endG3)" class="pa-f" style="--dly:.05s;--dur:.9s"/>
+        <!-- 日历：页眉色带 + 外框 + 装订环 -->
+        <path class="pa-f" style="--dly:.18s" d="M96 66 A16 16 0 0 1 112 50 H188 A16 16 0 0 1 204 66 V86 H96 Z" fill="#efe2c4"/>
+        <rect class="pa-f" style="--dly:.15s;--dur:.7s" x="96" y="50" width="108" height="120" rx="16" fill="none" stroke="#171a21" stroke-width="2.6"/>
+        <line class="pa-d" pathLength="1" style="--dly:.40s;--dur:.4s" x1="96" y1="86" x2="204" y2="86" stroke="#171a21" stroke-width="2.4"/>
+        <line class="pa-d" pathLength="1" style="--dly:.30s;--dur:.3s" x1="126" y1="40" x2="126" y2="60" stroke="#171a21" stroke-width="3" stroke-linecap="round"/>
+        <line class="pa-d" pathLength="1" style="--dly:.36s;--dur:.3s" x1="174" y1="40" x2="174" y2="60" stroke="#171a21" stroke-width="3" stroke-linecap="round"/>
+        <!-- 日期点 -->
+        <g class="pa-f" style="--dly:.55s" fill="#d9c9a8">
+          <circle cx="114" cy="106" r="2.8"/><circle cx="138" cy="106" r="2.8"/><circle cx="162" cy="106" r="2.8"/><circle cx="186" cy="106" r="2.8"/>
+          <circle cx="114" cy="128" r="2.8"/><circle cx="138" cy="128" r="2.8"/>
+          <circle cx="114" cy="150" r="2.8"/><circle cx="138" cy="150" r="2.8"/><circle cx="162" cy="150" r="2.8"/><circle cx="186" cy="150" r="2.8"/>
+        </g>
+        <!-- 复核日（红点） -->
+        <circle cx="162" cy="128" r="11" fill="none" stroke="#c0392b" stroke-width="1.5" opacity=".4" class="pa-p" style="--pdly:1.9s"/>
+        <circle class="pa-n" style="--dly:1.05s" cx="162" cy="128" r="5.5" fill="#c0392b" stroke="#fffdf8" stroke-width="1.5"/>
+        <!-- 轮换箭头 -->
+        <path class="pa-d" pathLength="1" style="--dly:.80s;--dur:.95s" d="M107 180.5 A86 86 0 1 1 215.9 161.3" fill="none" stroke="#a8834a" stroke-width="2.4" stroke-linecap="round"/>
+        <path class="pa-f" style="--dly:1.72s" d="M210.1 168.2 L219.7 164.5 L212.1 158.1 Z" fill="#a8834a"/>
+      </svg>
+      <div class="endt"><b>03</b>到期撤单</div>
+      <p class="endd">到期没成交就撤单，重算一遍挂新一期——一轮接一轮。</p>
+    </div>
+  </div>
+  <div class="endfoot">
+    <p class="endbig">剩下的盯盘、触发、卖出、轮换，<b>全部交给系统</b>。</p>
+    <p class="endsm">参数由公式生成、由回测检验、由有效期自动轮换——顾问不手工记录，客户不看盘，仓位永不堆积。</p>
+    <div class="endtags">
+      <span>券商原生功能</span>
+      <span>一次设置 · 到期轮换</span>
+      <span>自清算 · 仓位不堆积</span>
+      <span>无未来函数回测</span>
     </div>
   </div>
 </section>
