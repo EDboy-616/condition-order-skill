@@ -208,18 +208,23 @@ body{background:var(--paper);color:var(--ink);font-family:"PingFang SC","Microso
 .rvjs #p2a.show .qa:nth-child(4){transition-delay:.21s}
 .rvjs #p2a.show .qa:nth-child(5){transition-delay:.28s}
 .rvjs #p2a.show .qa:nth-child(6){transition-delay:.35s}
-/* ===== PART 分隔屏抽象配图（v1.3）：右侧线稿，描线 / 淡入错开（只挂 html.rvjs；无 JS / 减动效时静态全显） ===== */
+/* ===== PART 分隔屏抽象配图（v1.3；v1.7 改由配图自身观察器 .on 触发）：描线 .pa-d / 淡入 .pa-f / 节点弹出 .pa-n / 柱生长 .pa-g / 呼吸 .pa-p（只挂 html.rvjs；无 JS / 减动效时静态全显） ===== */
 .part-art .pa-d{stroke-dasharray:1;stroke-dashoffset:0}
 .rvjs .part-art .pa-d{stroke-dashoffset:1}
-.rvjs .part.show .part-art .pa-d{stroke-dashoffset:0;transition:stroke-dashoffset var(--dur,.9s) cubic-bezier(.4,.1,.3,1) var(--dly,.3s)}
+.rvjs .part-art.on .pa-d{stroke-dashoffset:0;transition:stroke-dashoffset var(--dur,.9s) cubic-bezier(.4,.1,.3,1) var(--dly,.3s)}
 .part-art .pa-f{opacity:1}
 .rvjs .part-art .pa-f{opacity:0}
-.rvjs .part.show .part-art .pa-f{opacity:1;transition:opacity var(--dur,.6s) ease var(--dly,.25s)}
-.rvjs .part.show .part-art .pa-p{animation:paPulse 2.8s ease-in-out var(--pdly,1.8s) infinite}
+.rvjs .part-art.on .pa-f{opacity:1;transition:opacity var(--dur,.6s) ease var(--dly,.25s)}
+.rvjs .part-art .pa-n{transform-box:fill-box;transform-origin:50% 50%;transform:scale(.2);opacity:0}
+.rvjs .part-art.on .pa-n{transform:none;opacity:1;transition:transform .45s cubic-bezier(.2,.9,.3,1.3) var(--dly,.5s),opacity .3s ease var(--dly,.5s)}
+.rvjs .part-art .pa-g{transform-box:fill-box;transform-origin:50% 100%;transform:scaleY(0)}
+.rvjs .part-art.on .pa-g{transform:none;transition:transform .5s cubic-bezier(.2,.7,.2,1) var(--dly,.5s)}
+.rvjs .part-art.on .pa-p{animation:paPulse 2.8s ease-in-out var(--pdly,1.8s) infinite}
 @keyframes paPulse{0%,100%{opacity:.3}50%{opacity:.85}}
 @media print{
   .rvjs .part-art .pa-d{stroke-dashoffset:0!important}
-  .rvjs .part-art .pa-f{opacity:1!important;transition:none!important}
+  .rvjs .part-art .pa-f,.rvjs .part-art .pa-n{opacity:1!important;transition:none!important;transform:none!important}
+  .rvjs .part-art .pa-g{transform:none!important}
   .rvjs .part-art .pa-p{animation:none!important}
 }
 @media print{
@@ -287,31 +292,32 @@ body{background:var(--paper);color:var(--ink);font-family:"PingFang SC","Microso
       </g>
       <!-- 中：五步流水线（5 个节点 + 连线） -->
       <path class="pa-d" pathLength="1" style="--dly:.5s;--dur:1.15s" d="M104 250 C114 244 120 238 130 232 C148 220 156 186 172 172 C184 162 202 202 216 214 C228 224 246 162 258 150 C268 140 290 180 300 192 C310 202 318 198 334 192" fill="none" stroke="#a8834a" stroke-width="2.2" stroke-linecap="round"/>
-      <g class="pa-f" style="--dly:.62s"><circle cx="130" cy="232" r="8" fill="#fffdf8" stroke="#a8834a" stroke-width="2.2"/><circle cx="130" cy="232" r="2.6" fill="#a8834a"/></g>
-      <g class="pa-f" style="--dly:.72s"><circle cx="172" cy="172" r="8" fill="#fffdf8" stroke="#a8834a" stroke-width="2.2"/><circle cx="172" cy="172" r="2.6" fill="#a8834a"/></g>
-      <g class="pa-f" style="--dly:.82s"><circle cx="216" cy="214" r="8" fill="#fffdf8" stroke="#a8834a" stroke-width="2.2"/><circle cx="216" cy="214" r="2.6" fill="#a8834a"/></g>
-      <g class="pa-f" style="--dly:.92s"><circle cx="258" cy="150" r="8" fill="#fffdf8" stroke="#a8834a" stroke-width="2.2"/><circle cx="258" cy="150" r="2.6" fill="#a8834a"/></g>
-      <g class="pa-f" style="--dly:1.02s"><circle cx="300" cy="192" r="8" fill="#fffdf8" stroke="#a8834a" stroke-width="2.2"/><circle cx="300" cy="192" r="2.6" fill="#a8834a"/></g>
+      <g class="pa-n" style="--dly:.62s"><circle cx="130" cy="232" r="8" fill="#fffdf8" stroke="#a8834a" stroke-width="2.2"/><circle cx="130" cy="232" r="2.6" fill="#a8834a"/></g>
+      <g class="pa-n" style="--dly:.72s"><circle cx="172" cy="172" r="8" fill="#fffdf8" stroke="#a8834a" stroke-width="2.2"/><circle cx="172" cy="172" r="2.6" fill="#a8834a"/></g>
+      <g class="pa-n" style="--dly:.82s"><circle cx="216" cy="214" r="8" fill="#fffdf8" stroke="#a8834a" stroke-width="2.2"/><circle cx="216" cy="214" r="2.6" fill="#a8834a"/></g>
+      <g class="pa-n" style="--dly:.92s"><circle cx="258" cy="150" r="8" fill="#fffdf8" stroke="#a8834a" stroke-width="2.2"/><circle cx="258" cy="150" r="2.6" fill="#a8834a"/></g>
+      <g class="pa-n" style="--dly:1.02s"><circle cx="300" cy="192" r="8" fill="#fffdf8" stroke="#a8834a" stroke-width="2.2"/><circle cx="300" cy="192" r="2.6" fill="#a8834a"/></g>
       <!-- 右：一张参数卡（三条价位线 + 迷你 K 线） -->
       <g class="pa-f" style="--dly:1.05s;--dur:.8s">
         <rect x="330" y="76" width="164" height="232" rx="18" fill="#fffdf8" stroke="#d9d2c3" stroke-width="1.8"/>
         <rect x="348" y="96" width="56" height="9" rx="4.5" fill="#d8c39a"/>
         <rect x="348" y="114" width="104" height="5" rx="2.5" fill="#e9e0cc"/>
+        <circle cx="474" cy="98" r="11" fill="none" stroke="#a8834a" stroke-width="1.5" opacity=".4" class="pa-p" style="--pdly:1.9s"/>
         <circle cx="474" cy="98" r="5" fill="#a8834a"/>
         <g opacity=".5" fill="#c9b58e">
-          <rect x="356" y="206" width="6" height="20" rx="1.5"/>
-          <rect x="370" y="196" width="6" height="26" rx="1.5"/>
-          <rect x="384" y="178" width="6" height="30" rx="1.5"/>
-          <rect x="398" y="188" width="6" height="22" rx="1.5"/>
-          <rect x="412" y="170" width="6" height="30" rx="1.5"/>
-          <rect x="426" y="158" width="6" height="28" rx="1.5"/>
-          <rect x="440" y="146" width="6" height="26" rx="1.5"/>
+          <rect class="pa-g" style="--dly:1.10s" x="356" y="206" width="6" height="20" rx="1.5"/>
+          <rect class="pa-g" style="--dly:1.15s" x="370" y="196" width="6" height="26" rx="1.5"/>
+          <rect class="pa-g" style="--dly:1.20s" x="384" y="178" width="6" height="30" rx="1.5"/>
+          <rect class="pa-g" style="--dly:1.25s" x="398" y="188" width="6" height="22" rx="1.5"/>
+          <rect class="pa-g" style="--dly:1.30s" x="412" y="170" width="6" height="30" rx="1.5"/>
+          <rect class="pa-g" style="--dly:1.35s" x="426" y="158" width="6" height="28" rx="1.5"/>
+          <rect class="pa-g" style="--dly:1.40s" x="440" y="146" width="6" height="26" rx="1.5"/>
         </g>
-        <line x1="348" y1="160" x2="476" y2="160" stroke="#c0392b" stroke-width="2.2" stroke-linecap="round"/>
+        <line class="pa-d" pathLength="1" style="--dly:1.12s;--dur:.45s" x1="348" y1="160" x2="476" y2="160" stroke="#c0392b" stroke-width="2.2" stroke-linecap="round"/>
         <circle cx="446" cy="160" r="5.5" fill="#c0392b" stroke="#fffdf8" stroke-width="1.5"/>
-        <line x1="348" y1="200" x2="476" y2="200" stroke="#a8834a" stroke-width="2.2" stroke-linecap="round"/>
+        <line class="pa-d" pathLength="1" style="--dly:1.22s;--dur:.45s" x1="348" y1="200" x2="476" y2="200" stroke="#a8834a" stroke-width="2.2" stroke-linecap="round"/>
         <circle cx="410" cy="200" r="5.5" fill="#a8834a" stroke="#fffdf8" stroke-width="1.5"/>
-        <line x1="348" y1="240" x2="476" y2="240" stroke="#1e7d54" stroke-width="2.2" stroke-linecap="round"/>
+        <line class="pa-d" pathLength="1" style="--dly:1.32s;--dur:.45s" x1="348" y1="240" x2="476" y2="240" stroke="#1e7d54" stroke-width="2.2" stroke-linecap="round"/>
         <circle cx="380" cy="240" r="5.5" fill="#1e7d54" stroke="#fffdf8" stroke-width="1.5"/>
         <rect x="348" y="274" width="36" height="6" rx="3" fill="#e3d9c3"/>
         <rect x="392" y="274" width="44" height="6" rx="3" fill="#e3d9c3"/>
@@ -400,13 +406,13 @@ body{background:var(--paper);color:var(--ink);font-family:"PingFang SC","Microso
       <!-- 价格曲线：掉进坑里，再爬出来 -->
       <path class="pa-d" pathLength="1" style="--dly:.45s;--dur:1.5s" d="M30 118 C66 106 92 138 118 170 C146 204 168 296 236 296 C300 296 306 206 342 170 C376 136 428 118 490 82" fill="none" stroke="#171a21" stroke-width="2.6" stroke-linecap="round"/>
       <!-- 六个参数节点 -->
-      <circle cx="60" cy="118" r="6.5" fill="#fffdf8" stroke="#a8834a" stroke-width="2.2" class="pa-f" style="--dly:.78s"/>
-      <circle cx="118" cy="170" r="6.5" fill="#fffdf8" stroke="#a8834a" stroke-width="2.2" class="pa-f" style="--dly:.96s"/>
-      <circle cx="161" cy="248" r="6.5" fill="#fffdf8" stroke="#a8834a" stroke-width="2.2" class="pa-f" style="--dly:1.24s"/>
+      <circle cx="60" cy="118" r="6.5" fill="#fffdf8" stroke="#a8834a" stroke-width="2.2" class="pa-n" style="--dly:.78s"/>
+      <circle cx="118" cy="170" r="6.5" fill="#fffdf8" stroke="#a8834a" stroke-width="2.2" class="pa-n" style="--dly:.96s"/>
+      <circle cx="161" cy="248" r="6.5" fill="#fffdf8" stroke="#a8834a" stroke-width="2.2" class="pa-n" style="--dly:1.24s"/>
       <circle cx="236" cy="296" r="12" fill="none" stroke="#c0392b" stroke-width="1.6" opacity=".3" class="pa-p" style="--pdly:1.5s"/>
-      <circle cx="236" cy="296" r="7" fill="#c0392b" stroke="#fffdf8" stroke-width="2" class="pa-f" style="--dly:1.5s"/>
-      <circle cx="300" cy="248" r="6.5" fill="#fffdf8" stroke="#a8834a" stroke-width="2.2" class="pa-f" style="--dly:1.7s"/>
-      <circle cx="437" cy="110" r="6.5" fill="#fffdf8" stroke="#a8834a" stroke-width="2.2" class="pa-f" style="--dly:1.88s"/>
+      <circle cx="236" cy="296" r="7" fill="#c0392b" stroke="#fffdf8" stroke-width="2" class="pa-n" style="--dly:1.5s"/>
+      <circle cx="300" cy="248" r="6.5" fill="#fffdf8" stroke="#a8834a" stroke-width="2.2" class="pa-n" style="--dly:1.7s"/>
+      <circle cx="437" cy="110" r="6.5" fill="#fffdf8" stroke="#a8834a" stroke-width="2.2" class="pa-n" style="--dly:1.88s"/>
     </svg>
   </div>
 </section>
@@ -603,17 +609,18 @@ body{background:var(--paper);color:var(--ink);font-family:"PingFang SC","Microso
         <line x1="258" y1="134" x2="358" y2="134" stroke="#c0392b" stroke-width="1.8" stroke-dasharray="6 4" stroke-linecap="round"/>
         <circle cx="352" cy="134" r="4.5" fill="#c0392b" stroke="#fffdf8" stroke-width="1.5"/>
         <line x1="258" y1="190" x2="358" y2="190" stroke="#a8834a" stroke-width="1.8" stroke-linecap="round"/>
+        <circle cx="352" cy="190" r="11" fill="none" stroke="#a8834a" stroke-width="1.5" opacity=".4" class="pa-p" style="--pdly:1.9s"/>
         <circle cx="352" cy="190" r="4.5" fill="#a8834a" stroke="#fffdf8" stroke-width="1.5"/>
         <line x1="258" y1="246" x2="358" y2="246" stroke="#1e7d54" stroke-width="1.8" stroke-dasharray="6 4" stroke-linecap="round"/>
         <circle cx="352" cy="246" r="4.5" fill="#1e7d54" stroke="#fffdf8" stroke-width="1.5"/>
       </g>
       <!-- 屏内：迷你 K 线 -->
       <g class="pa-f" style="--dly:.8s;--dur:.8s" stroke-linecap="round">
-        <line x1="270" y1="204" x2="270" y2="246" stroke="#c0392b" stroke-width="1.8"/><rect x="265.5" y="212" width="9" height="26" rx="1.5" fill="#c0392b"/>
-        <line x1="288" y1="196" x2="288" y2="232" stroke="#1e7d54" stroke-width="1.8"/><rect x="283.5" y="202" width="9" height="20" rx="1.5" fill="#1e7d54"/>
-        <line x1="306" y1="176" x2="306" y2="214" stroke="#c0392b" stroke-width="1.8"/><rect x="301.5" y="184" width="9" height="22" rx="1.5" fill="#c0392b"/>
-        <line x1="324" y1="160" x2="324" y2="194" stroke="#c0392b" stroke-width="1.8"/><rect x="319.5" y="168" width="9" height="18" rx="1.5" fill="#c0392b"/>
-        <line x1="342" y1="146" x2="342" y2="184" stroke="#c0392b" stroke-width="1.8"/><rect x="337.5" y="154" width="9" height="18" rx="1.5" fill="#c0392b"/>
+        <line x1="270" y1="204" x2="270" y2="246" stroke="#c0392b" stroke-width="1.8"/><rect class="pa-g" style="--dly:.84s" x="265.5" y="212" width="9" height="26" rx="1.5" fill="#c0392b"/>
+        <line x1="288" y1="196" x2="288" y2="232" stroke="#1e7d54" stroke-width="1.8"/><rect class="pa-g" style="--dly:.90s" x="283.5" y="202" width="9" height="20" rx="1.5" fill="#1e7d54"/>
+        <line x1="306" y1="176" x2="306" y2="214" stroke="#c0392b" stroke-width="1.8"/><rect class="pa-g" style="--dly:.96s" x="301.5" y="184" width="9" height="22" rx="1.5" fill="#c0392b"/>
+        <line x1="324" y1="160" x2="324" y2="194" stroke="#c0392b" stroke-width="1.8"/><rect class="pa-g" style="--dly:1.02s" x="319.5" y="168" width="9" height="18" rx="1.5" fill="#c0392b"/>
+        <line x1="342" y1="146" x2="342" y2="184" stroke="#c0392b" stroke-width="1.8"/><rect class="pa-g" style="--dly:1.08s" x="337.5" y="154" width="9" height="18" rx="1.5" fill="#c0392b"/>
       </g>
       <!-- 右上：信号弧 -->
       <path class="pa-d" pathLength="1" style="--dly:1s;--dur:.7s" d="M405.9 90.9 A36 36 0 0 0 373.1 58.1" fill="none" stroke="#d8c39a" stroke-width="2.4" stroke-linecap="round" opacity=".95"/>
@@ -621,8 +628,8 @@ body{background:var(--paper);color:var(--ink);font-family:"PingFang SC","Microso
       <path class="pa-d" pathLength="1" style="--dly:1.3s;--dur:.7s" d="M453.7 86.7 A84 84 0 0 0 377.3 10.3" fill="none" stroke="#d8c39a" stroke-width="2.4" stroke-linecap="round" opacity=".45"/>
       <!-- 左下：点击涟漪 -->
       <g class="pa-f" style="--dly:.85s;--dur:.8s">
-        <circle cx="110" cy="286" r="20" fill="none" stroke="#d8c39a" stroke-width="1.8" opacity=".7"/>
-        <circle cx="110" cy="286" r="34" fill="none" stroke="#d8c39a" stroke-width="1.6" opacity=".45"/>
+        <circle class="pa-p" style="--pdly:1.6s" cx="110" cy="286" r="20" fill="none" stroke="#d8c39a" stroke-width="1.8" opacity=".7"/>
+        <circle class="pa-p" style="--pdly:1.9s" cx="110" cy="286" r="34" fill="none" stroke="#d8c39a" stroke-width="1.6" opacity=".45"/>
         <circle cx="110" cy="286" r="8" fill="#a8834a" opacity=".9"/>
       </g>
     </svg>
@@ -852,6 +859,23 @@ if(!('IntersectionObserver' in window)){
   var RM=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   if(RM||!('IntersectionObserver' in window)) return;
   document.documentElement.classList.add('rvjs');
+  // PART 分隔屏配图（v1.7）：配图自身观察器——进屏 50% 可见才开画（.on：描线/淡入/节点弹出/柱生长 + 呼吸），
+  // 滚出（<10%）复位，回屏重播；不再跟着 slide 12% 就提前播完（原来滑到屏中间时早就画完了）
+  // 下面按文档顺序给 .pa-g / .pa-n 兜底错开（模板里已写 --dly 的以模板为准）
+  var arts=[].slice.call(document.querySelectorAll('.part-art'));
+  if(arts.length&&'IntersectionObserver' in window){
+    arts.forEach(function(art){
+      var gs=[].slice.call(art.querySelectorAll('.pa-g'));
+      gs.forEach(function(g,i){ if(!g.style.getPropertyValue('--dly')) g.style.setProperty('--dly',(.9+i*.06).toFixed(2)+'s'); });
+    });
+    var ioA=new IntersectionObserver(function(es){
+      es.forEach(function(e){
+        if(e.isIntersecting&&e.intersectionRatio>=.5){e.target.classList.add('on');}
+        else if(e.intersectionRatio<.1){e.target.classList.remove('on');}
+      });
+    },{threshold:[0,.1,.5,.75]});
+    arts.forEach(function(a){ioA.observe(a);});
+  }
   // 1.3 K 线：三条价位横线同出（0.10s）→ K 线逐根（0.74s 起，每根 +0.036s，46 根到 2.36s）→ MA20（2.78s）→ 金三角（3.26s）
   var ks=document.querySelector('.ksvg');
   if(ks){
