@@ -3,7 +3,7 @@
 <head>
 <!--
   condition-order-skill · 对外展示 HTML（2026-12-21）
-  由 assets/showcase/showcase-template.html 填槽生成：26 屏固定骨架 · 槽位已填 · 图片 base64 内嵌 · 无外链
+  由 assets/showcase/showcase-template.html 填槽生成：28 屏固定骨架 · 槽位已填 · 图片 base64 内嵌 · 无外链
 -->
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -190,6 +190,13 @@ body{background:var(--paper);color:var(--ink);font-family:"PingFang SC","Microso
   .qa .q{font-size:19px;font-weight:800;line-height:1.5}
   .qa .a{font-size:15px;color:var(--ink2);line-height:1.85;margin-top:10px}
   @media (max-width:860px){.qalist{grid-template-columns:1fr}}
+  /* v1.21：4.13–4.14 特殊情况备注（沿用 .qalist/.qa，.sp 压一档：6 张卡 / 屏） */
+  .qalist.sp{gap:14px 18px}
+  .qalist.sp .qa{padding:16px 22px 18px}
+  .qalist.sp .qa .qtop{margin-bottom:6px}
+  .qalist.sp .qa .q{font-size:18px}
+  .qalist.sp .qa .a{font-size:14.5px;line-height:1.8;margin-top:8px}
+  .qalist.sp .qa .a b{color:var(--ink);font-weight:700}
 
   /* 3.x 回测图十字线悬停读数（与参数包 09 同一套 .cross-v） */
   .cross-v{position:absolute;pointer-events:none;display:none;white-space:nowrap;background:var(--ink);color:#f6f3ec;
@@ -1131,6 +1138,41 @@ body{background:var(--paper);color:var(--ink);font-family:"PingFang SC","Microso
     <span><b class="afk">到期</b>截止日期一过还没触发 → 策略单自动失效、不再监控，不用手动撤</span>
     <span><b class="afk">提前停</b>我的智能交易 → 查看 → 监控中 → 终止</span>
     <span><b class="afk">除权除息</b>标的除权除息 → 策略单自动失效，要重挂</span>
+  </div>
+</section>
+
+<!-- 4.13–4.14 特殊情况 · 分类备注（v1.21）：沿用 2.1 的 .qalist/.qa 卡片（.sp 压一档字号），6 张 / 屏 + 屏底 .annofoot 备注 -->
+<section class="slide" id="p4m">
+  <div class="slide-head"><span class="no">4.13</span><h2>特殊情况（一）· 没触发 · 没成交 · 最后一天</h2><span class="sub">分类备注 01–06 · 对号入座</span></div>
+  <div class="qalist sp">
+    <div class="qa"><div class="qtop"><span class="qmark">01</span><span class="qtag">分类 1 · 没触发</span></div><div class="q">到截止日都没触发</div><div class="a">策略单自动失效、不再监控，<b>不用手动撤</b>。到复核日按最新行情重算全套参数，挂下一期；股价已经跑远的，不追。</div></div>
+    <div class="qa"><div class="qtop"><span class="qmark">02</span><span class="qtag">分类 1 · 没触发</span></div><div class="q">挂着的时候分红、送转（除权除息）</div><div class="a">监控标的除权除息 → 策略单<b>自动失效</b>。按除权后的新价重算一遍，重新挂一张。</div></div>
+    <div class="qa"><div class="qtop"><span class="qmark">03</span><span class="qtag">分类 2 · 触发了没成交</span></div><div class="q">触发价到了，买单却没成交</div><div class="a">触发只是自动报出一张普通限价买单：没成交，<b>日终清算后作废</b>；策略单触发一次就失效。次日按最新行情重算再挂。</div></div>
+    <div class="qa"><div class="qtop"><span class="qmark">04</span><span class="qtag">分类 2 · 触发了没成交</span></div><div class="q">止盈止损触发了，卖单却没成交</div><div class="a">「交易 → 当日委托」里还挂着 → <b>撤单</b>，自己改价重报；不撤，收盘也自动作废。股票还在手上 → 次日重挂一张「止盈止损」。</div></div>
+    <div class="qa"><div class="qtop"><span class="qmark">05</span><span class="qtag">分类 3 · 最后一天</span></div><div class="q">最后一天才触发（买单）</div><div class="a">当天成交 → 当天照常挂「止盈止损」（次日生效）。当天没成交 → 收盘作废 + 单子到期失效 → 次日重算重挂。</div></div>
+    <div class="qa"><div class="qtop"><span class="qmark">06</span><span class="qtag">分类 3 · 最后一天</span></div><div class="q">最后一天才触发（止盈止损）</div><div class="a">成交 → 这一轮结束。没成交 → 撤单改价重报，或等收盘作废 → 次日重挂。</div></div>
+  </div>
+  <div class="annofoot">
+    <span><b class="afk">盯盘时间</b>交易日 9:30–11:30、13:00–14:57；9:15–9:25 集合竞价不盯</span>
+    <span><b class="afk">最后一天</b>触发窗口到 14:57 截止——14:57 之后才到触发价，当天不算触发</span>
+    <span><b class="afk">3 秒一次</b>触发行情是 3 秒一次的 Level-1 分时成交价，不是最高价 / 最低价</span>
+  </div>
+</section>
+
+<section class="slide" id="p4n">
+  <div class="slide-head"><span class="no">4.14</span><h2>特殊情况（二）· 成交之后 · 其他易踩的</h2><span class="sub">分类备注 07–12 · 对号入座</span></div>
+  <div class="qalist sp">
+    <div class="qa"><div class="qtop"><span class="qmark">07</span><span class="qtag">分类 4 · 成交之后</span></div><div class="q">止盈止损挂到到期，两边都没碰到</div><div class="a">止盈止损单到期<b>自动失效</b>，不会再帮你盯。股票还在手上 → 到复核日按最新行情重算，重挂一张新的「止盈止损」：基准价默认你的成本价，数量填成交股数。</div></div>
+    <div class="qa"><div class="qtop"><span class="qmark">08</span><span class="qtag">分类 4 · 成交之后</span></div><div class="q">成交当天忘了挂止盈止损</div><div class="a">下一个交易日补挂：基准价填成本价、数量填实际成交股数。没挂的这段时间没有保护，自己盯一下。</div></div>
+    <div class="qa"><div class="qtop"><span class="qmark">09</span><span class="qtag">分类 5 · 其他</span></div><div class="q">只成交了一部分（3,900 股只成了 2,000 股）</div><div class="a">止盈止损数量<b>只填实际成交的 2,000 股</b>；没成交的那部分收盘作废。想补齐 → 次日重算再挂。</div></div>
+    <div class="qa"><div class="qtop"><span class="qmark">10</span><span class="qtag">分类 5 · 其他</span></div><div class="q">挂着的时候动过钱、动过票、改过密码</div><div class="a">转走资金 / 手动卖了这只票 / 改过交易密码 → 触发时资金不足、数量不足、发不出委托 → <b>废单</b>。挂上后这笔钱别动、这只票别手动卖；改过密码要重新挂。</div></div>
+    <div class="qa"><div class="qtop"><span class="qmark">11</span><span class="qtag">分类 5 · 其他</span></div><div class="q">截止日赶上周末或节假日</div><div class="a">不用自己算：以 App 里显示的截止日为准（快捷档 5 日 / 20 日 / 60 日 / 365 日）。到期没触发，系统自动失效。</div></div>
+    <div class="qa"><div class="qtop"><span class="qmark">12</span><span class="qtag">分类 5 · 其他</span></div><div class="q">跳空高开 / 低开，直接越过止盈或止损价</div><div class="a">照样触发、照样报单，但成交价按当时盘口——可能比止盈价高，也可能比止损价低。触发价 ≠ 成交价。</div></div>
+  </div>
+  <div class="annofoot">
+    <span><b class="afk">T+1</b>当天买的当天不能卖 → 止盈止损当天挂、最早次日生效</span>
+    <span><b class="afk">别预挂</b>空仓不能卖，别在买单成交前提前挂「止盈止损」</span>
+    <span><b class="afk">先到先得</b>止盈、止损同一天都被碰到 → 只触发先到的那一边，策略单随即结束</span>
   </div>
 </section>
 
