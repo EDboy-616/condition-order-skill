@@ -2,24 +2,25 @@
 <html lang="zh-CN">
 <head>
 <!--
-  condition-order-skill · 对外展示 HTML 标准模板 v1.18  (assets/showcase/showcase-template.html)
+  condition-order-skill · 对外展示 HTML 标准模板 v1.19  (assets/showcase/showcase-template.html)
   ───────────────────────────────────────────────────────────────────────────────
   用法：复制本文件 → 展示页/YYYY-MM-DD_对外展示.html → 按 references/showcase-deck.md 的槽位表替换 {{槽位}}。
-  固定 19 屏：p0 封面 / p1 PART1 / p1a 1.1 skill原理 / p1b 1.2 参数六步 / p1c 1.3 K线 /
+  固定 25 屏：p0 封面 / p1 PART1 / p1a 1.1 skill原理 / p1b 1.2 参数六步 / p1c 1.3 K线 /
              p2 PART2 / p2a 2.1 六问六答 / p2b 2.2 自动滚动 / p3 PART3 /
              p3a 3.1 标的B回测 / p3b 3.2 标的A回测 / p3c 3.3 标的C回测 / p4 PART4 /
-             p4a 4.1 首页找入口 / p4b 4.2 定价买入 / p4c 4.3 止盈止损 /
-             p4d 4.4 我的智能交易 / p4e 4.5 触发之后 / p5 总结
+             p4a 4.1 示例参数卡 / p4b 4.2 找入口 / p4c 4.3 首次开通 /
+             p4d–p4f 4.4–4.6 定价买入（1/3–3/3） / p4g–p4i 4.7–4.9 止盈止损（1/3–3/3） /
+             p4j 4.10 我的智能交易 / p4k 4.11 触发之后 / p5 总结
   数据槽位：{{DATE}} {{TRIGGER}} {{STOP}} {{TP}} {{ATR}} {{RISK_PS}} {{REWARD_PS}}
            {{TP_PCT}} {{STOP_PCT}} {{SHARES_50W}} {{POSITION}} {{HOLD_DAYS}} {{REVIEW_MMDD}}
            {{KLINE_N}} {{BT_RANGE}} {{BT_C_RANGE}} {{BT_A_*}} {{BT_B_*}} {{BT_C_*}}（另：{{REVIEW_MM}} / {{REVIEW_DD}} 由 {{REVIEW_MMDD}} 拆出——12 / 25，给总结屏日历图标用）
-  图/数据槽位：{{SVG_KLINE}}（1.3 K 线内联 SVG） {{IMG_HOME_TOP}}（4.1 首页上半裁图） {{IMG_OPEN}}（4.1 权限开通条件检测裁图）
-              {{IMG_STEP1}}（4.1 智能交易目录） {{IMG_STEP2}}（4.2 定价买入） {{IMG_STEP3}}（4.3 止盈止损）
-              {{IMG_MYZX}}（4.4 我的智能交易） {{IMG_TRADE}}（4.5 交易页） {{SVG_BT_A}} {{SVG_BT_B}} {{SVG_BT_C}}（回测双轴图）
+  图/数据槽位：{{SVG_KLINE}}（1.3 K 线内联 SVG） {{IMG_HOME_TOP}}（4.2 首页上半裁图） {{IMG_OPEN}}（4.3 权限开通条件检测裁图）
+              {{IMG_STEP1}}（4.2 智能交易目录） {{IMG_STEP2}}（4.4–4.6 定价买入） {{IMG_STEP3}}（4.7–4.9 止盈止损）
+              {{IMG_MYZX}}（4.10 我的智能交易） {{IMG_TRADE}}（4.11 交易页） {{SVG_BT_A}} {{SVG_BT_B}} {{SVG_BT_C}}（回测双轴图）
               <script id="bt-data" type="application/json"> 里的净值/股价序列 + nlo/nhi/plo/phi（3.x 十字线悬停读数用）
-  总结屏 p5（v1.15）：换暖纸线稿风「拟物小物件」三连图标（复用 .part-art 的 .pa-d/.pa-f/.pa-n/.pa-p 与 .on 观察器）：① 挂买单＝手机 + 「定价买入」表单（监控价 {{TRIGGER}}）+ 迷你走势回落到金色触发线打点 + 金色「挂单」按钮；② 成交挂卖单＝「止盈止损」委托单（止盈 {{TP}} / +{{TP_PCT}} 红、止损 {{STOP}} / −{{STOP_PCT}} 绿）+ 右上角金圈 ✓ 印章；③ 到期撤单＝撕页日历（{{REVIEW_MM}}月 / 大号 {{REVIEW_DD}} + 红圈圈住 + 「截止日」）+ 金色轮换弧线箭头；图标间金色虚线箭头；下方 .endfoot：宋体结语 + 4 枚浅色胶囊（不再用深色底）
+  总结屏 p5（v1.15）：换暖纸线稿风「拟物小物件」三连图标（复用 .part-art 的 .pa-d/.pa-f/.pa-n/.pa-p 与 .on 观察器）：① 挂买单＝手机 + 「定价买入」表单（监控价 {{TRIGGER}}）+ 迷你走势回落到金色触发线打点 + 金色「挂单」按钮；② 成交挂卖单＝「止盈止损」委托单（止盈 {{TP}} / +{{TP_PCT}} 红、止损 {{STOP}} / −{{STOP_PCT}} 绿）+ 右上角金圈 ✓ 印章；③ 到期失效＝撕页日历（{{REVIEW_MM}}月 / 大号 {{REVIEW_DD}} + 红圈圈住 + 「截止日」）+ 金色轮换弧线箭头；图标间金色虚线箭头；下方 .endfoot：宋体结语 + 4 枚浅色胶囊（不再用深色底）
   3.x 三只标的（v1.16）：PART 3 从两只加到三只——新增 p3c「3.3 标的C · 办公软件龙头」（同款 09 回测块：图例 + 双轴图 {{SVG_BT_C}} + 4 KPI + 6 档区间收益，区间 {{BT_C_RANGE}}＝2022-01 ~ 2026-12 共 5 年，与 A/B 的 4 年半不同故单独一个槽位）；PART 3 配图从两条净值曲线加到三条（红/金/绿 + 三枚图例 + 三个末端圆点）；3.1 / 3.2 / 3.3 标题去掉「（已脱敏）」后缀——脱敏只靠图上背景水印「已 脱 敏 · D E M O」，标题只写 标的X · 行业别称；bt-data 增加 C 组（nlo 95 / nhi 140 / plo 140 / phi 540）
-  4.x 外引标注（v1.18，全 PART 4 统一）：5 屏 —— p4a 4.1 找入口（首页裁图圈「智能交易」+ 签在机下 → 箭头 → 目录页外引 ②定价买入 ③止盈止损 + 底部开通条）、p4b 4.2 定价买入（外引 9 处）、p4c 4.3 止盈止损（外引 7 处）、p4d 4.4 我的智能交易（外引 3 处：查看 / 实时监控中 / 定价买入）、p4e 4.5 触发之后（外引 3 处：撤单 / 当日委托 / 智能交易）；结构 .anno > 左 .calls.left + .dev>.phone（.ring[data-k]）+ 右 .calls.right + svg.leads；红签 .ctag + 签下解释 .cnote 全部在手机机身外，引线由模板末尾脚本按 .ring 与 .call 的 getBoundingClientRect 现算（.l=左缘平连 / .r=右缘平连 / .below=圈底垂直下连 / [data-at="tl"]=圈左上角斜连）；ring 的 left/top/width/height 与 .call 的 top:calc(X% - 13px) 都写在模板里，X 按「圈中心在手机高（含 9px 边框）里的百分比」换算；屏底 .annofoot 一行三条口径（.afk 金色小标头）；≤900px 折叠为单栏并隐藏引线
+  4.x 外引标注（v1.19，全 PART 4 统一，每页 ≤3 个步骤）：11 屏 —— p4a 4.1 示例参数卡（虚构示例票「山岚科技」：左 .excard 参数卡〔监控价 {{TRIGGER}} / 止盈 {{TP}} +{{TP_PCT}} / 止损 {{STOP}} −{{STOP_PCT}} / 数量 {{SHARES_50W}} 股 / 截止 {{HOLD_DAYS}}〕+ 右 .exmap 四行路线图 4.2–4.3 / 4.4–4.6 / 4.7–4.9 / 4.10–4.11 + .ex-note 数字来历）、p4b 4.2 找入口（首页裁图圈「智能交易」+ 签在机下 → 箭头 → 目录页外引 ②定价买入 ③止盈止损）、p4c 4.3 首次开通（.opn：权限检测裁图 .ring[data-k=o] + .call.below ① → .opn-list ②适当性 ③两份协议 ④密码）、p4d–p4f 4.4–4.6 定价买入 9 签拆三页（①②③ / ④⑤⑥ / ⑦⑧⑨）、p4g–p4i 4.7–4.9 止盈止损 7 签拆三页（①②③ / ④⑤ / ⑥⑦）、p4j 4.10 我的智能交易 3 签、p4k 4.11 触发之后 3 签；结构 .anno > 左 .calls.left + .dev>.phone（.ring[data-k]）+ 右 .calls.right + svg.leads；红签 .ctag + 签下解释 .cnote 全部在手机机身外，引线由模板末尾脚本按 .ring 与 .call 的 getBoundingClientRect 现算（.l=左缘平连 / .r=右缘平连 / .below=圈底垂直下连 / [data-at="tl"]=圈左上角斜连）；ring 的 left/top/width/height 与 .call 的 top:calc(X% - 13px) 都写在模板里，X 按「圈中心在手机高（含 9px 边框）里的百分比」换算；屏底 .annofoot 一行口径（.afk 金色小标头）；3.x 用 25 屏清单校验；≤900px 折叠为单栏并隐藏引线
   1.3 说明卡（v1.13）：下方两张卡换成「图例三行 + 编号三行」——左卡每条线 = 与图上同款虚线样条 + 黑体「线名 价格」+ 说明（不再用金/绿/红彩色字块），右卡 01/02/03 金色编号三行 + 尾注
   1.3 K 线（v1.11）：行情窗口 2026-04-13 ~ 06-18（46 根：横盘→拉升 27.4→回踩 05-28 跌破 25.07 触发→次日 26.34 越过止盈→再涨 27.5）；止盈区 / 止损区 色带 + 右侧「盈亏比尺」（红 0.50 / 绿 0.32 同比例）+ 顶部盈亏比徽标；三条策略线仍全虚；金三角标在跌破触发价那根，次日越过止盈打红点
   2.2 自动滚动（v1.9）：原来的 5 格横排流水线 + 说明卡，改成左图右字五步 .flow > .frow（复用 .tlsec .rv / .vsvg 自绘：5 张 420×220 小图——参数卡发信号 / 手机两张委托单 / 云端监测跌破触发线 / 到期作废章 / 双弧循环箭头）
@@ -101,6 +102,53 @@ body{background:var(--paper);color:var(--ink);font-family:"PingFang SC","Microso
 .annofoot{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 30px;margin-top:26px;padding-top:16px;border-top:1px solid var(--line);font-size:13.5px;color:var(--ink2);line-height:1.7}
 .annofoot .afk{color:var(--gold);font-weight:800;margin-right:8px;letter-spacing:.04em}
 .annofoot b{color:var(--ink);font-weight:700}
+/* ===== v1.19：4.1 示例参数卡 + 4.3 首次开通页 ===== */
+.exwrap{display:grid;grid-template-columns:minmax(0,392px) minmax(0,1fr);gap:46px;align-items:start;margin-top:2px}
+.excard{position:relative;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:20px 26px 18px;box-shadow:0 18px 40px rgba(40,32,18,.09)}
+.excard::before{content:"";position:absolute;left:26px;right:26px;top:0;height:4px;border-radius:0 0 4px 4px;background:linear-gradient(90deg,var(--red) 0 33.3%,var(--gold) 33.3% 66.6%,var(--green) 66.6% 100%)}
+.ex-top{display:flex;justify-content:space-between;align-items:center;padding-top:4px}
+.ex-k{font-size:13px;font-weight:800;color:var(--gold);letter-spacing:.1em}
+.ex-demo{font-size:12.5px;color:var(--ink3);border:1px solid var(--line);border-radius:999px;padding:1px 10px;white-space:nowrap}
+.ex-name{font-family:"Songti SC",serif;font-size:30px;font-weight:800;margin-top:12px;line-height:1.2}
+.ex-name small{font-family:"PingFang SC","Microsoft YaHei",sans-serif;font-size:13px;color:var(--ink3);font-weight:400;margin-left:10px;letter-spacing:.02em}
+.ex-dir{font-size:13.5px;color:var(--ink2);margin-top:3px}
+.ex-main{display:flex;align-items:baseline;justify-content:space-between;margin-top:12px;padding:10px 0 8px;border-top:1px solid var(--line)}
+.ex-main span{font-size:14px;color:var(--ink2)}
+.ex-main b{font-family:"DIN Alternate","Bahnschrift",sans-serif;font-size:44px;font-weight:800;line-height:1;color:var(--gold);font-variant-numeric:tabular-nums}
+.ex-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px 18px;padding:12px 0 14px;border-top:1px solid var(--line)}
+.ex-grid>div{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 7px}
+.ex-grid span{flex:0 0 100%;font-size:13px;color:var(--ink2)}
+.ex-grid b{font-family:"DIN Alternate","Bahnschrift",sans-serif;font-size:23px;font-weight:800;font-variant-numeric:tabular-nums}
+.ex-grid i{font-style:normal;font-size:12.5px;color:var(--ink3)}
+.ex-grid .red{color:var(--red)}.ex-grid .green{color:var(--green)}
+.ex-rows{border-top:1px solid var(--line);padding-top:10px;display:grid;gap:5px}
+.ex-rows>div{display:flex;justify-content:space-between;align-items:baseline;font-size:13.5px}
+.ex-rows span{color:var(--ink2)}
+.ex-rows b{font-weight:700}
+.exright{padding-top:2px}
+.ex-h{font-size:16px;font-weight:800}
+.exmap{list-style:none;margin:14px 0 0;display:grid;gap:14px}
+.exmap li{display:grid;grid-template-columns:30px minmax(0,1fr);gap:13px;align-items:start}
+.exmap li>i{font-style:normal;width:30px;height:30px;border-radius:50%;background:var(--gold);color:#fff;font-family:"DIN Alternate","Bahnschrift",sans-serif;font-weight:800;font-size:15px;display:flex;align-items:center;justify-content:center;margin-top:2px}
+.exmap .exr{font-style:normal;font-family:"DIN Alternate","Bahnschrift",sans-serif;font-size:12.5px;font-weight:700;color:var(--gold);letter-spacing:.04em;margin-right:8px}
+.exmap b{font-size:16px;font-weight:800}
+.exmap span{display:block;font-size:14px;color:var(--ink2);line-height:1.7;margin-top:3px}
+.exmap .ev{font-family:"DIN Alternate","Bahnschrift",sans-serif;font-weight:800;color:var(--ink)}
+.ex-note{margin-top:18px;padding:13px 16px;border:1px dashed var(--line);border-radius:12px;font-size:13.5px;color:var(--ink2);line-height:1.75;background:rgba(255,253,248,.65)}
+.ex-note b{color:var(--ink)}
+.opn{display:grid;grid-template-columns:minmax(0,440px) minmax(0,1fr);gap:48px;align-items:center;margin-top:2px}
+.opn .cropbox{border-width:7px;border-radius:20px}
+.opn-cap{margin-top:12px;font-size:13.5px;color:var(--ink2);text-align:center}
+.opn-list{list-style:none;display:grid;gap:20px}
+.ot{display:flex;align-items:center;gap:10px;font-size:17px;font-weight:800}
+.ot i{font-style:normal;width:26px;height:26px;border-radius:50%;background:var(--red);color:#fff;font-size:13px;font-weight:800;display:inline-flex;align-items:center;justify-content:center;font-family:"DIN Alternate","Bahnschrift",sans-serif;flex:0 0 auto}
+.opn-list li>span{display:block;font-size:14.5px;color:var(--ink2);line-height:1.75;padding-left:36px;margin-top:4px}
+.opn-list li>span b{color:var(--ink)}
+.opn .anno{display:block}
+.opn-left{position:relative}
+.opn-left .call.below{margin-top:26px}
+.ex-note .nw{white-space:nowrap}
+@media (max-width:900px){.exwrap,.opn{grid-template-columns:minmax(0,1fr);gap:20px}}
 @media (max-width:1180px) and (min-width:901px){.call.l{right:34px}.call.r{left:34px}.anno.solo .call.r{left:22px}.ctag{font-size:12.8px}}
 @media (max-width:900px){.anno,.anno.solo{display:block}.anno>.dev{margin:0 auto}.anno .calls{margin-top:14px}.call.l,.call.r{position:static;text-align:left;margin:12px 0}.leads{display:none}.entry2{grid-template-columns:minmax(0,1fr)}.earrow{display:none}.entry-foot{grid-template-columns:minmax(0,1fr);gap:12px}.ef-shot{max-width:286px}}
 /* ===== 3.x 回测块：与参数包 09「策略历史回测」同款（HTML 图例 + 白底图框 + 左对齐 KPI + 区间收益） ===== */
@@ -138,7 +186,7 @@ body{background:var(--paper);color:var(--ink);font-family:"PingFang SC","Microso
 .mechflow{width:100%;display:block;border-radius:10px;border:1px solid var(--line)}
 .formula{font-family:Consolas,"SFMono-Regular",monospace;font-size:13.5px;background:#f3eee2;padding:2px 8px;border-radius:5px;color:var(--ink);white-space:nowrap}
 .footnote{font-size:13px;color:var(--ink3);line-height:1.7;margin-top:14px}
-/* ===== 总结屏 #p5（v1.14）：暖纸线稿风三连图标（挂买单 / 成交挂卖单 / 到期撤单）+ 收尾句（替换原来的黑底 .punch） ===== */
+/* ===== 总结屏 #p5（v1.14）：暖纸线稿风三连图标（挂买单 / 成交挂卖单 / 到期失效）+ 收尾句（替换原来的黑底 .punch） ===== */
 .end3{display:grid;grid-template-columns:minmax(0,1fr) 44px minmax(0,1fr) 44px minmax(0,1fr);align-items:start;margin-top:2px}
 .endc{display:flex;flex-direction:column;align-items:center;text-align:center}
 .part-art.endart{max-width:300px;justify-self:center;margin:0 auto}
@@ -821,7 +869,7 @@ body{background:var(--paper);color:var(--ink);font-family:"PingFang SC","Microso
     <div class="ptxt">
       <div class="pl">PART 4</div>
       <h3>落到手机上：客户实际怎么操作</h3>
-      <p>全部使用一创智富通「智能交易」原生功能，以下界面为官方材料实拍——截图里画圈，红签引到手机外，签下逐条写清怎么填。</p>
+      <p>全部用一创智富通「智能交易」原生功能。先给你一张「示例票」的参数卡，再照卡一格一格填——截图里画圈，红签引到手机外，签下写清这一格填什么。</p>
     </div>
     <!-- PART 4 抽象配图：参数卡 → 手机（迷你 K 线 + 三条条件线）+ 信号弧 + 点击涟漪 -->
     <svg class="part-art" viewBox="0 0 520 380" aria-hidden="true" focusable="false">
@@ -880,10 +928,43 @@ body{background:var(--paper);color:var(--ink);font-family:"PingFang SC","Microso
 </section>
 
 <section class="slide" id="p4a">
-  <div class="slide-head"><span class="no">4.1</span><h2>第 1 步 · 打开首页，找到「智能交易」</h2><span class="sub">首页 → 智能交易 → 定价买入</span></div>
+  <div class="slide-head"><span class="no">4.1</span><h2>先看一张「示例票」的参数卡</h2><span class="sub">示例参数 · 后面每一步都照这张卡填</span></div>
+  <div class="exwrap">
+    <div class="excard">
+      <div class="ex-top"><span class="ex-k">参数卡 · 示例</span><span class="ex-demo">示例票 · 非真实标的</span></div>
+      <div class="ex-name">山岚科技<small>示例票 · 代码 000000</small></div>
+      <div class="ex-dir">回踩买入 · 挂买单（用「定价买入」）</div>
+      <div class="ex-main"><span>监控价（触发价）</span><b>{{TRIGGER}}</b></div>
+      <div class="ex-grid">
+        <div><span>止盈</span><b class="red">{{TP}}</b><i>+{{TP_PCT}}</i></div>
+        <div><span>止损</span><b class="green">{{STOP}}</b><i>−{{STOP_PCT}}</i></div>
+        <div><span>数量</span><b>{{SHARES_50W}} 股</b><i>50 万权益 · {{POSITION}}仓</i></div>
+        <div><span>截止</span><b>{{HOLD_DAYS}}</b><i>{{REVIEW_MMDD}} 复核</i></div>
+      </div>
+      <div class="ex-rows">
+        <div><span>委托价格</span><b>{{TRIGGER}}（= 监控价）</b></div>
+        <div><span>委托类型</span><b>自定义价格（限价）</b></div>
+        <div><span>成交后基准价</span><b>按实际成交价（{{TRIGGER}} 成交就填 {{TRIGGER}}）</b></div>
+      </div>
+    </div>
+    <div class="exright">
+      <div class="ex-h">拿到卡，照这个顺序填（讲哪页翻哪页）</div>
+      <ul class="exmap">
+        <li><i>1</i><div><em class="exr">4.2 – 4.3</em><b>找入口 · 首次开通</b><span>打开一创智富通首页 → 第二排中间「智能交易」→ 点「定价买入」；第一次点要先走一遍开通（只做一次）。</span></div></li>
+        <li><i>2</i><div><em class="exr">4.4 – 4.6</em><b>挂「定价买入」· 9 个位置</b><span>监控价 <b class="ev">{{TRIGGER}}</b>、委托价格 <b class="ev">{{TRIGGER}}</b>、委托数量 <b class="ev">{{SHARES_50W}} 股</b>、截止 <b class="ev">{{HOLD_DAYS}}</b>…… 每页 3 格。</span></div></li>
+        <li><i>3</i><div><em class="exr">4.7 – 4.9</em><b>成交当天挂「止盈止损」· 7 个位置</b><span>基准价 <b class="ev">{{TRIGGER}}</b>、止盈 <b class="ev">{{TP_PCT}}</b>、止损 <b class="ev">{{STOP_PCT}}</b>、数量 <b class="ev">{{SHARES_50W}} 股</b>、截止 <b class="ev">{{HOLD_DAYS}}</b>…… 每页 2–3 格。</span></div></li>
+        <li><i>4</i><div><em class="exr">4.10 – 4.11</em><b>挂上之后 · 触发之后</b><span>在哪看、在哪改、在哪撤。</span></div></li>
+      </ul>
+      <p class="ex-note">卡上的数字不是拍的：监控价＝支撑×1.003、止损＝监控价−0.8×ATR、止盈＝达成率≥42% 的目标、数量＝<span class="nw">50 万×2 成÷{{TRIGGER}}</span>。<b>「山岚科技」是虚构的示例票</b>，只用来演示填法——你拿到自己的卡，在同样的位置填同样的东西。</p>
+    </div>
+  </div>
+</section>
+
+<section class="slide" id="p4b">
+  <div class="slide-head"><span class="no">4.2</span><h2>第 1 步 · 打开首页，找到「智能交易」</h2><span class="sub">首页 → 智能交易 → 定价买入</span></div>
   <div class="entry2">
     <div class="eleft">
-      <div class="cropbox"><img src="{{IMG_HOME_TOP}}" alt="一创智富通 App 首页（上两排）"><span class="ring" data-k="a" style="left:41.8%;top:74.2%;width:16%;height:23.1%"></span></div>
+      <div class="cropbox"><img src="{{IMG_HOME_TOP}}" alt="App 首页（上两排）"><span class="ring" data-k="a" style="left:41.8%;top:74.2%;width:16%;height:23.1%"></span></div>
       <div class="call below" data-k="a"><b class="ctag"><i>1</i>点「智能交易」</b><span class="cnote">打开一创智富通 App，停在首页：第二排 5 个图标正中间那个就是它。</span></div>
       <svg class="leads" aria-hidden="true"></svg>
     </div>
@@ -894,39 +975,90 @@ body{background:var(--paper);color:var(--ink);font-family:"PingFang SC","Microso
       </div>
       <ul class="calls right">
         <li class="call r" data-k="b" style="top:calc(22.7% - 13px)"><b class="ctag"><i>2</i>点「定价买入」</b><span class="cnote">「智能买入」第 1 项。</span></li>
-        <li class="call r" data-k="c" style="top:calc(68.9% - 13px)"><b class="ctag"><i>3</i>认一下「止盈止损」</b><span class="cnote">在「智能卖出」第 3 项 —— 第 3 步成交后回来点它。</span></li>
+        <li class="call r" data-k="c" style="top:calc(68.9% - 13px)"><b class="ctag"><i>3</i>认一下「止盈止损」</b><span class="cnote">在「智能卖出」第 3 项 —— 成交当天回来点它。</span></li>
       </ul>
       <svg class="leads" aria-hidden="true"></svg>
     </div>
   </div>
-  <div class="entry-foot">
-    <div class="ef-shot"><img src="{{IMG_OPEN}}" alt="智能交易权限开通 · 条件检测"></div>
-    <div class="ef-body">
-      <div class="ef-t">首次点进任一策略 → 先走一遍开通（只做一次）</div>
-      <div class="ef-steps"><span>条件检测</span><i>→</i><span>适当性匹配确认</span><i>→</i><span>签风险揭示书</span><i>→</i><span>签功能协议书</span><i>→</i><span>验证交易密码</span></div>
-      <p class="ef-note">条件检测查 5 项：沪深股东状态 · 个人户 · 电子签名约定书 · 证件有效期 · 风险测评。要求个人户、风险等级 C3 及以上（R3 中风险强匹配）；功能免费，只在成交时收正常佣金。<br>找不到入口：底部「交易」页 → 智能交易；或首页顶部搜索框直接搜「智能交易」。</p>
-    </div>
+  <div class="annofoot">
+    <span><b class="afk">备选入口</b>底部「交易」页 → 智能交易；或首页顶部搜索框直接搜「智能交易」</span>
+    <span><b class="afk">下一页</b>第一次点进任一策略 → 先走一遍开通（只做一次）</span>
   </div>
 </section>
 
-<section class="slide" id="p4b">
-  <div class="slide-head"><span class="no">4.2</span><h2>第 2 步 · 每期挂「定价买入」</h2><span class="sub">每期 1 次 · 照 9 个位置填 · 挂完即走</span></div>
+<section class="slide" id="p4c">
+  <div class="slide-head"><span class="no">4.3</span><h2>第一次点进策略 · 先走一遍开通</h2><span class="sub">只做一次 · 条件检测 → 适当性 → 签协议 → 验密码</span></div>
+  <div class="opn">
+    <div class="anno opn-left">
+      <div class="cropbox"><img src="{{IMG_OPEN}}" alt="智能交易权限开通 · 条件检测（官方页面实拍）"><span class="ring" data-k="o" style="left:2%;top:44.5%;width:96%;height:45%"></span></div>
+      <div class="call below" data-k="o"><b class="ctag"><i>1</i>条件检测 · 两项都要「满足条件」</b><span class="cnote">官方开通页实拍：点进策略后系统自动查 5 项，这两项都亮「满足条件」才点得动下一步。</span></div>
+      <svg class="leads" aria-hidden="true"></svg>
+    </div>
+    <ol class="opn-list">
+      <li><b class="ot"><i>2</i>确认适当性</b><span>要求个人户、风险等级 <b>C3 及以上</b>（R3 中风险强匹配），确认后进下一步。</span></li>
+      <li><b class="ot"><i>3</i>签两份协议</b><span>依次签《风险揭示书》《智能交易功能协议书》。</span></li>
+      <li><b class="ot"><i>4</i>验证交易密码 → 开通完成</b><span>回到「智能交易」目录选策略，就进第 2 步。功能免费，只在成交时按正常佣金收费。</span></li>
+    </ol>
+  </div>
+  <div class="annofoot">
+    <span><b class="afk">要求</b>个人户 · 风险等级 C3 及以上（R3 中风险强匹配）</span>
+    <span><b class="afk">费用</b>功能免费，只在成交时收正常佣金</span>
+    <span><b class="afk">找不到入口</b>底部「交易」页 → 智能交易；或首页顶部搜索框搜「智能交易」</span>
+  </div>
+</section>
+
+<section class="slide" id="p4d">
+  <div class="slide-head"><span class="no">4.4</span><h2>第 2 步 · 挂「定价买入」（1/3）</h2><span class="sub">① 选标的 → ② 监控价格 → ③ 资金要够</span></div>
   <div class="anno">
     <ul class="calls left">
-      <li class="call l" data-k="1" style="top:calc(19.3% - 13px)"><b class="ctag"><i>1</i>选标的</b><span class="cnote">点最上面「请输入名称/代码」，键入名称或代码，在候选里点中这只票。</span></li>
+      <li class="call l" data-k="1" style="top:calc(19.3% - 13px)"><b class="ctag"><i>1</i>选标的</b><span class="cnote">点最上面「请输入名称/代码」，键入名称或代码，在候选里点中<b>山岚科技</b>这只票。</span></li>
       <li class="call l" data-k="3" style="top:calc(44.4% - 13px)"><b class="ctag"><i>3</i>官方提示 · 资金要够</b><span class="cnote">官方原话：「如触发委托时资金不足，该笔订单将被置为废单」。挂前先确认可用资金 ≥ 9.78 万。</span></li>
-      <li class="call l" data-k="5" style="top:calc(57.2% - 13px)"><b class="ctag"><i>5</i>委托类型 → 自定义价格</b><span class="cnote">默认「限价委托」只带出盘口价（即时卖一价）；点开切成「自定义价格」，下一格才填得了 25.07。</span></li>
-      <li class="call l" data-k="7" style="top:calc(72.5% - 13px)"><b class="ctag"><i>7</i>委托数量 {{SHARES_50W}} 股</b><span class="cnote">成仓表：50 万 → 3,900 股；100 万翻倍。</span></li>
-      <li class="call l" data-k="9" style="top:calc(94.3% - 13px)"><b class="ctag"><i>9</i>确定下单</b><span class="cnote">最后核一遍：25.07 · 3,900 股 · 5 日 → 点它。挂完关 App，云端自动盯。</span></li>
     </ul>
     <div class="dev">
-      <div class="phone"><img src="{{IMG_STEP2}}" alt="定价买入设置页"><span class="ring" data-k="1" style="left:3%;top:14.2%;width:94%;height:8.6%"></span><span class="ring" data-k="2" style="left:3%;top:30.5%;width:94%;height:6.3%"></span><span class="ring" data-k="3" style="left:3%;top:41.7%;width:94%;height:5%"></span><span class="ring" data-k="4" style="left:3%;top:47.5%;width:94%;height:6%"></span><span class="ring" data-k="5" style="left:3%;top:54.3%;width:94%;height:6.1%"></span><span class="ring" data-k="6" style="left:3%;top:61%;width:94%;height:6.2%"></span><span class="ring" data-k="7" style="left:3%;top:67.8%;width:94%;height:10.6%"></span><span class="ring" data-k="8" style="left:3%;top:79.6%;width:94%;height:9.3%"></span><span class="ring" data-k="9" style="left:3%;top:91.8%;width:94%;height:7.3%"></span></div>
+      <div class="phone"><img src="{{IMG_STEP2}}" alt="定价买入设置页（1/3）"><span class="ring" data-k="1" style="left:3%;top:14.2%;width:94%;height:8.6%"></span><span class="ring" data-k="2" style="left:3%;top:30.5%;width:94%;height:6.3%"></span><span class="ring" data-k="3" style="left:3%;top:41.7%;width:94%;height:5%"></span></div>
     </div>
     <ul class="calls right">
-      <li class="call r" data-k="2" style="top:calc(34.1% - 13px)"><b class="ctag"><i>2</i>监控价格 {{TRIGGER}}</b><span class="cnote">填 25.07。触发条件只看这一条：分时成交价 ≤ 25.07 就触发。</span></li>
+      <li class="call r" data-k="2" style="top:calc(34.1% - 13px)"><b class="ctag"><i>2</i>监控价格 {{TRIGGER}}</b><span class="cnote">填 {{TRIGGER}}（示例卡上的监控价）。触发条件只看这一条：分时成交价 ≤ {{TRIGGER}} 就触发。</span></li>
+    </ul>
+    <svg class="leads" aria-hidden="true"></svg>
+  </div>
+  <div class="annofoot">
+    <span><b class="afk">顺序</b>「定价买入」从上往下填，共 9 个位置：本页 ①②③ → 下页 ④⑤⑥ → 再下页 ⑦⑧⑨</span>
+  </div>
+</section>
+
+<section class="slide" id="p4e">
+  <div class="slide-head"><span class="no">4.5</span><h2>第 2 步 · 挂「定价买入」（2/3）</h2><span class="sub">④ 股东账号 → ⑤ 委托类型 → ⑥ 委托价格</span></div>
+  <div class="anno">
+    <ul class="calls left">
+      <li class="call l" data-k="5" style="top:calc(57.2% - 13px)"><b class="ctag"><i>5</i>委托类型 → 自定义价格</b><span class="cnote">默认「限价委托」只带出盘口价（即时卖一价）；点开切成「自定义价格」，下一格才填得了 {{TRIGGER}}。</span></li>
+    </ul>
+    <div class="dev">
+      <div class="phone"><img src="{{IMG_STEP2}}" alt="定价买入设置页（2/3）"><span class="ring" data-k="4" style="left:3%;top:47.5%;width:94%;height:6%"></span><span class="ring" data-k="5" style="left:3%;top:54.3%;width:94%;height:6.1%"></span><span class="ring" data-k="6" style="left:3%;top:61%;width:94%;height:6.2%"></span></div>
+    </div>
+    <ul class="calls right">
       <li class="call r" data-k="4" style="top:calc(50.5% - 13px)"><b class="ctag"><i>4</i>股东账号</b><span class="cnote">点「请选择」，选沪市 A 股股东账号。</span></li>
-      <li class="call r" data-k="6" style="top:calc(63.7% - 13px)"><b class="ctag"><i>6</i>委托价格 {{TRIGGER}}</b><span class="cnote">填 25.07，跟监控价一致：到价就按 25.07 限价申报。</span></li>
-      <li class="call r" data-k="8" style="top:calc(83.4% - 13px)"><b class="ctag"><i>8</i>截止日期 {{HOLD_DAYS}}</b><span class="cnote">点快捷「5 日」→ 到 {{REVIEW_MMDD}} 复核；过期没触发，单子自动失效。</span></li>
+      <li class="call r" data-k="6" style="top:calc(63.7% - 13px)"><b class="ctag"><i>6</i>委托价格 {{TRIGGER}}</b><span class="cnote">填 {{TRIGGER}}，跟监控价一致：到价就按 {{TRIGGER}} 限价申报。</span></li>
+    </ul>
+    <svg class="leads" aria-hidden="true"></svg>
+  </div>
+  <div class="annofoot">
+    <span><b class="afk">容易错</b>⑤ 不切成「自定义价格」，⑥ 就改不了 —— 只能跟着盘口价走</span>
+  </div>
+</section>
+
+<section class="slide" id="p4f">
+  <div class="slide-head"><span class="no">4.6</span><h2>第 2 步 · 挂「定价买入」（3/3）</h2><span class="sub">⑦ 委托数量 → ⑧ 截止日期 → ⑨ 确定下单</span></div>
+  <div class="anno">
+    <ul class="calls left">
+      <li class="call l" data-k="7" style="top:calc(72.5% - 13px)"><b class="ctag"><i>7</i>委托数量 {{SHARES_50W}} 股</b><span class="cnote">成仓表：50 万 → {{SHARES_50W}} 股；100 万翻倍。</span></li>
+      <li class="call l" data-k="9" style="top:calc(94.3% - 13px)"><b class="ctag"><i>9</i>确定下单</b><span class="cnote">最后核一遍：{{TRIGGER}} · {{SHARES_50W}} 股 · {{HOLD_DAYS}} → 点它。挂完关 App，云端自动盯。</span></li>
+    </ul>
+    <div class="dev">
+      <div class="phone"><img src="{{IMG_STEP2}}" alt="定价买入设置页（3/3）"><span class="ring" data-k="7" style="left:3%;top:67.8%;width:94%;height:10.6%"></span><span class="ring" data-k="8" style="left:3%;top:79.6%;width:94%;height:9.3%"></span><span class="ring" data-k="9" style="left:3%;top:91.8%;width:94%;height:7.3%"></span></div>
+    </div>
+    <ul class="calls right">
+      <li class="call r" data-k="8" style="top:calc(83.4% - 13px)"><b class="ctag"><i>8</i>截止日期 {{HOLD_DAYS}}</b><span class="cnote">点快捷「5 日」→ 到 {{REVIEW_MMDD}} 复核；过期没触发自动失效，不用撤。</span></li>
     </ul>
     <svg class="leads" aria-hidden="true"></svg>
   </div>
@@ -937,34 +1069,67 @@ body{background:var(--paper);color:var(--ink);font-family:"PingFang SC","Microso
   </div>
 </section>
 
-<section class="slide" id="p4c">
-  <div class="slide-head"><span class="no">4.3</span><h2>第 3 步 · 成交当天挂「止盈止损」</h2><span class="sub">官方设置页实拍 · 逐框对照</span></div>
+<section class="slide" id="p4g">
+  <div class="slide-head"><span class="no">4.7</span><h2>第 3 步 · 挂「止盈止损」（1/3）</h2><span class="sub">成交当天 · ① 选标的 → ② 基准价 → ③ 止盈条件</span></div>
   <div class="anno">
     <ul class="calls left">
       <li class="call l" data-k="1" style="top:calc(10.5% - 13px)"><b class="ctag"><i>1</i>选标的</b><span class="cnote">输入名称或代码，选刚成交的那只（持仓里有它才卖得出）。</span></li>
-      <li class="call l" data-k="3" style="top:calc(34.5% - 13px)"><b class="ctag"><i>3</i>止盈条件 ≥ {{TP_PCT}}</b><span class="cnote">填 1.99%：行情 ≥ 25.57 自动报卖单，这单结束。</span></li>
+      <li class="call l" data-k="3" style="top:calc(34.5% - 13px)"><b class="ctag"><i>3</i>止盈条件 ≥ {{TP_PCT}}</b><span class="cnote">填 {{TP_PCT}}：行情 ≥ {{TP}} 自动报卖单，这单结束。</span></li>
+    </ul>
+    <div class="dev">
+      <div class="phone"><img src="{{IMG_STEP3}}" alt="止盈止损设置页（1/3）"><span class="ring" data-k="1" style="left:3%;top:4.6%;width:94%;height:9.7%"></span><span class="ring" data-k="2" style="left:3%;top:24.1%;width:94%;height:5.9%"></span><span class="ring" data-k="3" style="left:3%;top:31.2%;width:94%;height:5.8%"></span></div>
+    </div>
+    <ul class="calls right">
+      <li class="call r" data-k="2" style="top:calc(27.7% - 13px)"><b class="ctag"><i>2</i>基准价 {{TRIGGER}}</b><span class="cnote">默认填买入成本价。按 {{TRIGGER}} 成交就填 {{TRIGGER}}；实际成交价不同，就填实际成交价。</span></li>
+    </ul>
+    <svg class="leads" aria-hidden="true"></svg>
+  </div>
+  <div class="annofoot">
+    <span><b class="afk">顺序</b>「止盈止损」共 7 个位置：本页 ①②③ → 下页 ④⑤ → 再下页 ⑥⑦</span>
+  </div>
+</section>
+
+<section class="slide" id="p4h">
+  <div class="slide-head"><span class="no">4.8</span><h2>第 3 步 · 挂「止盈止损」（2/3）</h2><span class="sub">④ 止损条件 → ⑤ 三行默认就对</span></div>
+  <div class="anno">
+    <ul class="calls left">
       <li class="call l" data-k="5" style="top:calc(66.3% - 13px)"><b class="ctag"><i>5</i>这三行 · 默认就对</b><span class="cnote">股东账号（沪 A）、委托类型（限价委托）、委托价格（即时买一价）—— 默认值就是我们要的，别动。</span></li>
+    </ul>
+    <div class="dev">
+      <div class="phone"><img src="{{IMG_STEP3}}" alt="止盈止损设置页（2/3）"><span class="ring" data-k="4" style="left:3%;top:38.4%;width:94%;height:5.5%"></span><span class="ring" data-k="5" style="left:3%;top:56.6%;width:94%;height:20.2%"></span></div>
+    </div>
+    <ul class="calls right">
+      <li class="call r" data-k="4" style="top:calc(41.4% - 13px)"><b class="ctag"><i>4</i>止损条件 ≤ {{STOP_PCT}}</b><span class="cnote">填 {{STOP_PCT}}：行情 ≤ {{STOP}} 自动报卖单。最小 0.5%，也能只设一边。</span></li>
+    </ul>
+    <svg class="leads" aria-hidden="true"></svg>
+  </div>
+  <div class="annofoot">
+    <span><b class="afk">只设一边</b>止盈、止损不必都填 —— 只想保底就只填止损，幅度最小 0.5% 一档</span>
+  </div>
+</section>
+
+<section class="slide" id="p4i">
+  <div class="slide-head"><span class="no">4.9</span><h2>第 3 步 · 挂「止盈止损」（3/3）</h2><span class="sub">⑥ 委托数量 → ⑦ 截止日期 → 滑到底点「确定下单」</span></div>
+  <div class="anno">
+    <ul class="calls left">
       <li class="call l" data-k="7" style="top:calc(93.1% - 13px)"><b class="ctag"><i>7</i>截止日期 {{HOLD_DAYS}}</b><span class="cnote">点「5 日」，往下滑到底 → 点「确定下单」。</span></li>
     </ul>
     <div class="dev">
-      <div class="phone"><img src="{{IMG_STEP3}}" alt="止盈止损设置页"><span class="ring" data-k="1" style="left:3%;top:4.6%;width:94%;height:9.7%"></span><span class="ring" data-k="2" style="left:3%;top:24.1%;width:94%;height:5.9%"></span><span class="ring" data-k="3" style="left:3%;top:31.2%;width:94%;height:5.8%"></span><span class="ring" data-k="4" style="left:3%;top:38.4%;width:94%;height:5.5%"></span><span class="ring" data-k="5" style="left:3%;top:56.6%;width:94%;height:20.2%"></span><span class="ring" data-k="6" style="left:3%;top:77.4%;width:94%;height:11.2%"></span><span class="ring" data-k="7" style="left:3%;top:89%;width:94%;height:10.6%"></span></div>
+      <div class="phone"><img src="{{IMG_STEP3}}" alt="止盈止损设置页（3/3）"><span class="ring" data-k="6" style="left:3%;top:77.4%;width:94%;height:11.2%"></span><span class="ring" data-k="7" style="left:3%;top:89%;width:94%;height:10.6%"></span></div>
     </div>
     <ul class="calls right">
-      <li class="call r" data-k="2" style="top:calc(27.7% - 13px)"><b class="ctag"><i>2</i>基准价 {{TRIGGER}}</b><span class="cnote">默认填买入成本价。按 25.07 成交就填 25.07；实际成交价不同，就填实际成交价。</span></li>
-      <li class="call r" data-k="4" style="top:calc(41.4% - 13px)"><b class="ctag"><i>4</i>止损条件 ≤ {{STOP_PCT}}</b><span class="cnote">填 1.28%：行情 ≤ 24.75 自动报卖单。最小 0.5%，也能只设一边。</span></li>
-      <li class="call r" data-k="6" style="top:calc(82.1% - 13px)"><b class="ctag"><i>6</i>委托数量 {{SHARES_50W}} 股</b><span class="cnote">填 3,900 股 = 当天实际成交股数（没全成就填实际数；多填 → 废单）。</span></li>
+      <li class="call r" data-k="6" style="top:calc(82.1% - 13px)"><b class="ctag"><i>6</i>委托数量 {{SHARES_50W}} 股</b><span class="cnote">填 {{SHARES_50W}} 股 = 当天实际成交股数（多填 → 废单）。</span></li>
     </ul>
     <svg class="leads" aria-hidden="true"></svg>
   </div>
   <div class="annofoot">
     <span><b class="afk">T+1</b>今天买的今天不能卖 → 止盈止损最早明天生效</span>
-    <span><b class="afk">触发</b>系统自动报卖单（即时买一价）→「交易 · 当日委托」看，没成交去「撤单」</span>
-    <span><b class="afk">废单</b>触发时股票数量不足 → 该笔订单置为废单</span>
+    <span><b class="afk">触发</b>自动报卖单（即时买一价）→「当日委托」看；没成交去「撤单」；股票数量不足 → 废单</span>
   </div>
 </section>
 
-<section class="slide" id="p4d">
-  <div class="slide-head"><span class="no">4.4</span><h2>挂上之后 · 在「我的智能交易」看 · 改 · 终止</h2><span class="sub">策略单触发前 · 都在「监控中」</span></div>
+<section class="slide" id="p4j">
+  <div class="slide-head"><span class="no">4.10</span><h2>挂上之后 · 在「我的智能交易」看 · 改 · 终止</h2><span class="sub">策略单触发前 · 都在「监控中」</span></div>
   <div class="anno">
     <ul class="calls left">
       <li class="call l" data-k="1" style="top:calc(27.6% - 13px)"><b class="ctag"><i>1</i>我的智能交易 · 查看</b><span class="cnote">点「查看」进「监控中」—— 挂上的策略单都在这张列表里。</span></li>
@@ -985,8 +1150,8 @@ body{background:var(--paper);color:var(--ink);font-family:"PingFang SC","Microso
   </div>
 </section>
 
-<section class="slide" id="p4e">
-  <div class="slide-head"><span class="no">4.5</span><h2>触发之后 · 「当日委托」看单，「撤单」撤单</h2><span class="sub">触发 ≠ 成交 · 当天没成交收盘作废</span></div>
+<section class="slide" id="p4k">
+  <div class="slide-head"><span class="no">4.11</span><h2>触发之后 · 「当日委托」看单，「撤单」撤单</h2><span class="sub">触发 ≠ 成交 · 当天没成交收盘作废</span></div>
   <div class="anno">
     <ul class="calls left">
       <li class="call l" data-k="1" data-at="tl" style="top:calc(18.6% - 13px)"><b class="ctag"><i>1</i>撤单</b><span class="cnote">触发后报出的单当天没成交——在这儿撤（「卖出」右边那个「撤」）；不撤，收盘也自动作废。</span></li>
@@ -1076,8 +1241,8 @@ body{background:var(--paper);color:var(--ink);font-family:"PingFang SC","Microso
         <path class="pa-d" pathLength="1" style="--dly:.8s;--dur:.95s" d="M112 193.6 A90 90 0 1 1 218.9 169.9" fill="none" stroke="#a8834a" stroke-width="2.4" stroke-linecap="round"/>
         <path class="pa-f" style="--dly:1.72s" d="M213.2 176.7 L222.8 173.1 L215.1 166.6 Z" fill="#a8834a"/>
       </svg>
-      <div class="endt"><b>03</b>到期撤单</div>
-      <p class="endd">到期没成交就撤单，重算一遍挂新一期——一轮接一轮。</p>
+      <div class="endt"><b>03</b>到期失效</div>
+      <p class="endd">到期还没成交，策略单自动失效；重算一遍挂新一期——一轮接一轮。</p>
     </div>
   </div>
   <div class="endfoot">
