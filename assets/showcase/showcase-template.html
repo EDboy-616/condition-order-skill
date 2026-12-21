@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
 <!--
-  condition-order-skill · 对外展示 HTML 标准模板 v1.0  (assets/showcase/showcase-template.html)
+  condition-order-skill · 对外展示 HTML 标准模板 v1.1  (assets/showcase/showcase-template.html)
   ───────────────────────────────────────────────────────────────────────────────
   用法：复制本文件 → 展示页/YYYY-MM-DD_对外展示.html → 按 references/showcase-deck.md 的槽位表替换 {{槽位}}。
   固定 16 屏：p0 封面 / p1 PART1 / p1a 1.1 skill原理 / p1b 1.2 参数六步 / p1c 1.3 K线 /
@@ -12,7 +12,7 @@
   数据槽位：{{DATE}} {{TRIGGER}} {{STOP}} {{TP}} {{ATR}} {{RISK_PS}} {{REWARD_PS}}
            {{TP_PCT}} {{STOP_PCT}} {{SHARES_50W}} {{POSITION}} {{HOLD_DAYS}} {{REVIEW_MMDD}}
            {{KLINE_N}} {{BT_RANGE}} {{BT_A_*}} {{BT_B_*}}
-  图/数据槽位：{{IMG_KLINE}} {{IMG_STEP1~3}}（手机实拍 base64） {{SVG_BT_A}} {{SVG_BT_B}}（回测双轴图）
+  图/数据槽位：{{SVG_KLINE}}（1.3 K 线内联 SVG） {{IMG_STEP1~3}}（手机实拍 base64） {{SVG_BT_A}} {{SVG_BT_B}}（回测双轴图）
               <script id="bt-data" type="application/json"> 里的净值/股价序列（见脚本）
   设计：暖纸编辑式 · 与「参数包 HTML」不是同一交付物
   ───────────────────────────────────────────────────────────────────────────────
@@ -28,34 +28,34 @@
 *{box-sizing:border-box;margin:0;padding:0}
 html{scroll-behavior:smooth}
 body{background:var(--paper);color:var(--ink);font-family:"PingFang SC","Microsoft YaHei","Noto Sans SC",sans-serif;-webkit-font-smoothing:antialiased}
-.deck{max-width:1080px;margin:0 auto;padding:0 20px 80px}
+.deck{max-width:1200px;margin:0 auto;padding:0 24px 90px}
 .slide{min-height:86vh;display:flex;flex-direction:column;justify-content:center;padding:56px 0 28px;opacity:0;transform:translateY(36px);transition:opacity .7s ease,transform .7s ease}
 .slide.show{opacity:1;transform:none}
 .slide-head{display:flex;align-items:baseline;gap:14px;margin-bottom:22px}
-.slide-head .no{font-family:"DIN Alternate","Bahnschrift",sans-serif;font-size:15px;font-weight:700;color:var(--gold);letter-spacing:.18em}
-.slide-head h2{font-family:"Songti SC","STSong","Noto Serif SC",serif;font-size:32px;font-weight:700}
-.slide-head .sub{font-size:13px;color:var(--ink3);margin-left:auto;letter-spacing:.05em}
+.slide-head .no{font-family:"DIN Alternate","Bahnschrift",sans-serif;font-size:16px;font-weight:700;color:var(--gold);letter-spacing:.18em}
+.slide-head h2{font-family:"Songti SC","STSong","Noto Serif SC",serif;font-size:34px;font-weight:700}
+.slide-head .sub{font-size:14px;color:var(--ink3);margin-left:auto;letter-spacing:.05em}
 .card{background:var(--card);border:1px solid var(--line);border-radius:16px;box-shadow:0 12px 36px rgba(40,32,18,.07)}
 .part{padding:26px 0 6px}
-.part .pl{font-size:13px;letter-spacing:.3em;color:var(--gold);font-weight:700}
-.part h3{font-family:"Songti SC",serif;font-size:40px;font-weight:800;margin-top:8px}
-.part p{font-size:15px;color:var(--ink2);margin-top:8px;line-height:1.8}
+.part .pl{font-size:14px;letter-spacing:.3em;color:var(--gold);font-weight:700}
+.part h3{font-family:"Songti SC",serif;font-size:42px;font-weight:800;margin-top:8px}
+.part p{font-size:16.5px;color:var(--ink2);margin-top:8px;line-height:1.8}
 .cols{display:grid;grid-template-columns:1fr 1fr;gap:20px}
 .big{font-family:"DIN Alternate","Bahnschrift",sans-serif;font-weight:800;font-variant-numeric:tabular-nums}
 .phone{position:relative;border:9px solid #1b1d24;border-radius:32px;overflow:hidden;background:#000;box-shadow:0 20px 50px rgba(20,16,8,.22);width:min(330px,100%);margin:0 auto}
 .phone img{width:100%;display:block}
-.callout{position:absolute;background:var(--red);color:#fff;font-size:12.5px;font-weight:600;padding:6px 11px;border-radius:8px;white-space:nowrap;box-shadow:0 5px 16px rgba(192,57,43,.4)}
+.callout{position:absolute;background:var(--red);color:#fff;font-size:13px;font-weight:600;padding:6px 11px;border-radius:8px;white-space:nowrap;box-shadow:0 5px 16px rgba(192,57,43,.4)}
 .stepdot{position:absolute;width:16px;height:16px;border:3px solid var(--red);border-radius:50%;background:rgba(255,255,255,.25)}
 .stepline{position:absolute;height:2px;background:var(--red)}
 .kpi-row{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-top:18px}
 .kpi{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;text-align:center}
-.kpi .k{font-size:12.5px;color:var(--ink3);letter-spacing:.06em}
-.kpi .v{font-family:"DIN Alternate","Bahnschrift",sans-serif;font-size:36px;font-weight:800;margin-top:4px;font-variant-numeric:tabular-nums}
-.kpi .v span{font-size:15px;color:var(--ink2);font-weight:600}
+.kpi .k{font-size:13.5px;color:var(--ink3);letter-spacing:.06em}
+.kpi .v{font-family:"DIN Alternate","Bahnschrift",sans-serif;font-size:38px;font-weight:800;margin-top:4px;font-variant-numeric:tabular-nums}
+.kpi .v span{font-size:16px;color:var(--ink2);font-weight:600}
 .periods{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;margin-top:8px}
 .per{border:1px solid var(--line);border-radius:10px;padding:8px 4px;background:#fffefb;text-align:center}
-.per .k{font-size:12px;color:var(--ink3)}
-.per .v{font-family:"DIN Alternate","Bahnschrift",sans-serif;font-size:19px;font-weight:800;margin-top:2px;font-variant-numeric:tabular-nums}
+.per .k{font-size:13px;color:var(--ink3)}
+.per .v{font-family:"DIN Alternate","Bahnschrift",sans-serif;font-size:20px;font-weight:800;margin-top:2px;font-variant-numeric:tabular-nums}
 .pos{color:var(--red)} .neg{color:var(--green)} .zero{color:var(--ink2)}
 .chart-wrap{position:relative}
 .btchart{width:100%;height:auto;display:block}
@@ -64,24 +64,24 @@ body{background:var(--paper);color:var(--ink);font-family:"PingFang SC","Microso
 .fee .track{height:18px;background:#efe8d8;border-radius:9px}
 .fee .bar{height:100%;border-radius:9px;background:#d3c19d;transform:scaleX(0);transform-origin:left;transition:transform 1.1s cubic-bezier(.2,.7,.3,1)}
 .fee .fr.hl .bar{background:var(--red)}
-.fee .lab{font-size:15px;font-weight:700;color:var(--ink2)}
+.fee .lab{font-size:16px;font-weight:700;color:var(--ink2)}
 .fee .fr.hl .lab{color:var(--red)}
-.fee .amt{font-family:"DIN Alternate",sans-serif;font-size:19px;font-weight:800;text-align:right;white-space:nowrap}
+.fee .amt{font-family:"DIN Alternate",sans-serif;font-size:20px;font-weight:800;text-align:right;white-space:nowrap}
 .fee .amt em{font-style:normal;font-size:12px;color:var(--ink3);font-weight:500;margin-left:4px}
 .why{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:6px}
 .whyc{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px 20px;transition:transform .3s}
 .whyc:hover{transform:translateY(-4px)}
-.whyc .q{font-size:15px;font-weight:800;margin-bottom:8px}
+.whyc .q{font-size:16px;font-weight:800;margin-bottom:8px}
 .whyc .q b{color:var(--gold)}
-.whyc .a{font-size:13px;color:var(--ink2);line-height:1.75}
+.whyc .a{font-size:14px;color:var(--ink2);line-height:1.75}
 .mechflow{width:100%;display:block;border-radius:10px;border:1px solid var(--line)}
-.formula{font-family:Consolas,"SFMono-Regular",monospace;font-size:13px;background:#f3eee2;padding:2px 8px;border-radius:5px;color:var(--ink);white-space:nowrap}
-.footnote{font-size:12px;color:var(--ink3);line-height:1.7;margin-top:14px}
+.formula{font-family:Consolas,"SFMono-Regular",monospace;font-size:13.5px;background:#f3eee2;padding:2px 8px;border-radius:5px;color:var(--ink);white-space:nowrap}
+.footnote{font-size:13px;color:var(--ink3);line-height:1.7;margin-top:14px}
 .punch{background:var(--ink);color:#f5f1e8;border-radius:18px;padding:38px 42px;position:relative;overflow:hidden}
 .punch:before{content:"";position:absolute;right:-60px;top:-60px;width:220px;height:220px;border-radius:50%;background:radial-gradient(circle,rgba(168,131,74,.35),transparent 70%)}
-.punch h3{font-family:"Songti SC",serif;font-size:28px;line-height:1.55;font-weight:700}
+.punch h3{font-family:"Songti SC",serif;font-size:30px;line-height:1.55;font-weight:700}
 .punch h3 b{color:#e8c37a}
-.punch p{margin-top:12px;font-size:14.5px;color:#b9bdc7;line-height:1.8}
+.punch p{margin-top:12px;font-size:15.5px;color:#b9bdc7;line-height:1.8}
 .progress{position:fixed;top:0;left:0;height:3px;background:linear-gradient(90deg,var(--gold),var(--red));z-index:60;width:0}
 .toc{position:fixed;right:14px;top:50%;transform:translateY(-50%);z-index:55;display:flex;flex-direction:column;gap:10px}
 .toc a{width:9px;height:9px;border-radius:50%;background:#d5cdba;display:block;transition:all .3s}
@@ -93,37 +93,37 @@ body{background:var(--paper);color:var(--ink);font-family:"PingFang SC","Microso
   .pstep{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 10px;text-align:center;opacity:0;transform:translateX(-24px);transition:all .5s cubic-bezier(.2,.8,.3,1)}
   .pstep.on{opacity:1;transform:none}
   .pstep .pi{display:inline-flex;width:26px;height:26px;border-radius:50%;background:var(--gold);color:#fff;align-items:center;justify-content:center;font-weight:800;font-size:13px;margin-bottom:6px}
-  .pstep .pt{font-size:16px;font-weight:800;margin-bottom:4px}
-  .pstep .pd{font-size:12px;color:var(--ink2);line-height:1.6}
+  .pstep .pt{font-size:17px;font-weight:800;margin-bottom:4px}
+  .pstep .pd{font-size:13.5px;color:var(--ink2);line-height:1.6}
   .parrow{display:flex;align-items:center;justify-content:center;font-size:18px;color:var(--gold);font-weight:800;opacity:0;transition:opacity .4s}
   .parrow.on{opacity:1}
   .cycle{display:flex;align-items:stretch;justify-content:center;gap:0;margin-top:14px}
-  .cy{background:var(--card);border:2px solid var(--line);border-radius:14px;padding:14px 20px;text-align:center;min-width:160px;transition:all .3s}
+  .cy{background:var(--card);border:2px solid var(--line);border-radius:14px;padding:14px 20px;text-align:center;min-width:172px;transition:all .3s}
   .cy.active{border-color:var(--gold);box-shadow:0 0 0 4px rgba(168,131,74,.15);transform:scale(1.04)}
-  .cy .t{font-size:16px;font-weight:800}
-  .cy .d{font-size:12.5px;color:var(--ink2);margin-top:4px;line-height:1.55}
+  .cy .t{font-size:17px;font-weight:800}
+  .cy .d{font-size:13.5px;color:var(--ink2);margin-top:4px;line-height:1.55}
   .cy-arrow{display:flex;align-items:center;font-size:22px;color:var(--gold);font-weight:800;padding:0 10px}
   @media (max-width:860px){.pipe{grid-template-columns:1fr}.parrow{transform:rotate(90deg)}.cycle{flex-direction:column}.cy-arrow{justify-content:center;transform:rotate(90deg)}}
 
   .qalist{margin-top:4px}
   .qa{padding:12px 6px;border-bottom:1px solid var(--line);display:flex;gap:22px}
   .qa:last-child{border-bottom:0}
-  .qa .q{flex:0 0 340px;font-size:16.5px;font-weight:800}
+  .qa .q{flex:0 0 400px;font-size:18px;font-weight:800}
   .qa .qmark{color:var(--gold);font-family:"Bahnschrift",sans-serif;font-size:14px;margin-right:10px}
-  .qa .a{flex:1;font-size:14px;color:var(--ink2);line-height:1.8;align-self:center}
+  .qa .a{flex:1;font-size:15.5px;color:var(--ink2);line-height:1.8;align-self:center}
   @media (max-width:860px){.qa{flex-direction:column;gap:6px}.qa .q{flex:auto}}
 
   .zoombox{position:relative;overflow:hidden;cursor:grab;border-radius:8px}
   .zoombox:active{cursor:grabbing}
   .zoombox svg{transition:transform .18s ease-out;transform-origin:0 0}
-  .zread{position:absolute;display:none;background:var(--ink);color:#f5f1e8;font-size:13px;font-weight:600;
+  .zread{position:absolute;display:none;background:var(--ink);color:#f5f1e8;font-size:13.5px;font-weight:600;
     padding:5px 10px;border-radius:7px;pointer-events:none;white-space:nowrap;font-variant-numeric:tabular-nums;z-index:6}
-  .zhint{position:absolute;top:8px;right:12px;font-size:12px;color:var(--ink3);pointer-events:none;background:rgba(255,253,248,.85);padding:3px 8px;border-radius:6px}
+  .zhint{position:absolute;top:8px;right:12px;font-size:12.5px;color:var(--ink3);pointer-events:none;background:rgba(255,253,248,.85);padding:3px 8px;border-radius:6px}
   @media print{.zread,.zhint{display:none!important}}
 
 /* ===== 1.1 原理 · 暖纸重构（五步 + 内联SVG矢量图，作用域 #p1a） ===== */
-#p1a h1{font-family:"Songti SC","STSong","Noto Serif SC",serif;font-size:38px;font-weight:800;line-height:1.4;margin-bottom:12px;letter-spacing:.01em}
-#p1a .dek{font-size:16px;color:var(--ink2);line-height:1.85;margin-bottom:52px;max-width:640px}
+#p1a h1{font-family:"Songti SC","STSong","Noto Serif SC",serif;font-size:40px;font-weight:800;line-height:1.4;margin-bottom:12px;letter-spacing:.01em}
+#p1a .dek{font-size:17px;color:var(--ink2);line-height:1.85;margin-bottom:52px;max-width:840px}
 #p1a .tl{position:relative;padding-left:34px}
 #p1a .tl:before{content:"";position:absolute;left:44px;top:14px;bottom:34px;width:2px;background:linear-gradient(var(--gold) 60%,var(--line))}
 #p1a .tli{position:relative;padding:0 0 56px 22px}
@@ -132,15 +132,15 @@ body{background:var(--paper);color:var(--ink);font-family:"PingFang SC","Microso
 #p1a .tli .dot i{width:8px;height:8px;border-radius:50%;background:var(--gold)}
 #p1a .tli:last-child .dot{border-color:var(--red)}
 #p1a .tli:last-child .dot i{background:var(--red)}
-#p1a .tli h4{font-size:21px;font-weight:800;margin-bottom:12px;line-height:1.4}
+#p1a .tli h4{font-size:22px;font-weight:800;margin-bottom:12px;line-height:1.4}
 #p1a .tli h4 b{color:var(--gold);font-family:"Bahnschrift","DIN Alternate",sans-serif;font-size:23px;margin-right:12px}
 #p1a .tli:last-child h4 b{color:var(--red)}
-#p1a .tli p{font-size:16px;color:var(--ink2);line-height:1.9;margin-bottom:8px;max-width:700px}
+#p1a .tli p{font-size:16.5px;color:var(--ink2);line-height:1.9;margin-bottom:8px;max-width:880px}
 #p1a .tli p b{color:var(--ink)}
-#p1a .tli code{font-family:Consolas,"SFMono-Regular",monospace;font-size:14px;background:#efe9d9;color:#5c4a2e;padding:2px 8px;border-radius:4px;white-space:nowrap}
+#p1a .tli code{font-family:Consolas,"SFMono-Regular",monospace;font-size:14.5px;background:#efe9d9;color:#5c4a2e;padding:2px 8px;border-radius:4px;white-space:nowrap}
 #p1a figure{margin:22px 0 0}
-#p1a .vsvg{display:block;width:100%;max-width:720px;height:auto;border-radius:6px}
-#p1a .note{font-size:13.5px;color:var(--ink3);line-height:1.8;margin-top:56px;border-top:1px solid var(--line);padding-top:22px}
+#p1a .vsvg{display:block;width:100%;max-width:880px;height:auto;border-radius:6px}
+#p1a .note{font-size:14px;color:var(--ink3);line-height:1.8;margin-top:56px;border-top:1px solid var(--line);padding-top:22px}
 #p1a .rv{opacity:0;transform:translateY(14px);transition:opacity .6s ease,transform .6s ease}
 #p1a .rv.in{opacity:1;transform:none}
 @media(max-width:700px){
@@ -154,20 +154,71 @@ body{background:var(--paper);color:var(--ink);font-family:"PingFang SC","Microso
 @media(prefers-reduced-motion:reduce){#p1a .rv{opacity:1;transform:none}}
 @media print{#p1a .rv{opacity:1!important;transform:none!important}}
 .chart-slot{display:flex;align-items:center;justify-content:center;min-height:360px;border:1px dashed var(--line);border-radius:10px;color:var(--ink3);font-size:15px;letter-spacing:.08em}
+
+/* ===== 1.3 K 线（内联 SVG #p1c）：三线齐扫 → K 线逐根 → MA20 → 金三角（只挂 html.rvjs） ===== */
+.kline-slot svg{display:block;width:100%;height:auto}
+.chart-sub{font-size:14px;font-weight:700;color:var(--ink2);letter-spacing:.04em;margin:12px 0 4px}
+.rvjs .ksvg .kll{transform-box:fill-box;transform-origin:0% 50%;transform:scaleX(0)}
+.rvjs .ksvg.on .kll{transform:none;transition:transform .62s cubic-bezier(.2,.7,.2,1) var(--ld,.10s)}
+.rvjs .ksvg .klt{opacity:0;transform:translateX(-8px)}
+.rvjs .ksvg.on .klt{opacity:1;transform:none;transition:opacity .38s ease var(--ld,.10s),transform .38s ease var(--ld,.10s)}
+.rvjs .ksvg .kb .kbb{transform-box:fill-box;transform-origin:50% 100%;transform:scaleY(0)}
+.rvjs .ksvg.on .kb .kbb{transform:none;transition:transform .34s cubic-bezier(.2,.7,.2,1) var(--d,0s)}
+.rvjs .ksvg .kb .kbw{opacity:0}
+.rvjs .ksvg.on .kb .kbw{opacity:1;transition:opacity .24s ease var(--d,0s)}
+.rvjs .ksvg .kl-ma{stroke-dasharray:var(--len,1000);stroke-dashoffset:var(--len,1000)}
+.rvjs .ksvg.on .kl-ma{stroke-dashoffset:0;transition:stroke-dashoffset .55s ease 2.78s}
+.rvjs .ksvg .kl-mark{opacity:0}
+.rvjs .ksvg.on .kl-mark{opacity:1;transition:opacity .4s ease 3.26s}
+/* ===== 3.x 回测双轴图（.btsvg）：股价灰线先描（快）→ 净值线慢描 + 浅呼吸；跌破 100 变绿 ===== */
+.rvjs .btsvg .bt-net,.rvjs .btsvg .bt-px{stroke-dasharray:var(--len);stroke-dashoffset:var(--len)}
+.rvjs .btsvg.on .bt-px{stroke-dashoffset:0;transition:stroke-dashoffset 1.2s cubic-bezier(.3,.45,.35,1) .05s}
+.rvjs .btsvg.on .bt-net{stroke-dashoffset:0;transition:stroke-dashoffset var(--dur,2.9s) cubic-bezier(.45,.06,.34,1) var(--dly,.45s);animation:netBreath 2.8s ease-in-out .45s infinite}
+@keyframes netBreath{0%,100%{stroke-width:2.4;filter:drop-shadow(0 0 0 rgba(192,57,43,0))}50%{stroke-width:2.7;filter:drop-shadow(0 0 2px rgba(192,57,43,.26))}}
+.rvjs .btsvg.on .bt-net-dn{animation-name:netBreathDn}
+@keyframes netBreathDn{0%,100%{stroke-width:2.4;filter:drop-shadow(0 0 0 rgba(30,125,84,0))}50%{stroke-width:2.7;filter:drop-shadow(0 0 2px rgba(30,125,84,.28))}}
+.rvjs .btsvg .bt-area{opacity:0}
+.rvjs .btsvg.on .bt-area{opacity:1;transition:opacity .9s ease 3.25s}
+.rvjs .btsvg .bt-end{opacity:0}
+.rvjs .btsvg.on .bt-end{opacity:1;transition:opacity .5s ease 3.75s}
+.rvjs .btsvg .bt-dotN{transform-box:fill-box;transform-origin:50% 50%}
+.rvjs .btsvg.on .bt-dotN{animation:dotBreath 2.8s ease-in-out 3.25s infinite}
+@keyframes dotBreath{0%,100%{transform:scale(1)}50%{transform:scale(1.15)}}
+.zread .zv{font-variant-numeric:tabular-nums}
+.zread .zv.g{color:#9fd8bb}
+/* ===== 2.1 六问六答：逐行淡入 ===== */
+.rvjs #p2a .qa{opacity:0;transform:translateY(10px)}
+.rvjs #p2a.show .qa{opacity:1;transform:none;transition:opacity .5s ease,transform .55s cubic-bezier(.2,.7,.2,1)}
+.rvjs #p2a.show .qa:nth-child(2){transition-delay:.07s}
+.rvjs #p2a.show .qa:nth-child(3){transition-delay:.14s}
+.rvjs #p2a.show .qa:nth-child(4){transition-delay:.21s}
+.rvjs #p2a.show .qa:nth-child(5){transition-delay:.28s}
+.rvjs #p2a.show .qa:nth-child(6){transition-delay:.35s}
+@media print{
+  .rvjs .ksvg .kll,.rvjs .ksvg .kbb{transform:none!important}
+  .rvjs .ksvg .klt,.rvjs .ksvg .kbw,.rvjs .ksvg .kl-mark{opacity:1!important}
+  .rvjs .ksvg .kl-ma{stroke-dashoffset:0!important}
+  .rvjs .btsvg .bt-net,.rvjs .btsvg .bt-px{stroke-dashoffset:0!important;animation:none!important}
+  .rvjs .btsvg .bt-net{stroke-width:2.4!important;filter:none!important}
+  .rvjs .btsvg .bt-area,.rvjs .btsvg .bt-end{opacity:1!important;animation:none!important}
+  .rvjs #p2a .qa{opacity:1!important;transform:none!important}
+  .pstep,.parrow{opacity:1!important;transform:none!important}
+}
 </style>
 </head>
 <body>
+<noscript><style>.slide{opacity:1!important;transform:none!important}.rv{opacity:1!important;transform:none!important}.pstep,.parrow{opacity:1!important;transform:none!important}</style></noscript>
 <div class="progress" id="prog"></div>
 <div class="toc" id="toc"></div>
 <div class="deck">
 
 <!-- ============ 封面 ============ -->
 <section class="slide" id="p0" style="text-align:center;justify-content:center">
-  <div style="font-size:13px;letter-spacing:.3em;color:var(--gold);font-weight:700">CONDITION ORDER · 智能交易条件单</div>
-  <h1 style="font-family:Songti SC,serif;font-size:56px;font-weight:800;margin:20px 0 12px">让纪律替客户盯盘</h1>
-  <div style="font-size:17px;color:var(--ink2)">一套参数 · 一次设置 · 到期自动轮换</div>
+  <div style="font-size:14px;letter-spacing:.3em;color:var(--gold);font-weight:700">CONDITION ORDER · 智能交易条件单</div>
+  <h1 style="font-family:Songti SC,serif;font-size:62px;font-weight:800;margin:20px 0 12px">让纪律替客户盯盘</h1>
+  <div style="font-size:18.5px;color:var(--ink2)">一套参数 · 一次设置 · 到期自动轮换</div>
   <div style="width:80px;height:3px;background:var(--gold);margin:26px auto;border-radius:2px"></div>
-  <div style="font-size:13px;color:var(--ink3)">{{DATE}} · 示例参数按真实行情计算 · 未实际下单 · 标的信息已脱敏</div>
+  <div style="font-size:13.5px;color:var(--ink3)">{{DATE}} · 示例参数按真实行情计算 · 未实际下单 · 标的信息已脱敏</div>
 </section>
 
 <!-- ============ PART 1 原理 ============ -->
@@ -201,7 +252,7 @@ body{background:var(--paper);color:var(--ink);font-family:"PingFang SC","Microso
     <div class="pstep"><div class="pi">6</div><div class="pt">算仓位</div><div class="pd">单笔风险 1.5%<br>÷ 每股风险 {{RISK_PS}}<br>→ {{POSITION}}仓 · {{HOLD_DAYS}}</div></div>
   </div>
   <div class="card" style="margin-top:18px;padding:16px 24px">
-    <p style="font-size:13.5px;line-height:2.1;color:var(--ink2)">
+    <p style="font-size:14.5px;line-height:2.1;color:var(--ink2)">
       <span class="formula">触发价 = 支撑位 × 1.003</span>　<span class="formula">止损 = 触发价 − 0.8×ATR14</span>　<span class="formula">止盈 = 达成率≥42% 最大涨幅位</span>　<span class="formula">仓位% = min(20%, 1.5%×委托价÷每股风险)</span>　<span class="formula">有效期 = 走完止盈幅度的历史中位天数</span><br>
       四套方案（回踩/突破 × 稳健/激进）同时计算，只呈现<b style="color:var(--ink)">唯一通过筛选</b>的那套；全不通过输出「今日观望」——<b style="color:var(--red)">算得出价位不等于该做，不做也是合格结论</b>。
     </p>
@@ -211,19 +262,19 @@ body{background:var(--paper);color:var(--ink);font-family:"PingFang SC","Microso
 <section class="slide" id="p1c">
   <div class="slide-head"><span class="no">1.3</span><h2>策略长在 K 线上</h2><span class="sub">标的A · 真实日线 · 最近 {{KLINE_N}} 个交易日</span></div>
   <div class="card" style="padding:16px 20px 10px">
-    <img src="{{IMG_KLINE}}" style="width:100%;display:block;border-radius:8px" alt="K线与三条策略线">
+    <div class="kline-slot">{{SVG_KLINE}}</div>
   </div>
   <div class="cols" style="margin-top:14px">
     <div class="card" style="padding:16px 22px">
-      <div style="font-size:14.5px;font-weight:800;margin-bottom:6px">三条线怎么定</div>
-      <p style="font-size:13.5px;color:var(--ink2);line-height:1.85">
+      <div style="font-size:15.5px;font-weight:800;margin-bottom:6px">三条线怎么定</div>
+      <p style="font-size:14.5px;color:var(--ink2);line-height:1.85">
         <b style="color:var(--gold)">触发线 {{TRIGGER}}</b>＝最近 60 分钟摆动低点 · <b style="color:var(--green)">止损线 {{STOP}}</b>＝触发价−0.8×ATR（跌穿 0.8 个日波动认错）· <b style="color:var(--red)">止盈线 {{TP}}</b>＝历史够得着的最大涨幅。<br>
         全部由脚本按当日数据自动计算，<b>人只决定做不做，线由数学决定</b>。
       </p>
     </div>
     <div class="card" style="padding:16px 22px">
-      <div style="font-size:14.5px;font-weight:800;margin-bottom:6px">盘面怎么读</div>
-      <p style="font-size:13.5px;color:var(--ink2);line-height:1.85">
+      <div style="font-size:15.5px;font-weight:800;margin-bottom:6px">盘面怎么读</div>
+      <p style="font-size:14.5px;color:var(--ink2);line-height:1.85">
         金三角处：绿蜡烛跌破 {{TRIGGER}} → 定价买入触发。此后不碰 {{STOP}} 就等向止盈走；碰到哪条线，哪张单自动执行。<br>
         <b>K 线是盘面，三张条件单就是规则。</b>
       </p>
@@ -264,7 +315,7 @@ body{background:var(--paper);color:var(--ink);font-family:"PingFang SC","Microso
     <div class="cy" data-cy="0" style="border-style:dashed"><div class="t">下一期</div><div class="d">按最新行情<br>重算全套参数</div></div>
   </div>
   <div class="card" style="margin-top:22px;padding:18px 26px">
-    <p style="font-size:14px;line-height:1.95;color:var(--ink2)">
+    <p style="font-size:15px;line-height:1.95;color:var(--ink2)">
       <b style="color:var(--ink)">对顾问：</b>到期重跑一次 skill 即得新一期，无手工记录、无遗留仓位要清理，服务 10 个客户和 100 个客户的动作一样。<br>
       <b style="color:var(--ink)">对客户：</b>每天只需要在 15:30 后看一眼——有新一期就挂单，没有就等待。触发、卖出、轮换全部自动。
     </p>
@@ -336,8 +387,8 @@ body{background:var(--paper);color:var(--ink);font-family:"PingFang SC","Microso
   <div class="cols">
     <div class="phone"><img src="{{IMG_STEP1}}" alt="智能交易入口"><span class="stepdot" style="top:15.5%;left:17%"></span><span class="stepline" style="top:16.3%;left:21%;width:10%"></span><div class="callout" style="top:14%;left:33%">点「定价买入」进入</div></div>
     <div class="card" style="padding:22px 28px;align-self:center">
-      <div style="font-size:16px;font-weight:800;margin-bottom:10px">首次开通（只做一次）</div>
-      <p style="font-size:14px;color:var(--ink2);line-height:2">
+      <div style="font-size:17px;font-weight:800;margin-bottom:10px">首次开通（只做一次）</div>
+      <p style="font-size:15px;color:var(--ink2);line-height:2">
         ① 交易页 → 智能交易<br>
         ② 验证交易密码 + 签风险揭示书（C3+）<br>
         ③ 开通后 13 个策略全可用 · 功能免费
@@ -351,14 +402,14 @@ body{background:var(--paper);color:var(--ink);font-family:"PingFang SC","Microso
   <div class="cols">
     <div class="phone"><img src="{{IMG_STEP2}}" alt="定价买入"><span class="stepdot" style="top:11.5%;left:14%"></span><span class="stepline" style="top:12.3%;left:18%;width:9%"></span><div class="callout" style="top:10%;left:29%">监控价 {{TRIGGER}}</div></div>
     <div class="card" style="padding:22px 28px;align-self:center">
-      <div style="font-size:16px;font-weight:800;margin-bottom:10px">照参数卡填 4 个框</div>
-      <table style="width:100%;border-collapse:collapse;font-size:14px;color:var(--ink2)">
+      <div style="font-size:17px;font-weight:800;margin-bottom:10px">照参数卡填 4 个框</div>
+      <table style="width:100%;border-collapse:collapse;font-size:15px;color:var(--ink2)">
         <tr style="border-bottom:1px solid var(--line)"><td style="padding:8px 0;width:110px"><b style="color:var(--ink)">监控价</b></td><td>{{TRIGGER}}（触发条件：股价 ≤ 监控价）</td></tr>
         <tr style="border-bottom:1px solid var(--line)"><td style="padding:8px 0"><b style="color:var(--ink)">委托价</b></td><td>{{TRIGGER}}（自定义价，等于监控价）</td></tr>
         <tr style="border-bottom:1px solid var(--line)"><td style="padding:8px 0"><b style="color:var(--ink)">数量</b></td><td>按成仓表换算（50 万 → {{SHARES_50W}} 股）</td></tr>
         <tr><td style="padding:8px 0"><b style="color:var(--ink)">截止日期</b></td><td>选快捷「{{HOLD_DAYS}}」（= 本期有效期）</td></tr>
       </table>
-      <p style="font-size:13.5px;color:var(--ink2);margin-top:12px;line-height:1.8">挂完即可关闭 App——云端自动监控，当日未成交清算作废。</p>
+      <p style="font-size:14.5px;color:var(--ink2);margin-top:12px;line-height:1.8">挂完即可关闭 App——云端自动监控，当日未成交清算作废。</p>
     </div>
   </div>
 </section>
@@ -368,15 +419,15 @@ body{background:var(--paper);color:var(--ink);font-family:"PingFang SC","Microso
   <div class="cols" style="grid-template-columns:380px 1fr">
     <div class="phone"><img src="{{IMG_STEP3}}" alt="止盈止损设置页"></div>
     <div class="card" style="padding:20px 24px">
-      <div style="font-size:15px;font-weight:800;margin-bottom:6px">五个输入框 · 本期填法</div>
-      <table style="width:100%;border-collapse:collapse;font-size:13.5px;color:var(--ink2)">
+      <div style="font-size:16px;font-weight:800;margin-bottom:6px">五个输入框 · 本期填法</div>
+      <table style="width:100%;border-collapse:collapse;font-size:14.5px;color:var(--ink2)">
         <tr style="border-bottom:1px solid var(--line)"><td style="padding:8px 0;width:120px"><b style="color:var(--ink)">① 基准价</b></td><td>{{TRIGGER}}（默认成本价，可手输）</td></tr>
         <tr style="border-bottom:1px solid var(--line)"><td style="padding:6px 0"><b style="color:var(--ink)">② 止盈条件 ≥</b></td><td>{{TP_PCT}}（行情 ≥（1+幅度）×基准价 → 自动卖）</td></tr>
         <tr style="border-bottom:1px solid var(--line)"><td style="padding:6px 0"><b style="color:var(--ink)">③ 止损条件 ≤</b></td><td>{{STOP_PCT}}（幅度最小 0.5%，可单设/同设）</td></tr>
         <tr style="border-bottom:1px solid var(--line)"><td style="padding:6px 0"><b style="color:var(--ink)">④ 委托价格</b></td><td>即时买一价（成交优先）</td></tr>
         <tr><td style="padding:6px 0"><b style="color:var(--ink)">⑤ 截止日期</b></td><td>{{HOLD_DAYS}}（快捷项与有效期对齐）</td></tr>
       </table>
-      <p style="font-size:12.5px;color:var(--ink3);margin-top:10px;line-height:1.75">
+      <p style="font-size:13.5px;color:var(--ink3);margin-top:10px;line-height:1.75">
         触发即自动卖出并结束——<b>止盈、止损触发后客户什么都不用做</b>；只有到期未触发才需撤单，然后等新一期。委托价偏离触发生效价超 10% 不报单（官方风控），本方案价差 ≤2% 不受影响。
       </p>
     </div>
@@ -390,10 +441,10 @@ body{background:var(--paper);color:var(--ink);font-family:"PingFang SC","Microso
     <h3>客户只做三个动作：<b>挂买单 → 成交挂卖单 → 到期撤单</b>。<br>剩下的盯盘、触发、卖出、轮换，全部交给系统。</h3>
     <p>参数由公式生成、由回测检验、由有效期自动轮换——顾问不手工记录，客户不看盘，仓位永不堆积。</p>
     <div style="margin-top:20px;display:flex;gap:10px;flex-wrap:wrap">
-      <span style="font-size:13px;border:1px solid rgba(232,195,122,.4);color:#e8c37a;border-radius:999px;padding:5px 14px">券商原生功能</span>
-      <span style="font-size:13px;border:1px solid rgba(232,195,122,.4);color:#e8c37a;border-radius:999px;padding:5px 14px">一次设置 · 到期轮换</span>
-      <span style="font-size:13px;border:1px solid rgba(232,195,122,.4);color:#e8c37a;border-radius:999px;padding:5px 14px">自清算 · 仓位不堆积</span>
-      <span style="font-size:13px;border:1px solid rgba(232,195,122,.4);color:#e8c37a;border-radius:999px;padding:5px 14px">无未来函数回测</span>
+      <span style="font-size:13.5px;border:1px solid rgba(232,195,122,.4);color:#e8c37a;border-radius:999px;padding:5px 14px">券商原生功能</span>
+      <span style="font-size:13.5px;border:1px solid rgba(232,195,122,.4);color:#e8c37a;border-radius:999px;padding:5px 14px">一次设置 · 到期轮换</span>
+      <span style="font-size:13.5px;border:1px solid rgba(232,195,122,.4);color:#e8c37a;border-radius:999px;padding:5px 14px">自清算 · 仓位不堆积</span>
+      <span style="font-size:13.5px;border:1px solid rgba(232,195,122,.4);color:#e8c37a;border-radius:999px;padding:5px 14px">无未来函数回测</span>
     </div>
   </div>
 </section>
@@ -416,13 +467,20 @@ var io=new IntersectionObserver(function(es){
         setTimeout(function(){b.style.transform='scaleX(1)';},180+fi*180);
       });
       e.target.querySelectorAll('.pstep,.parrow').forEach(function(el,i){
-        setTimeout(function(){el.classList.add('on');},i*240);
+        // 初始隐藏写在行内样式里，所以不能只加 .on 类，直接改行内样式 + 每格错开 0.12s
+        el.style.transition='opacity .45s ease '+(i*0.12)+'s,transform .5s cubic-bezier(.2,.8,.3,1) '+(i*0.12)+'s';
+        el.style.opacity=1; el.style.transform='none';
       });
       e.target.querySelectorAll('.kpi .v').forEach(function(el){
         if(el.dataset.done) return; el.dataset.done=1;
         el.style.transition='transform .5s cubic-bezier(.2,.9,.3,1.4)';
         el.style.transform='scale(1.12)';
         setTimeout(function(){el.style.transform='scale(1)';},450);
+      });
+    } else {
+      e.target.classList.remove('show');
+      e.target.querySelectorAll('.pstep,.parrow').forEach(function(el){
+        el.style.transitionDelay='0s'; el.style.opacity=0; el.style.transform='translateX(-20px)';
       });
     }
   });
@@ -436,23 +494,6 @@ setInterval(function(){
   var idx=(Math.floor(Date.now()/1400))%4;
   cys.forEach(function(c){c.classList.toggle('active',+c.dataset.cy===idx)});
 },1400);
-// 净值描线（两张图）
-['netpath','netpath2'].forEach(function(id){
-  var net=document.getElementById(id);
-  if(!net) return;
-  var L=net.getTotalLength();
-  net.style.strokeDasharray=L; net.style.strokeDashoffset=L;
-  var io2=new IntersectionObserver(function(es){
-    es.forEach(function(e){
-      if(e.isIntersecting){
-        net.style.transition='stroke-dashoffset 2.4s cubic-bezier(.3,.6,.3,1)';
-        net.style.strokeDashoffset=0;
-        io2.disconnect();
-      }
-    });
-  },{threshold:.3});
-  io2.observe(net.closest('.slide')||net);
-});
 // 目录点
 var parts=['p0','p1','p2','p3','p4','p5'];
 var toc=document.getElementById('toc');
@@ -469,13 +510,13 @@ var io4=new IntersectionObserver(function(es){
   });
 },{threshold:.1});
 parts.forEach(function(id){var el=document.getElementById(id); if(el) io4.observe(el);});
-// 兜底
-setTimeout(function(){
+// 兜底：只有不支持 IntersectionObserver 的旧浏览器才一次性全显（否则 2.5s 后全显会把滚动动效清掉）
+if(!('IntersectionObserver' in window)){
   document.querySelectorAll('.slide').forEach(function(s){s.classList.add('show')});
   document.querySelectorAll('.fee .fr').forEach(function(fr){fr.style.opacity=1});
   document.querySelectorAll('.fee .bar').forEach(function(b){b.style.transform='scaleX(1)'});
   document.querySelectorAll('.pstep,.parrow').forEach(function(el){el.style.opacity=1;el.style.transform='none'});
-},2500);
+}
 </script>
 
 <script>
@@ -512,7 +553,7 @@ setTimeout(function(){
       var i=Math.round((vx-X0)/(X1-X0)*(n-1));
       if(i<0)i=0; if(i>n-1)i=n-1;
       read.style.display='block';
-      read.innerHTML=D.dates[i]+'　净值 '+D.net[i].toFixed(1)+'　现价 '+D.px[i].toFixed(2)+' 元';
+      read.innerHTML=D.dates[i]+'　<span class="zv'+(D.net[i]<100?' g':'')+'">净值 '+D.net[i].toFixed(1)+'</span>　现价 '+D.px[i].toFixed(2)+' 元';
       var br=box.getBoundingClientRect();
       read.style.left=(e.clientX-br.left+14)+'px';
       read.style.top=(e.clientY-br.top-34)+'px';
@@ -532,6 +573,35 @@ setTimeout(function(){
     es.forEach(function(e){if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target);}});
   },{threshold:.08});
   els.forEach(function(el){io.observe(el);});
+})();
+</script>
+<script>
+(function(){
+  var RM=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if(RM||!('IntersectionObserver' in window)) return;
+  document.documentElement.classList.add('rvjs');
+  // 1.3 K 线：三条价位横线同出（0.10s）→ K 线逐根（0.74s 起，每根 +0.036s，46 根到 2.36s）→ MA20（2.78s）→ 金三角（3.26s）
+  var ks=document.querySelector('.ksvg');
+  if(ks){
+    var K0=0.74, KS=0.036;
+    var kbs=ks.querySelectorAll('.kb');
+    for(var i=0;i<kbs.length;i++) kbs[i].style.setProperty('--d',(K0+i*KS).toFixed(3)+'s');
+    var ma=ks.querySelector('.kl-ma');
+    if(ma&&ma.getTotalLength) ma.style.setProperty('--len',ma.getTotalLength().toFixed(1)+'px');
+  }
+  // 3.1 / 3.2 回测图：量出每段净值/股价折线长度，供描线动画用
+  [].slice.call(document.querySelectorAll('.btsvg')).forEach(function(bt){
+    [].slice.call(bt.querySelectorAll('.bt-net,.bt-px')).forEach(function(el){
+      if(el.getTotalLength) el.style.setProperty('--len',el.getTotalLength().toFixed(1)+'px');
+    });
+  });
+  var io=new IntersectionObserver(function(es){
+    es.forEach(function(e){
+      if(e.isIntersecting){e.target.classList.add('on');}
+      else{e.target.classList.remove('on');}
+    });
+  },{threshold:.3});
+  [].slice.call(document.querySelectorAll('.ksvg,.btsvg')).forEach(function(el){io.observe(el);});
 })();
 </script>
 </body>

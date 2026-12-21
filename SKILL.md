@@ -239,7 +239,7 @@ python scripts/calc_params.py /path/to/cond_input.json
 
 **触发词：用户说「对外展示的条件单 HTML」（或「对外展示条件单」「对外展示页」）→ 直接召唤标准模板，不要用参数包 HTML：**
 
-- 模板：`assets/showcase/showcase-template.html`（自包含单文件：暖纸编辑式 CSS + 交互 JS + 16 屏骨架 + `{{槽位}}` 占位）
+- 模板：`assets/showcase/showcase-template.html`（**v1.1**：自包含单文件，暖纸编辑式 CSS + 交互 JS + 16 屏骨架 + `{{槽位}}` 占位；版面 1200，1.3 K 线为内联 SVG `{{SVG_KLINE}}` 带出场动画，回测 SVG 净值 ≥100 红 / <100 绿 + 描线浅呼吸，2.1 逐行淡入）
 - 规范 / 槽位表 / 自检清单：`references/showcase-deck.md`
 - 落盘：`展示页/YYYY-MM-DD_对外展示.html`
 
@@ -386,7 +386,7 @@ python scripts/calc_params.py /path/to/cond_input.json
 - `references/pack-data-pipeline.md`：**参数包数据接口与计算链路**（东财前复权 K 线 / 新浪实时 / 交易日历接口，calc_params 输入组装，同卡回测 → 净值·胜率·回撤·区间收益·手续费·阶梯坐标口径，v2.1.2 样式与动效要点、自检清单）
 - `samples/2026-12-21_金山办公_688111_参数包.html`：v2.1.2 定稿样板卡（最新样式基准，新卡复制它）
 - `references/showcase-deck.md`：对外展示 HTML 标准（16 屏结构、暖纸编辑式 design token、槽位表、生成流程、红线）；与参数包 HTML 的区别见该文
-- `assets/showcase/showcase-template.html`：对外展示 HTML 标准模板（复制即用，内联 SVG + 交互 JS）
+- `assets/showcase/showcase-template.html`：对外展示 HTML 标准模板 v1.1（复制即用，内联 SVG + 交互 JS + 动效钩子）
 - `scripts/backtest.py`：条件单历史回放引擎（`--rules` 单规则重放），产出 `回测报告/` 的 md / csv / json
 - `samples/2026-12-20_中信证券_600030_参数包.html`：参数包母版卡（视觉范式定稿，新卡以它为模板）
 - `samples/2026-12-20_中远海控_601919_参数包.html`：母版流程产出的实盘样例
