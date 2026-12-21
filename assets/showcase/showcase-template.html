@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
 <!--
-  condition-order-skill · 对外展示 HTML 标准模板 v1.7  (assets/showcase/showcase-template.html)
+  condition-order-skill · 对外展示 HTML 标准模板 v1.8  (assets/showcase/showcase-template.html)
   ───────────────────────────────────────────────────────────────────────────────
   用法：复制本文件 → 展示页/YYYY-MM-DD_对外展示.html → 按 references/showcase-deck.md 的槽位表替换 {{槽位}}。
   固定 16 屏：p0 封面 / p1 PART1 / p1a 1.1 skill原理 / p1b 1.2 参数六步 / p1c 1.3 K线 /
@@ -15,6 +15,7 @@
   图/数据槽位：{{SVG_KLINE}}（1.3 K 线内联 SVG） {{IMG_STEP1~3}}（手机实拍 base64） {{SVG_BT_A}} {{SVG_BT_B}}（回测双轴图）
               <script id="bt-data" type="application/json"> 里的净值/股价序列 + nlo/nhi/plo/phi（3.x 十字线悬停读数用）
   1.3 K 线（v1.6）：行情窗口 2026-03-25 ~ 06-02（46 根，横盘→放量突破→上涨→回踩触发）；三条策略横线全部虚线（触发线金色加粗虚线），网格虚线不变
+  2.1 六问六答（v1.8）：.qalist 2×3 卡片（白底圆角 + Q 金徽标 + 小标签 + 问题 + 答案），按行成对淡入
   3.x 回测块（v1.2）：整套同参数包 09「策略历史回测」——HTML 图例 .chart-legend → .chart-wrap（SVG 820×326）→ .kpis 四格 → 区间收益（净值）
   1.2 六步（v1.5）：与 1.1 共用 .tlsec 时间线与 .vsvg 自绘；六张图（取数窗口 / 箱体÷ATR 定档 / 支撑×1.003 触发 / 0.8×ATR 止损阶梯 / 120 根历史达成率选止盈 / 15%风险预算 vs 20%仓位上限）
   1.1 五步（v1.4）：.tli 内圆点/标题/段落/图框逐件出场；五张内嵌 .vsvg 自绘（.vd 描线 / .vx .vy 柱与K线实体展开 / .vp 圆点弹出 / .vf 文字淡入），进屏 on、离屏复位
@@ -117,13 +118,14 @@ body{background:var(--paper);color:var(--ink);font-family:"PingFang SC","Microso
   .cy-arrow{display:flex;align-items:center;font-size:22px;color:var(--gold);font-weight:800;padding:0 10px}
   @media (max-width:860px){.pipe{grid-template-columns:1fr}.parrow{transform:rotate(90deg)}.cycle{flex-direction:column}.cy-arrow{justify-content:center;transform:rotate(90deg)}}
 
-  .qalist{margin-top:4px}
-  .qa{padding:12px 6px;border-bottom:1px solid var(--line);display:flex;gap:22px}
-  .qa:last-child{border-bottom:0}
-  .qa .q{flex:0 0 400px;font-size:18px;font-weight:800}
-  .qa .qmark{color:var(--gold);font-family:"Bahnschrift",sans-serif;font-size:14px;margin-right:10px}
-  .qa .a{flex:1;font-size:15.5px;color:var(--ink2);line-height:1.8;align-self:center}
-  @media (max-width:860px){.qa{flex-direction:column;gap:6px}.qa .q{flex:auto}}
+  .qalist{display:grid;grid-template-columns:1fr 1fr;gap:16px 18px;margin-top:6px}
+  .qa{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px 24px 22px;box-shadow:0 10px 26px rgba(40,32,18,.05);display:flex;flex-direction:column}
+  .qa .qtop{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+  .qa .qmark{font-family:"Bahnschrift","DIN Alternate",sans-serif;font-size:13px;font-weight:700;letter-spacing:.06em;line-height:1;color:#fffdf8;background:var(--gold);border-radius:6px;padding:4px 8px}
+  .qa .qtag{font-size:12.5px;font-weight:700;letter-spacing:.1em;color:var(--gold)}
+  .qa .q{font-size:19px;font-weight:800;line-height:1.5}
+  .qa .a{font-size:15px;color:var(--ink2);line-height:1.85;margin-top:10px}
+  @media (max-width:860px){.qalist{grid-template-columns:1fr}}
 
   /* 3.x 回测图十字线悬停读数（与参数包 09 同一套 .cross-v） */
   .cross-v{position:absolute;pointer-events:none;display:none;white-space:nowrap;background:var(--ink);color:#f6f3ec;
@@ -218,13 +220,11 @@ body{background:var(--paper);color:var(--ink);font-family:"PingFang SC","Microso
 .rvjs .btsvg.on .bt-dotN{animation:dotBreath 2.8s ease-in-out 3.25s infinite}
 @keyframes dotBreath{0%,100%{transform:scale(1)}50%{transform:scale(1.15)}}
 /* ===== 2.1 六问六答：逐行淡入 ===== */
-.rvjs #p2a .qa{opacity:0;transform:translateY(10px)}
-.rvjs #p2a.show .qa{opacity:1;transform:none;transition:opacity .5s ease,transform .55s cubic-bezier(.2,.7,.2,1)}
-.rvjs #p2a.show .qa:nth-child(2){transition-delay:.07s}
-.rvjs #p2a.show .qa:nth-child(3){transition-delay:.14s}
-.rvjs #p2a.show .qa:nth-child(4){transition-delay:.21s}
-.rvjs #p2a.show .qa:nth-child(5){transition-delay:.28s}
-.rvjs #p2a.show .qa:nth-child(6){transition-delay:.35s}
+.rvjs #p2a .qa{opacity:0;transform:translateY(14px)}
+.rvjs #p2a.show .qa{opacity:1;transform:none;transition:opacity .5s ease,transform .6s cubic-bezier(.2,.7,.2,1)}
+.rvjs #p2a.show .qa:nth-child(2){transition-delay:.08s}
+.rvjs #p2a.show .qa:nth-child(3),.rvjs #p2a.show .qa:nth-child(4){transition-delay:.16s}
+.rvjs #p2a.show .qa:nth-child(5),.rvjs #p2a.show .qa:nth-child(6){transition-delay:.24s}
 /* ===== PART 分隔屏抽象配图（v1.3；v1.7 改由配图自身观察器 .on 触发）：描线 .pa-d / 淡入 .pa-f / 节点弹出 .pa-n / 柱生长 .pa-g / 呼吸 .pa-p（只挂 html.rvjs；无 JS / 减动效时静态全显） ===== */
 .part-art .pa-d{stroke-dasharray:1;stroke-dashoffset:0}
 .rvjs .part-art .pa-d{stroke-dashoffset:1}
@@ -429,12 +429,12 @@ body{background:var(--paper);color:var(--ink);font-family:"PingFang SC","Microso
 <section class="slide" id="p2a">
   <div class="slide-head"><span class="no">2.1</span><h2>设计取舍 · 六问六答</h2><span class="sub">为什么是这六个参数</span></div>
   <div class="qalist">
-    <div class="qa"><div class="q"><span class="qmark">Q1</span>为什么等回踩，不追现价？</div><div class="a">现价距上方压力只有 5%，追进去赔率不够。挂在支撑接货，错了亏 {{RISK_PS}} 元，对了赚 {{REWARD_PS}} 元。</div></div>
-    <div class="qa"><div class="q"><span class="qmark">Q2</span>止损为什么是 0.8×ATR？</div><div class="a">按该股自身波动定标尺：太窄日常噪音扫损，太宽单笔亏损超预算，0.8 倍落在回测期望最优附近。</div></div>
-    <div class="qa"><div class="q"><span class="qmark">Q3</span>止盈为什么只看达成率？</div><div class="a">「目标价 30 元」听着美，120 天里只有不到 10% 的情形走到过——走不到的止盈等于没有。只选历史达成率 ≥42% 的位置。</div></div>
-    <div class="qa"><div class="q"><span class="qmark">Q4</span>有效期为什么不写死？</div><div class="a">每只票节奏不同。按「走完止盈幅度的历史中位天数」自动定，5–30 个交易日，到期作废重发新期。</div></div>
-    <div class="qa"><div class="q"><span class="qmark">Q5</span>仓位为什么封顶 {{POSITION}}？</div><div class="a">单票 ≤20% + 单笔风险 ≤1.5%：连续错 5 次也只伤 7.5%。先保证活着，再谈收益。</div></div>
-    <div class="qa"><div class="q"><span class="qmark">Q6</span>为什么一次只挂一期？</div><div class="a">自清算闭环：触发即了结、到期即作废。任何时刻最多 1 买 + 1 卖在途，仓位永不堆积。</div></div>
+    <div class="qa"><div class="qtop"><span class="qmark">Q1</span><span class="qtag">入场 · 赔率</span></div><div class="q">为什么等回踩，不追现价？</div><div class="a">现价距上方压力只有 5%，追进去赔率不够。挂在支撑接货，错了亏 {{RISK_PS}} 元，对了赚 {{REWARD_PS}} 元。</div></div>
+    <div class="qa"><div class="qtop"><span class="qmark">Q2</span><span class="qtag">止损 · 标尺</span></div><div class="q">止损为什么是 0.8×ATR？</div><div class="a">按该股自身波动定标尺：太窄日常噪音扫损，太宽单笔亏损超预算，0.8 倍落在回测期望最优附近。</div></div>
+    <div class="qa"><div class="qtop"><span class="qmark">Q3</span><span class="qtag">止盈 · 达成率</span></div><div class="q">止盈为什么只看达成率？</div><div class="a">「目标价 30 元」听着美，120 天里只有不到 10% 的情形走到过——走不到的止盈等于没有。只选历史达成率 ≥42% 的位置。</div></div>
+    <div class="qa"><div class="qtop"><span class="qmark">Q4</span><span class="qtag">有效期 · 节奏</span></div><div class="q">有效期为什么不写死？</div><div class="a">每只票节奏不同。按「走完止盈幅度的历史中位天数」自动定，5–30 个交易日，到期作废重发新期。</div></div>
+    <div class="qa"><div class="qtop"><span class="qmark">Q5</span><span class="qtag">仓位 · 上限</span></div><div class="q">仓位为什么封顶 {{POSITION}}？</div><div class="a">单票 ≤20% + 单笔风险 ≤1.5%：连续错 5 次也只伤 7.5%。先保证活着，再谈收益。</div></div>
+    <div class="qa"><div class="qtop"><span class="qmark">Q6</span><span class="qtag">频率 · 闭环</span></div><div class="q">为什么一次只挂一期？</div><div class="a">自清算闭环：触发即了结、到期即作废。任何时刻最多 1 买 + 1 卖在途，仓位永不堆积。</div></div>
   </div>
 </section>
 
