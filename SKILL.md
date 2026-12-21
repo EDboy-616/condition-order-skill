@@ -62,6 +62,8 @@ data_kline(code, period=m60, limit=100)             → 60 分钟触发位（做
 data_trade_calendar(start, end, trading_only=true)  → 交易日历，end 至少覆盖 45 个自然日
 ```
 
+**无 MCP 时实测可用的接口**（东方财富前复权日线 / 60 分钟线 `push2his.eastmoney.com`、新浪实时报价 `hq.sinajs.cn`、上证指数取交易日历，Python 标准库 urllib 即可）以及**从原始数据到参数包每个数字完整计算链路**见 `references/pack-data-pipeline.md`。
+
 **取数坑**：60 分钟线必须传 `start`/`end` 才能拿到多日数据；只传 `limit` 时 westock 仅返回当日 4 根，回踩方案会误判为"无支撑位"。
 
 **盘中触发与盘后触发，取数方式不同：**
@@ -207,10 +209,12 @@ python scripts/calc_params.py /path/to/cond_input.json
 
 **md 底稿与 HTML 参数包必须成对交付，缺一个就是没交付完。** md 给顾问（内部，可用"客户"），HTML 直接发出去（对外，禁第三方称谓）。
 
-**模板是母版卡，不是从零写 HTML**：`samples/2026-12-20_中信证券_600030_参数包.html` 是定稿母版（米色纸质感、衬线大标题、三联价签、金底有效期横条、编号面板 01-09、价位阶梯 SVG、预渲染双轴回测图 + 十字游标）。生成新卡 = 复制母版 → 用当日数据替换全部数字与图表 → 自检。**禁止另起炉灶写新样式**——视觉范式已由用户定稿，改版式必须先问。
+**最新定稿样板（v2.1.2，2026-12-21 金山办公 688111 测试卡）= `samples/2026-12-21_金山办公_688111_参数包.html`**：用户逐项改定的最终样式，新卡复制它。相对 600030 母版（v2.1 基准）的增补：版面加宽 1600、顶部一行 4 个分色小块（监控价 金 / 委托价 墨 / 仓位 绿 / 有效期 红）、价位阶梯 v4（两行标签 + 28 根示意 K 线 + 出卡收盘价灰虚线）、09 回测 KPI 四格与精简文案、08 手续费按年切换 + 条动画、整页滚动入场动效 + 净值线浅呼吸。**数据接口、每个数字的计算口径、样式逐项清单见 `references/pack-data-pipeline.md`**。
+
+**模板是母版卡，不是从零写 HTML**：`samples/2026-12-20_中信证券_600030_参数包.html` 是 v2.1 母版（米色纸质感、衬线大标题、编号面板 01-09、价位阶梯 SVG、预渲染双轴回测图）。生成新卡 = 复制母版 → 用当日数据替换全部数字与图表 → 自检。**禁止另起炉灶写新样式**——视觉范式已由用户定稿，改版式必须先问。
 
 **版式基线（2026-12-21 定稿「去外框大字版」，母版已升级，新卡不得回退小字旧样式）**：
-- 无外框：`.sheet{max-width:920px;margin:0 auto}`（不要 background / border / border-radius / box-shadow），内容直接落在米色纸底 `#f6f3ec` 上；`body{padding:34px 20px 56px;font-size:15.5px}`；内层小卡（价签、挂法卡、KPI、区间格等）保留各自的浅白底拉层级
+- 无外框：`.sheet{margin:0 auto}`（不要 background / border / border-radius / box-shadow），内容直接落在米色纸底 `#f6f3ec` 上；v2.1.2 起 `.sheet{max-width:1600px}`（600030 母版仍 920）、`body{padding:34px 28px 56px;font-size:15.5px}`、`.grid{grid-template-columns:minmax(380px,32%) 1fr}`；内层小卡（价签、挂法卡、KPI、区间格等）保留各自的浅白底拉层级
 - 字号：正文/说明最低 13.5px（仅未使用的 `.tbl thead th` 12px 与装饰箭头 11px 例外）；面板标题 15px；价签值 37px；成仓表 15.5px / 表头 13.5px；05 路径正文 14.5px；06 结局正文 14.5px
 - 次要文字 `--ink3:#666b75`（不再用 #8b8f99）；标题字距 .08em 左右、行距 1.7
 - 内联 SVG 字号：价位阶梯 13.5–15.5；回测图轴刻度 13.5、端点值 15 / 13.5、年份与日期 13，次要色 `#666b75`
@@ -378,6 +382,8 @@ python scripts/calc_params.py /path/to/cond_input.json
 - `references/agent-adapters.md`：跨 agent 安装路径、工具名映射、无 MCP 降级、验证清单
 - `references/backtest-method.md`：条件单历史回放方法（逐日滚动、成交/出场假设、与一创智能交易的对应、已知局限）
 - `references/product-pack.md`：对外参数包模板（成仓口径、七件套、App 字段、发布与同步频率、教学清单、合规边界）
+- `references/pack-data-pipeline.md`：**参数包数据接口与计算链路**（东财前复权 K 线 / 新浪实时 / 交易日历接口，calc_params 输入组装，同卡回测 → 净值·胜率·回撤·区间收益·手续费·阶梯坐标口径，v2.1.2 样式与动效要点、自检清单）
+- `samples/2026-12-21_金山办公_688111_参数包.html`：v2.1.2 定稿样板卡（最新样式基准，新卡复制它）
 - `references/showcase-deck.md`：对外展示 HTML 标准（16 屏结构、暖纸编辑式 design token、槽位表、生成流程、红线）；与参数包 HTML 的区别见该文
 - `assets/showcase/showcase-template.html`：对外展示 HTML 标准模板（复制即用，内联 SVG + 交互 JS）
 - `scripts/backtest.py`：条件单历史回放引擎（`--rules` 单规则重放），产出 `回测报告/` 的 md / csv / json
