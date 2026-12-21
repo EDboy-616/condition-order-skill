@@ -2,19 +2,20 @@
 <html lang="zh-CN">
 <head>
 <!--
-  condition-order-skill · 对外展示 HTML 标准模板 v1.15  (assets/showcase/showcase-template.html)
+  condition-order-skill · 对外展示 HTML 标准模板 v1.16  (assets/showcase/showcase-template.html)
   ───────────────────────────────────────────────────────────────────────────────
   用法：复制本文件 → 展示页/YYYY-MM-DD_对外展示.html → 按 references/showcase-deck.md 的槽位表替换 {{槽位}}。
-  固定 16 屏：p0 封面 / p1 PART1 / p1a 1.1 skill原理 / p1b 1.2 参数六步 / p1c 1.3 K线 /
+  固定 17 屏：p0 封面 / p1 PART1 / p1a 1.1 skill原理 / p1b 1.2 参数六步 / p1c 1.3 K线 /
              p2 PART2 / p2a 2.1 六问六答 / p2b 2.2 自动滚动 / p3 PART3 /
-             p3a 3.1 标的B回测 / p3b 3.2 标的A回测 / p4 PART4 /
+             p3a 3.1 标的B回测 / p3b 3.2 标的A回测 / p3c 3.3 标的C回测 / p4 PART4 /
              p4a 4.1 入口 / p4b 4.2 定价买入 / p4c 4.3 止盈止损 / p5 总结
   数据槽位：{{DATE}} {{TRIGGER}} {{STOP}} {{TP}} {{ATR}} {{RISK_PS}} {{REWARD_PS}}
            {{TP_PCT}} {{STOP_PCT}} {{SHARES_50W}} {{POSITION}} {{HOLD_DAYS}} {{REVIEW_MMDD}}
-           {{KLINE_N}} {{BT_RANGE}} {{BT_A_*}} {{BT_B_*}}（另：{{REVIEW_MM}} / {{REVIEW_DD}} 由 {{REVIEW_MMDD}} 拆出——12 / 25，给总结屏日历图标用）
-  图/数据槽位：{{SVG_KLINE}}（1.3 K 线内联 SVG） {{IMG_STEP1~3}}（手机实拍 base64） {{SVG_BT_A}} {{SVG_BT_B}}（回测双轴图）
+           {{KLINE_N}} {{BT_RANGE}} {{BT_C_RANGE}} {{BT_A_*}} {{BT_B_*}} {{BT_C_*}}（另：{{REVIEW_MM}} / {{REVIEW_DD}} 由 {{REVIEW_MMDD}} 拆出——12 / 25，给总结屏日历图标用）
+  图/数据槽位：{{SVG_KLINE}}（1.3 K 线内联 SVG） {{IMG_STEP1~3}}（手机实拍 base64） {{SVG_BT_A}} {{SVG_BT_B}} {{SVG_BT_C}}（回测双轴图）
               <script id="bt-data" type="application/json"> 里的净值/股价序列 + nlo/nhi/plo/phi（3.x 十字线悬停读数用）
   总结屏 p5（v1.15）：换暖纸线稿风「拟物小物件」三连图标（复用 .part-art 的 .pa-d/.pa-f/.pa-n/.pa-p 与 .on 观察器）：① 挂买单＝手机 + 「定价买入」表单（监控价 {{TRIGGER}}）+ 迷你走势回落到金色触发线打点 + 金色「挂单」按钮；② 成交挂卖单＝「止盈止损」委托单（止盈 {{TP}} / +{{TP_PCT}} 红、止损 {{STOP}} / −{{STOP_PCT}} 绿）+ 右上角金圈 ✓ 印章；③ 到期撤单＝撕页日历（{{REVIEW_MM}}月 / 大号 {{REVIEW_DD}} + 红圈圈住 + 「截止日」）+ 金色轮换弧线箭头；图标间金色虚线箭头；下方 .endfoot：宋体结语 + 4 枚浅色胶囊（不再用深色底）
+  3.x 三只标的（v1.16）：PART 3 从两只加到三只——新增 p3c「3.3 标的C · 办公软件龙头」（同款 09 回测块：图例 + 双轴图 {{SVG_BT_C}} + 4 KPI + 6 档区间收益，区间 {{BT_C_RANGE}}＝2022-01 ~ 2026-12 共 5 年，与 A/B 的 4 年半不同故单独一个槽位）；PART 3 配图从两条净值曲线加到三条（红/金/绿 + 三枚图例 + 三个末端圆点）；3.1 / 3.2 / 3.3 标题去掉「（已脱敏）」后缀——脱敏只靠图上背景水印「已 脱 敏 · D E M O」，标题只写 标的X · 行业别称；bt-data 增加 C 组（nlo 95 / nhi 140 / plo 140 / phi 540）
   1.3 说明卡（v1.13）：下方两张卡换成「图例三行 + 编号三行」——左卡每条线 = 与图上同款虚线样条 + 黑体「线名 价格」+ 说明（不再用金/绿/红彩色字块），右卡 01/02/03 金色编号三行 + 尾注
   1.3 K 线（v1.11）：行情窗口 2026-04-13 ~ 06-18（46 根：横盘→拉升 27.4→回踩 05-28 跌破 25.07 触发→次日 26.34 越过止盈→再涨 27.5）；止盈区 / 止损区 色带 + 右侧「盈亏比尺」（红 0.50 / 绿 0.32 同比例）+ 顶部盈亏比徽标；三条策略线仍全虚；金三角标在跌破触发价那根，次日越过止盈打红点
   2.2 自动滚动（v1.9）：原来的 5 格横排流水线 + 说明卡，改成左图右字五步 .flow > .frow（复用 .tlsec .rv / .vsvg 自绘：5 张 420×220 小图——参数卡发信号 / 手机两张委托单 / 云端监测跌破触发线 / 到期作废章 / 双弧循环箭头）
@@ -622,10 +623,10 @@ body{background:var(--paper);color:var(--ink);font-family:"PingFang SC","Microso
   <div class="pwrap">
     <div class="ptxt">
       <div class="pl">PART 3</div>
-      <h3>真实回测：两只票，4 年半，同一条规则</h3>
-      <p>从 2022-06 到 2026-12，逐日滚动、只用当天看得到的数据（无未来函数），扣完费用看净值。</p>
+      <h3>真实回测：三只票，近 5 年，同一条规则</h3>
+      <p>从 2022 到 2026，三只票各跑自己的一段行情（4 年半到 5 年），逐日滚动、只用当天看得到的数据（无未来函数），扣完费用看净值。</p>
     </div>
-    <!-- PART 3 抽象配图：网格 + 100 基准虚线 + 两条净值曲线 -->
+    <!-- PART 3 抽象配图：网格 + 100 基准虚线 + 三条净值曲线（红 / 金 / 绿） -->
     <svg class="part-art" viewBox="0 0 520 380" aria-hidden="true" focusable="false">
       <defs>
         <linearGradient id="paArea3" x1="0" y1="0" x2="0" y2="1">
@@ -654,6 +655,8 @@ body{background:var(--paper);color:var(--ink);font-family:"PingFang SC","Microso
         <rect x="76" y="37" width="22" height="5" rx="2.5" fill="#d9cfb9"/>
         <line x1="110" y1="40" x2="132" y2="40" stroke="#a8834a" stroke-width="2.4" stroke-linecap="round"/>
         <rect x="138" y="37" width="18" height="5" rx="2.5" fill="#d9cfb9"/>
+        <line x1="170" y1="40" x2="192" y2="40" stroke="#1e7d54" stroke-width="2.4" stroke-linecap="round"/>
+        <rect x="198" y="37" width="18" height="5" rx="2.5" fill="#d9cfb9"/>
       </g>
       <!-- 100 基准虚线 -->
       <line class="pa-f" style="--dly:.5s" x1="44" y1="236" x2="492" y2="236" stroke="#c0392b" stroke-width="1.4" stroke-dasharray="5 6" opacity=".32"/>
@@ -662,10 +665,13 @@ body{background:var(--paper);color:var(--ink);font-family:"PingFang SC","Microso
       <path class="pa-d" pathLength="1" style="--dly:.45s;--dur:1.5s" d="M44 300 C92 288 106 252 148 258 C190 264 204 212 246 216 C288 220 300 164 342 160 C384 156 402 128 440 118 C452 114 462 110 474 104" fill="none" stroke="#c0392b" stroke-width="2.8" stroke-linecap="round"/>
       <!-- 金色净值曲线 -->
       <path class="pa-d" pathLength="1" style="--dly:.65s;--dur:1.5s" d="M44 306 C100 300 122 280 162 280 C202 280 214 248 252 240 C290 232 310 204 350 190 C390 176 420 146 456 134 C462 132 466 132 472 130" fill="none" stroke="#a8834a" stroke-width="2.4" stroke-linecap="round"/>
+      <!-- 绿色净值曲线（第三只标的） -->
+      <path class="pa-d" pathLength="1" style="--dly:.85s;--dur:1.4s" d="M44 312 C96 306 118 292 156 294 C196 296 214 272 250 268 C286 264 306 240 342 234 C378 228 398 196 434 182 C452 174 462 162 470 152" fill="none" stroke="#1e7d54" stroke-width="2.4" stroke-linecap="round"/>
       <!-- 末端圆点 -->
       <circle cx="474" cy="104" r="11" fill="none" stroke="#c0392b" stroke-width="1.6" opacity=".3" class="pa-p" style="--pdly:1.95s"/>
       <circle cx="474" cy="104" r="5.5" fill="#c0392b" stroke="#fffdf8" stroke-width="2" class="pa-f" style="--dly:1.95s"/>
       <circle cx="472" cy="130" r="5" fill="#a8834a" stroke="#fffdf8" stroke-width="2" class="pa-f" style="--dly:2.02s"/>
+      <circle cx="470" cy="152" r="5" fill="#1e7d54" stroke="#fffdf8" stroke-width="2" class="pa-f" style="--dly:2.2s"/>
       <!-- 时间轴刻度 -->
       <g class="pa-f" style="--dly:.8s;--dur:.8s">
         <line x1="44" y1="320" x2="44" y2="328" stroke="#d9d2c3" stroke-width="1.6"/>
@@ -684,7 +690,7 @@ body{background:var(--paper);color:var(--ink);font-family:"PingFang SC","Microso
 </section>
 
 <section class="slide" id="p3a">
-  <div class="slide-head"><span class="no">3.1</span><h2>标的B · 周期航运蓝筹（已脱敏）</h2><span class="sub">{{BT_RANGE}} · {{BT_B_N}} 笔</span></div>
+  <div class="slide-head"><span class="no">3.1</span><h2>标的B · 周期航运蓝筹</h2><span class="sub">{{BT_RANGE}} · {{BT_B_N}} 笔</span></div>
   <div class="chart-legend">
     <span><i style="background:linear-gradient(90deg,#c0392b 0 58%,#1e7d54 58% 100%)"></i>策略净值<em class="lgn">跌破 100 显示绿色</em></span>
     <span><i style="background:#9aa1ab"></i>标的B 收盘价</span>
@@ -712,7 +718,7 @@ body{background:var(--paper);color:var(--ink);font-family:"PingFang SC","Microso
 </section>
 
 <section class="slide" id="p3b">
-  <div class="slide-head"><span class="no">3.2</span><h2>标的A · 券商龙头（已脱敏）</h2><span class="sub">{{BT_RANGE}} · {{BT_A_N}} 笔</span></div>
+  <div class="slide-head"><span class="no">3.2</span><h2>标的A · 券商龙头</h2><span class="sub">{{BT_RANGE}} · {{BT_A_N}} 笔</span></div>
   <div class="chart-legend">
     <span><i style="background:linear-gradient(90deg,#c0392b 0 58%,#1e7d54 58% 100%)"></i>策略净值<em class="lgn">跌破 100 显示绿色</em></span>
     <span><i style="background:#9aa1ab"></i>标的A 收盘价</span>
@@ -736,6 +742,34 @@ body{background:var(--paper);color:var(--ink);font-family:"PingFang SC","Microso
         <div class="per"><div class="k">近1年</div><div class="v pos">{{BT_A_P4}}</div></div>
         <div class="per"><div class="k">近2年</div><div class="v pos">{{BT_A_P5}}</div></div>
         <div class="per"><div class="k">近3年</div><div class="v pos">{{BT_A_P6}}</div></div>
+      </div>
+</section>
+
+<section class="slide" id="p3c">
+  <div class="slide-head"><span class="no">3.3</span><h2>标的C · 办公软件龙头</h2><span class="sub">{{BT_C_RANGE}} · {{BT_C_N}} 笔</span></div>
+  <div class="chart-legend">
+    <span><i style="background:linear-gradient(90deg,#c0392b 0 58%,#1e7d54 58% 100%)"></i>策略净值<em class="lgn">跌破 100 显示绿色</em></span>
+    <span><i style="background:#9aa1ab"></i>标的C 收盘价</span>
+  </div>
+  <div class="chart-wrap" data-bt="C">
+    <div class="mask-tag">已 脱 敏 · D E M O</div>
+    <div class="chart-slot">{{SVG_BT_C}}</div>
+    <div class="cross-v"></div>
+  </div>
+  <div class="kpis">
+    <div class="kpi"><div class="k">净值</div><div class="v">{{BT_C_NET}}<span class="s">{{BT_C_NETPCT}}</span></div></div>
+    <div class="kpi"><div class="k">胜率</div><div class="v">{{BT_C_WIN}}%<span class="s">{{BT_C_WINS}} / {{BT_C_N}}</span></div></div>
+    <div class="kpi"><div class="k">最大回撤</div><div class="v">{{BT_C_DD}}%</div></div>
+    <div class="kpi"><div class="k">成交笔数</div><div class="v">{{BT_C_N}}<span class="s">笔</span></div></div>
+  </div>
+  <div class="chart-sub">区间收益（净值）</div>
+      <div class="periods">
+        <div class="per"><div class="k">近1月</div><div class="v neg">{{BT_C_P1}}</div></div>
+        <div class="per"><div class="k">近3月</div><div class="v neg">{{BT_C_P2}}</div></div>
+        <div class="per"><div class="k">近6月</div><div class="v pos">{{BT_C_P3}}</div></div>
+        <div class="per"><div class="k">近1年</div><div class="v neg">{{BT_C_P4}}</div></div>
+        <div class="per"><div class="k">近2年</div><div class="v neg">{{BT_C_P5}}</div></div>
+        <div class="per"><div class="k">近3年</div><div class="v neg">{{BT_C_P6}}</div></div>
       </div>
 </section>
 
@@ -943,7 +977,7 @@ body{background:var(--paper);color:var(--ink);font-family:"PingFang SC","Microso
 </section>
 
 </div>
-<script type="application/json" id="bt-data">{"A": {"dates": [], "net": [], "px": []}, "B": {"dates": [], "net": [], "px": []}}</script>
+<script type="application/json" id="bt-data">{"A": {"dates": [], "net": [], "px": []}, "B": {"dates": [], "net": [], "px": []}, "C": {"dates": [], "net": [], "px": []}}</script>
 <script>
 addEventListener('scroll',function(){
   var h=document.documentElement;
