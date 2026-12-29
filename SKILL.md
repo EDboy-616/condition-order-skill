@@ -243,8 +243,8 @@ python scripts/calc_params.py /path/to/cond_input.json
 
 流程（在 5 的 md 落盘之后）：
 
-1. 选中方案后跑同卡回测：`python scripts/backtest.py <bt_input> --rules <rule>`（rule 与选中方案一致），得同卡明细 CSV；样本期尽量拉满母版规格（约 4 年半日线）。
-2. 用母版卡的净值重放口径算 KPI：信号日序 + fill/exit 索引挡坑（与 `backtest.non_overlap()` 同构）、2 成仓复利、扣费用；净值点按出场日对齐价格线，悬停空位用前值填充。
+1. 选中方案后跑同卡回测：`python scripts/backtest.py <bt_input> --rules <rule>`（rule 与选中方案一致）——按「一期一卡」单账户串行（触发窗口 i+1…到期日前一交易日、到期日收盘强制平仓、下一期只能在到期日收盘出；观察日空仓 5 个交易日后复核；净值成仓%复利、起点 100），得同卡明细 CSV；样本期尽量拉满母版规格（约 4 年半日线）。
+2. 用回测输出的「一期一卡」明细算 KPI：直接按每期 `pos_pct` 与 `pnl ÷ (order_price × shares)` 做「成仓%复利」重放（`eq *= 1 + pos_pct/100 × 收益率`，扣费用）；净值点按出场日对齐价格线，悬停空位用前值填充。
 3. 复制母版卡，替换：标题/期号/顶部四小块（监控价 · 委托价 · 仓位 · 有效期 hold_days 与到期日）/价位阶梯 SVG（三条价位线 + 收盘虚线按显示范围重算 y）/成仓表/挂法幅度/时间表/作废/路径/三结局/08 手续费（按同卡明细 CSV 的 fill_px · shares · exit_px 重算，按建仓日分年）/回测图标题/KPI 四格/区间收益六档/回测 SVG 本体（净值线按 100 拆色）/JS 里的 `var DATES=..., NET=..., PRICE=...` 整行（NET 必须与 DATES 等长对齐，空位前值填充）与 `yNet/yPrice` 轴范围。
 4. 自检（任一命中不得交付）：禁词（客户/投顾/讲解课/模拟/胜率/期望）零命中；母版数字零残留（旧价位/旧股数/旧净值）；JS 无头执行通过且 `yNet(期末净值)` 与静态 SVG 末点 y 一致；NET/PRICE/DATES 三数组等长。
 
@@ -446,7 +446,7 @@ python scripts/calc_params.py /path/to/cond_input.json
 - `references/input-schema.md`：输入 JSON 字段
 - `references/a-share-rules.md`：T+1、价格笼子、涨跌停、除权、ETF 差异
 - `references/agent-adapters.md`：跨 agent 安装路径、工具名映射、无 MCP 降级、验证清单
-- `references/backtest-method.md`：条件单历史回放方法（逐日滚动、成交/出场假设、与一创智能交易的对应、已知局限）
+- `references/backtest-method.md`：条件单历史回放方法（一期一卡单账户串行、成交/出场假设、与一创智能交易的对应、已知局限）
 - `references/product-pack.md`：对外参数包模板（成仓口径、七件套、App 字段、发布与同步频率、教学清单、合规边界）
 - `references/pack-data-pipeline.md`：**参数包数据接口与计算链路**（数据接口分级：主力腾讯前复权日线 + 60 分钟 / 新浪实时报价 / 交易日历；备用 baostock、eltdx、akshare 腾讯/新浪函数；calc_params 输入组装，同卡回测 → 净值·胜率·回撤·区间收益·手续费·阶梯坐标口径，v2.1.6 定稿样式与动效要点、自检清单）
 - `scripts/fetch_data.py`：**免费取数脚本**（纯标准库：腾讯前复权日线 / 60 分钟 + 新浪实时报价 + 交易日历；腾讯失败自动切 baostock 备用）

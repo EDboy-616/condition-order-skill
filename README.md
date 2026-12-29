@@ -110,7 +110,7 @@ python scripts/install.py --agent workbuddy --dry-run
 | 历史回测图 | 双轴标准坐标系：左轴策略净值（起点 100）、右轴股价；十字游标悬停读数；区间收益六档（近 1/3/6 月、1/2/3 年） |
 | 使用路径 | 对照智富通 App 四步：一次性开通 → 每期挂定价买入 → 成交当天挂止盈止损 → 到期撤单/换新期；触发止盈/止损无需任何动作 |
 
-**回测口径（无未来函数）**：从样本起点逐日滚动，第 i 天的方案只用 ≤i 的数据；按当期算出的有效期回放成交与出场；一笔离场后才开下一笔，固定成仓复利，全程扣佣金/印花税/过户费。日线近似，未计涨跌停、停牌与滑点；**历史回测不代表未来，不作收益承诺，内部数据不外发。**
+**回测口径（无未来函数）**：一期一卡、单账户串行——第 i 天收盘出卡只用 ≤i 的数据，次日到第 hold_days 个交易日（到期日）收盘为一期；触发窗口到到期日前一交易日（到期日当天不再接新买），到期日只做出场/结算并收盘平仓，下一期只能在到期日收盘再出；观察日空仓、5 个交易日后复核；净值按成仓% 复利，全程扣佣金/印花税/过户费。日线近似，未计涨跌停、停牌与滑点；**历史回测不代表未来，不作收益承诺，内部数据不外发。**
 
 滚动机制：同一标的同时只挂 1 期；到期未成交自动作废，收到新一期参数按新参数重挂即可，客户不做任何手工记录。
 
@@ -174,7 +174,7 @@ python scripts/install.py --agent workbuddy --dry-run
 | [input-schema.md](references/input-schema.md) | 输入 JSON 字段 |
 | [pitfalls.md](references/pitfalls.md) | 坑点库 17 条 + 交付前必问 5 句 |
 | [a-share-rules.md](references/a-share-rules.md) | T+1、价格笼子、涨跌停、除权、ETF 差异 |
-| [backtest.py](scripts/backtest.py) · [backtest-method.md](references/backtest-method.md) | 历史回放引擎与口径（逐日滚动、费用、T+1、一创约束、已知局限） |
+| [backtest.py](scripts/backtest.py) · [backtest-method.md](references/backtest-method.md) | 历史回放引擎与口径（一期一卡单账户串行、费用、T+1、一创约束、已知局限） |
 | [product-pack.md](references/product-pack.md) | 对外参数包模板：成仓口径、七件套、App 字段、发布/同步频率、教学与合规边界 |
 | [showcase-deck.md](references/showcase-deck.md) · [showcase-template.html](assets/showcase/showcase-template.html) | 对外展示 HTML 标准：29 屏长页结构、设计 token、槽位表、自检清单 + 42 页演示版与 PPT 导出规范（与参数包 HTML 区分） |
 | [CHANGELOG.md](CHANGELOG.md) | 版本记录 |

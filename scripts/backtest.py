@@ -11,16 +11,19 @@ input.json 字段（只需日线，按 input-schema.md 的 K 线格式）:
     m60_proxy: bool，默认 true —— 历史回放没有 60 分钟数据时，用近 20 日
                日线切片构造代理摆动点（详见 references/backtest-method.md）
 
-回放规则（对齐一创智富通「智能交易」真实约束，资料见 references/backtest-method.md）：
-  - 历史每个交易日收市后，用当天及以前的数据按 calc_params 规则重算四套方案，
-    再按技能的选择规则选出当天唯一方案；不使用任何未来数据。
-  - 次日开始挂「定价买入」：有效期为方案的 hold_days 个交易日；
-    盘中最低价 <= 触发价视为触发并按委托价成交（跌空按更低价）。
-  - 成交次日起（T+1）监控出场，窗口到信号日 + hold_days 个交易日为止：
+回放规则（一期一卡 · 单账户串行，对齐一创智富通「智能交易」真实约束，见 references/backtest-method.md）：
+  - 第 i 个交易日收市后，用当天及以前的数据按 calc_params 规则重算候选方案，
+    再按技能的选择规则选出本期唯一方案；不使用任何未来数据。
+  - 本期有效期 = hold_days 个交易日：触发窗口 i+1 … i+hold_days−1（到期日当天不再
+    接新买：A 股 T+1，最后一天买进当天卖不掉，就做不到「下一期开始前一定空仓」）；
+    盘中最低价 <= 触发价视为触发并按委托价成交（跳空按更低价）。
+  - 成交次日起（T+1）监控出场，最晚看到到期日（i+hold_days）收盘：
     开盘跳空越过止损/止盈按开盘价成交；同日两个价都摸到按「先止损」算。
-  - 窗口结束仍未出场 → 按到期日收盘价平仓；若最后一天才成交 → 记「到期未平」。
+  - 到期日收盘仍持仓 → 按收盘价平仓。下一期只能从到期日收盘再出，
+    期间无论止盈、止损还是未触发，都不再开新期（期与期不重叠）。
+  - 没有可执行方案（观察）→ 空仓，5 个交易日后复核（与复核日同节奏）。
   - 全程扣佣金（万 1，最低 5 元）、过户费 0.001%（双向）、印花税 0.05%（卖出）。
-  - 每个交易日只计一套方案；同时输出「不重叠口径」（一笔成交后到出场前不再开新单）。
+  - 净值按成仓% 复利：eq *= 1 + 当期仓位% × pnl/(order_price×shares)。
 
 不构成投资建议，历史统计不代表未来。
 """
@@ -183,7 +186,11 @@ def leg_fee(px, shares, is_sell):
 
 
 def simulate(bars, i, out):
-    """以第 i 根（信号日收盘）为起点回放一笔。返回 dict 或 None(尾部数据不足)。"""
+    """以第 i 根（信号日收盘）为起点回放「一期」。返回 dict 或 None（尾部不足一整期）。
+
+    一期一卡：触发窗口 i+1 … end−1（到期日当天不再接新买）；出场窗口 = 成交次日 … end；
+    end 收盘仍持仓 → 到期平仓。end = i + hold_days 即到期日，下一期只能从 end 收盘再出。
+    """
     plan = out["plan"]
     hd = int(plan["hold_days"])
     n = len(bars)
@@ -197,13 +204,14 @@ def simulate(bars, i, out):
         "signal_date": bars[i]["date"], "rule": out["_rule"],
         "trigger": r2(trig), "order_price": r2(op), "stop": r2(stop),
         "take_profit": r2(tp), "shares": shares, "hold_days": hd,
+        "pos_pct": out.get("metrics", {}).get("position_pct"),
         "fill_date": "", "fill_px": "", "exit_date": "", "exit_px": "",
         "outcome": "", "fees": 0.0, "pnl": 0.0, "R": "", "exit_idx": None,
         "fill_idx": None,
     }
     fill_idx = None
     fill_px = None
-    for d in range(i + 1, end + 1):
+    for d in range(i + 1, end):            # 到期日当天不再接新买
         b = bars[d]
         if b["low"] <= trig:
             fill_idx, fill_px = d, min(op, b["open"])
@@ -213,27 +221,24 @@ def simulate(bars, i, out):
         return rec
     rec["fill_date"], rec["fill_px"], rec["fill_idx"] = (
         bars[fill_idx]["date"], r2(fill_px), fill_idx)
-    if fill_idx == end:
-        exit_idx, exit_px, outcome = end, bars[end]["close"], "到期未平"
-    else:
-        exit_idx = exit_px = outcome = None
-        for d in range(fill_idx + 1, end + 1):
-            b = bars[d]
-            if b["open"] <= stop:
-                outcome, exit_px, exit_idx = "止损", b["open"], d
-                break
-            if b["open"] >= tp:
-                outcome, exit_px, exit_idx = "止盈", b["open"], d
-                break
-            hit_stop, hit_tp = b["low"] <= stop, b["high"] >= tp
-            if hit_stop:                       # 同日两者都中 → 按先止损（保守）
-                outcome, exit_px, exit_idx = "止损", stop, d
-                break
-            if hit_tp:
-                outcome, exit_px, exit_idx = "止盈", tp, d
-                break
-        if outcome is None:
-            outcome, exit_px, exit_idx = "到期平仓", bars[end]["close"], end
+    exit_idx = exit_px = outcome = None
+    for d in range(fill_idx + 1, end + 1):
+        b = bars[d]
+        if b["open"] <= stop:
+            outcome, exit_px, exit_idx = "止损", b["open"], d
+            break
+        if b["open"] >= tp:
+            outcome, exit_px, exit_idx = "止盈", b["open"], d
+            break
+        hit_stop, hit_tp = b["low"] <= stop, b["high"] >= tp
+        if hit_stop:                       # 同日两者都中 → 按先止损（保守）
+            outcome, exit_px, exit_idx = "止损", stop, d
+            break
+        if hit_tp:
+            outcome, exit_px, exit_idx = "止盈", tp, d
+            break
+    if outcome is None:
+        outcome, exit_px, exit_idx = "到期平仓", bars[end]["close"], end
     fee_b = leg_fee(fill_px, shares, False)
     fee_s = leg_fee(exit_px, shares, True)
     fees = r2(fee_b + fee_s)
@@ -251,8 +256,7 @@ def simulate(bars, i, out):
 
 def stats(rows, equity):
     filled = [r for r in rows if r["outcome"] not in ("未触发",)]
-    cnt = {"总信号": len(rows), "未触发": 0, "止盈": 0, "止损": 0,
-           "到期平仓": 0, "到期未平": 0}
+    cnt = {"期数": len(rows), "未触发": 0, "止盈": 0, "止损": 0, "到期平仓": 0}
     for r in rows:
         cnt[r["outcome"]] = cnt.get(r["outcome"], 0) + 1
     wins = cnt.get("止盈", 0)
@@ -274,29 +278,19 @@ def stats(rows, equity):
     }
 
 
-def equity_curve(rows, equity):
+def equity_curve(rows, base=100.0):
+    """成仓% 复利净值：每期结算 eq *= 1 + (pos_pct/100) × pnl/(order_price×shares)。"""
     filled = [r for r in rows if r["outcome"] not in ("未触发",) and r["exit_idx"] is not None]
-    filled.sort(key=lambda r: (r["exit_idx"], r["signal_date"]))
-    curve, eq, peak, mdd = [], float(equity), float(equity), 0.0
+    curve, eq, peak, mdd = [], float(base), float(base), 0.0
     for r in filled:
-        eq = round(eq + r["pnl"], 2)
+        notional = float(r["order_price"]) * int(r["shares"])
+        frac = float(r.get("pos_pct") or 0.0) / 100.0
+        if notional > 0 and frac > 0:
+            eq = eq * (1.0 + frac * float(r["pnl"]) / notional)
         peak = max(peak, eq)
-        mdd = max(mdd, peak - eq)
-        curve.append({"date": r["exit_date"], "equity": eq})
-    return curve, r2(mdd), r2(eq)
-
-
-def non_overlap(rows):
-    chosen, block_until = [], -1
-    for r in rows:
-        if r["fill_idx"] is None:
-            continue  # 未触发不占坑
-        if r["fill_idx"] <= block_until:
-            continue
-        chosen.append(r)
-        if r["exit_idx"] is not None:
-            block_until = r["exit_idx"]
-    return chosen
+        mdd = max(mdd, (peak - eq) / peak * 100.0)
+        curve.append({"date": r["exit_date"], "equity": round(eq, 2)})
+    return curve, round(mdd, 2), round(eq, 2)
 
 
 def hold_bin(hd):
@@ -316,7 +310,9 @@ def write_report(res, out_dir, tag):
     base = os.path.join(out_dir, tag)
     s = res["summary"]
     c = s["counts"]
-    eq = res["equity"]["equity"]
+    eq0 = res["equity"]["base"]
+    net_final = res["equity"]["final"]
+    mdd = res["equity"]["max_drawdown"]
 
     def m2(x):
         return "{:,.2f}".format(x) if isinstance(x, (int, float)) else "—"
@@ -325,44 +321,46 @@ def write_report(res, out_dir, tag):
         return ("%s%%" % x) if x is not None else "—"
     L = []
     A = L.append
-    A("# %s %s 条件单历史回放" % (res["name"], res["code"].replace("sh", "").replace("sz", "")))
-    A("%s | 样本 %s ~ %s | 权益 %s 元 | 信号日 %d 个 | 有效方案 %d 个"
+    A("# %s %s 条件单历史回放（一期一卡）" % (res["name"], res["code"].replace("sh", "").replace("sz", "")))
+    A("%s | 样本 %s ~ %s | 初始权益 %s 元 | 交易日 %d 个 | 有方案 %d 期 | 观察 %d 次"
       % (res["as_of"], res["sample"]["start"], res["sample"]["end"],
-         "{:,.0f}".format(eq), res["sample"]["signal_days"], s["有效方案日"]))
+         "{:,.0f}".format(res["settings"]["equity"]), res["sample"]["bars"],
+         s["期数"], s["观察次数"]))
     A("")
     A("## 一句话结论")
-    A("样本期 %s 个信号日里选出有效方案 %d 天，实际成交 %d 笔：止盈 %d、止损 %d、到期平仓 %d、到期未平 %d，"
-      "胜率 %s，平均每笔 %s 元，累计 %s 元（占初始权益 %s%%）。"
-      % (res["sample"]["signal_days"], s["有效方案日"], s["成交笔数"],
-         c.get("止盈", 0), c.get("止损", 0), c.get("到期平仓", 0), c.get("到期未平", 0),
-         pc(s["胜率%"]), m2(s["平均盈亏元"]), m2(s["累计盈亏元"]), s["累计收益率%"]))
+    A("%d 期里有 %d 期成交（止盈 %d、止损 %d、到期平仓 %d），未触发 %d 期；"
+      "胜率 %s，期末净值 %s（%+.2f%%），最大回撤 %s%%。"
+      % (s["期数"], s["成交笔数"], c.get("止盈", 0), c.get("止损", 0), c.get("到期平仓", 0),
+         c.get("未触发", 0), pc(s["胜率%"]), net_final, net_final - eq0, mdd))
     A("")
-    A("## 总览（重叠口径：每天一套方案，信号可重叠）")
+    A("## 总览（一期一卡：单账户串行，期与期不重叠）")
     A("| 指标 | 数值 |")
     A("|---|---|")
-    A("| 有效方案日 / 未触发 / 成交 | %d / %d / %d |" % (s["有效方案日"], c.get("未触发", 0), s["成交笔数"]))
-    A("| 止盈 / 止损 / 到期平仓 / 到期未平 | %d / %d / %d / %d |"
-      % (c.get("止盈", 0), c.get("止损", 0), c.get("到期平仓", 0), c.get("到期未平", 0)))
-    A("| 胜率（止盈÷成交） | %s |" % pc(s["胜率%"]))
-    A("| 平均每笔盈亏 / 中位数 / 平均R | %s 元 / %s 元 / %s |"
+    A("| 有方案期数 / 观察次数 | %d / %d |" % (s["期数"], s["观察次数"]))
+    A("| 成交 / 未触发 | %d / %d |" % (s["成交笔数"], c.get("未触发", 0)))
+    A("| 止盈 / 止损 / 到期平仓 | %d / %d / %d |"
+      % (c.get("止盈", 0), c.get("止损", 0), c.get("到期平仓", 0)))
+    A("| 胜率（止盈 ÷ 成交） | %s |" % pc(s["胜率%"]))
+    A("| 平均每期盈亏 / 中位数 / 平均R（50 万权益口径） | %s 元 / %s 元 / %s |"
       % (m2(s["平均盈亏元"]), m2(s["盈亏中位数元"]), s["平均R"]))
-    A("| 最大单笔盈利 / 最大单笔亏损 | %s / %s 元 |" % (m2(s["最大单笔盈利"]), m2(s["最大单笔亏损"])))
-    A("| 累计盈亏 / 收益率（对权益） | %s 元 / %s%% |" % (m2(s["累计盈亏元"]), s["累计收益率%"]))
-    A("| 期末权益 / 最大回撤 | {:,.0f} 元 / {:,.0f} 元 |".format(
-        res["equity"]["final"], res["equity"]["max_drawdown"]))
+    A("| 最大单期盈利 / 最大单期亏损（50 万权益口径） | %s / %s 元 |"
+      % (m2(s["最大单笔盈利"]), m2(s["最大单笔亏损"])))
+    A("| 期末净值 / 最大回撤（成仓%% 复利，起点 100） | %s / %s%% |" % (net_final, mdd))
+    A("| 累计盈亏 / 收益率（50 万固定权益参考，不复利） | %s 元 / %s%% |"
+      % (m2(s["累计盈亏元"]), s["累计收益率%"]))
     A("")
-    A("## 分规则表现（各规则只在通过筛选的日子里计一笔）")
-    A("| 规则 | 有效方案 | 成交 | 止盈 | 止损 | 到期 | 胜率 | 平均盈亏 | 累计盈亏 |")
+    A("## 分规则表现（只统计被选中的期）")
+    A("| 规则 | 选中期数 | 成交 | 止盈 | 止损 | 到期 | 胜率 | 平均盈亏 | 累计盈亏 |")
     A("|---|---|---|---|---|---|---|---|---|")
     for k, v in res["per_rule"].items():
-        cc = v["counts"]
+        cc = v.get("counts") or {}
         A("| %s | %d | %d | %d | %d | %d | %s | %s | %s |"
-          % (RULE_CN.get(k, k), v["有效方案日"], v["成交笔数"], cc.get("止盈", 0),
-             cc.get("止损", 0), cc.get("到期平仓", 0) + cc.get("到期未平", 0),
+          % (RULE_CN.get(k, k), v["选中期数"], v["成交笔数"], cc.get("止盈", 0),
+             cc.get("止损", 0), cc.get("到期平仓", 0),
              pc(v["胜率%"]), m2(v["平均盈亏元"]), m2(v["累计盈亏元"])))
     A("")
-    A("## 按有效期分组（hold_days）")
-    A("| 有效期 | 方案数 | 成交 | 胜率 | 平均盈亏 | 累计盈亏 |")
+    A("## 按有效期分组（按选中期的 hold_days 分档）")
+    A("| 有效期 | 期数 | 成交 | 胜率 | 平均盈亏 | 累计盈亏 |")
     A("|---|---|---|---|---|---|")
     for k in ("≤5日", "6-10日", "11-20日", "21-30日"):
         v = res["by_hold"].get(k)
@@ -372,39 +370,35 @@ def write_report(res, out_dir, tag):
           % (k, v["方案数"], v["成交笔数"], pc(v["胜率%"]),
              m2(v["平均盈亏元"]), m2(v["累计盈亏元"])))
     A("")
-    A("## 不重叠口径（一笔成交后，到它出场前不再开新单）")
-    n0 = res["non_overlap"]
-    A("成交 %d 笔，止盈 %d、止损 %d、到期 %d；胜率 %s，平均每笔 %s 元，累计 %s 元。"
-      % (n0["成交笔数"], n0["counts"].get("止盈", 0), n0["counts"].get("止损", 0),
-         n0["counts"].get("到期平仓", 0) + n0["counts"].get("到期未平", 0),
-         pc(n0["胜率%"]), m2(n0["平均盈亏元"]), m2(n0["累计盈亏元"])))
-    A("")
-    A("## 收益曲线（重叠口径，按出场日结算）")
-    A("起点 {:,.0f} 元 → 期末 {:,.0f} 元；曲线 {} 个结算点，完整数据见 `{}_权益曲线.csv`。".format(
-        res["equity"]["equity"], res["equity"]["final"],
-        len(res["equity"]["points"]), os.path.basename(base)))
+    A("## 净值曲线（成仓% 复利，按出场日结算）")
+    A("起点 100 → 期末 %s；%d 个结算点，完整数据见 `%s_权益曲线.csv`。"
+      % (net_final, len(res["equity"]["points"]), os.path.basename(base)))
     A("")
     A("## 方法与假设（会改变结论的都在这里）")
-    A("- 逐日滚动：每个历史交易日收市后用当日及以前数据重算，不使用未来数据；前 22 个交易日只作预热。")
+    A("- 一期一卡、单账户串行：第 i 天收盘出卡（只用 ≤i 的数据），次日（i+1）起进入有效期监控，"
+      "到第 hold_days 个交易日（到期日）收盘本期结束；下一次出卡只能在到期日收盘。")
+    A("- 触发窗口 = i+1 … 到期日前一交易日（到期日当天不再接新买：A 股 T+1，最后一天买进当天卖不掉，"
+      "就做不到「下一期开始前一定空仓」）；出场窗口 = 成交次日起 … 到期日收盘。")
+    A("- 期满未出场 → 按到期日收盘价平仓（到期平仓）；每期最多一笔，期与期天然不重叠。")
+    A("- 观察（四套都没过）→ 空仓，5 个交易日后复核（与复核日同节奏）。")
     A("- 成交假设：定价买入为限价单，盘中触及触发价即按委托价成交（跳空按开盘价）；"
       "止损/止盈跳空按开盘价；同日都摸到按先止损。未模拟涨跌停、停牌、一字板买不进卖不出。")
     A("- 触发只认连续竞价 09:30–11:30、13:00–14:57；日线回放无法分辨盘中时点，属近似。")
     A("- 触发后委托当日未成交作废（一创规则）；本引擎按「触发即成交」处理，仅在跳空处给价差。")
     A("- 60 分钟 K 线历史只能取到最近约 20 个交易日，回测的「60分钟前低」用近 20 日"
       "日线切片代理，与实盘 m60 支撑位存在差异。")
-    A("- 样本期只有 %s 个交易日；重叠口径里同一波行情会被多天重复计数，"
-      "看结论以「不重叠口径」为底、重叠口径为参考。" % res["sample"]["bars"])
-    A("- 重叠口径把每笔的盈亏直接相加，没有限制同时持仓不超过 100%；真实账户会被仓位堵住，"
-      "所以重叠口径只当信号统计看。")
+    A("- 净值 = 成仓% 复利：eq *= 1 + 当期仓位% × pnl ÷ (order_price × shares)；"
+      "「累计盈亏」按 50 万固定权益、每期独立算股数，只作金额参考，不是净值口径。")
+    A("- 样本期 %s 个交易日、共 %d 期；期数 <30 只能当方向参考。" % (res["sample"]["bars"], s["期数"]))
     A("")
-    A("*数据源：westock 前复权日线；本表为历史统计，不构成投资建议，不代表未来收益，不作收益承诺。*")
+    A("*本表为历史统计，不构成投资建议，不代表未来收益，不作收益承诺。*")
     md = "\n".join(L) + "\n"
     with open(base + "_回测.md", "w", encoding="utf-8") as f:
         f.write(md)
     # 明细 CSV
     cols = ["signal_date", "rule", "trigger", "order_price", "stop", "take_profit",
-            "shares", "hold_days", "fill_date", "fill_px", "exit_date", "exit_px",
-            "outcome", "fees", "pnl", "R"]
+            "shares", "hold_days", "pos_pct", "fill_date", "fill_px", "exit_date",
+            "exit_px", "outcome", "fees", "pnl", "R"]
     with open(base + "_明细.csv", "w", encoding="utf-8-sig", newline="") as f:
         w = csv.DictWriter(f, fieldnames=cols, extrasaction="ignore")
         w.writeheader()
@@ -413,7 +407,7 @@ def write_report(res, out_dir, tag):
     with open(base + "_权益曲线.csv", "w", encoding="utf-8-sig", newline="") as f:
         w = csv.writer(f)
         w.writerow(["date", "equity"])
-        w.writerow(["起点", res["equity"]["equity"]])
+        w.writerow(["起点", res["equity"]["base"]])
         for p in res["equity"]["points"]:
             w.writerow([p["date"], p["equity"]])
     with open(base + "_结果.json", "w", encoding="utf-8") as f:
@@ -459,13 +453,16 @@ def main():
         sys.exit(1)
 
     warm = 21  # 22 根窗口含当天
-    trades = []          # 每天选中的那套（无论是否可执行仅记有效方案日）
+    OBSERVE_STEP = 5   # 观察（无方案）→ 5 个交易日后复核，与复核日同节奏
+    trades = []        # 一期一条（未触发的期也记）
     per_rule_rows = {k: [] for k, _, _ in RULES}
     per_rule_plans = {k: 0 for k, _, _ in RULES}
     observe = 0
     tail_skips = 0
 
-    for i in range(warm, n):
+    # 一期一卡 · 单账户串行：下一期的信号日只能是上一期的到期日（i += hold_days）。
+    i = warm
+    while i < n:
         daily_win = bars[i - 21:i + 1]
         daily_long = bars[:i + 1]
         last = bars[i]["close"]
@@ -491,32 +488,32 @@ def main():
             out["_rule"] = rk
             ok, ev, _ = evaluate(out, daily_long, last)
             if ok:
-                per_rule_plans[rk] += 1
-                rec = simulate(bars, i, out)
-                if rec is not None:
-                    per_rule_rows[rk].append(rec)
-                evaluable.append((ev if ev is not None else -9, rk, out, rec))
+                evaluable.append((ev if ev is not None else -9, rk, out))
         if not evaluable:
             observe += 1
+            i += OBSERVE_STEP
             continue
         evaluable.sort(key=lambda x: x[0], reverse=True)
-        ev, rk, out, rec = evaluable[0]
-        if rec is None:
+        ev, rk, out = evaluable[0]
+        rec = simulate(bars, i, out)
+        if rec is None:          # 尾部不足一整期：回放到此为止
             tail_skips += 1
-            continue
+            break
+        per_rule_plans[rk] += 1
+        per_rule_rows[rk].append(rec)
         trades.append(rec)
+        i += int(out["plan"]["hold_days"])
 
     if not trades:
         print(json.dumps({"error": "样本内没有产生任何可执行方案，无法出回测"}, ensure_ascii=False))
         sys.exit(1)
 
-    filled_rows = [r for r in trades]
-    summary = stats(filled_rows, equity)
-    summary["有效方案日"] = len(trades)
-    summary["观察日"] = observe
-    summary["尾部数据不足跳过"] = tail_skips
+    summary = stats(trades, equity)
+    summary["期数"] = len(trades)
+    summary["观察次数"] = observe
+    summary["尾部不足一期"] = tail_skips
     # 未触发计在 counts 里，成交笔数不含未触发
-    curve, mdd, final = equity_curve(trades, equity)
+    curve, mdd, final = equity_curve(trades)
     per_rule = {}
     for rk, _, _ in rules:
         pr = per_rule_rows[rk]
@@ -524,7 +521,7 @@ def main():
             "counts": {}, "成交笔数": 0, "胜率%": None, "平均盈亏元": None,
             "盈亏中位数元": None, "累计盈亏元": 0.0, "累计收益率%": None,
             "平均R": None, "最大单笔盈利": None, "最大单笔亏损": None}
-        st["有效方案日"] = per_rule_plans[rk]
+        st["选中期数"] = per_rule_plans[rk]
         per_rule[rk] = st
     by_hold = {}
     for r in trades:
@@ -538,21 +535,19 @@ def main():
             "胜率%": st["胜率%"], "平均盈亏元": st["平均盈亏元"],
             "累计盈亏元": st["累计盈亏元"],
         }
-    nrows = non_overlap(trades)
-    nst = stats(nrows, equity)
 
     res = {
         "code": code, "name": name, "as_of": dates[-1],
         "sample": {"start": dates[0], "end": dates[-1], "bars": n,
-                   "signal_days": max(0, n - warm)},
+                   "first_signal": dates[warm]},
         "settings": {"equity": equity, "risk_pct": risk_pct,
-                     "max_pos_pct": max_pos_pct, "m60_proxy": use_proxy},
+                     "max_pos_pct": max_pos_pct, "m60_proxy": use_proxy,
+                     "one_card_per_period": True, "observe_step": OBSERVE_STEP},
         "summary": summary,
         "per_rule": per_rule,
         "by_hold": by_hold_out,
-        "equity": {"equity": equity, "final": final, "max_drawdown": mdd,
+        "equity": {"base": 100.0, "final": final, "max_drawdown": mdd,
                    "points": curve},
-        "non_overlap": nst,
         "trades": trades,
     }
 
@@ -560,7 +555,6 @@ def main():
         brief = {k: res[k] for k in ("code", "name", "as_of", "sample",
                                      "summary", "by_hold", "equity")}
         brief["per_rule"] = {k: {kk: vv for kk, vv in v.items()} for k, v in per_rule.items()}
-        brief["non_overlap"] = nst
         brief["equity_points"] = len(curve)
         print(json.dumps(brief, ensure_ascii=False, indent=1))
         return
@@ -571,8 +565,7 @@ def main():
         "detail_csv": base + "_明细.csv", "equity_csv": base + "_权益曲线.csv",
         "json": base + "_结果.json",
         "summary": summary,
-        "non_overlap": {k: nst[k] for k in ("成交笔数", "胜率%", "平均盈亏元", "累计盈亏元")},
-        "equity_final": final, "max_drawdown": mdd,
+        "equity_final": final, "max_drawdown_pct": mdd,
     }, ensure_ascii=False, indent=2))
 
 
