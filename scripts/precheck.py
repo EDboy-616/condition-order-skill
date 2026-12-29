@@ -116,6 +116,14 @@ def main():
     name = str(quote.get("name") or meta.get("name") or "")
     is_etf = "ETF" in name.upper()
 
+    # 盘中（15:00 前）daily_full 最后一根是当日未收盘 K：与 calc_params 的 drop_incomplete 同理，
+    # 先剔掉再用（否则 adv20 会把半天成交量当一天、ATR/箱体也被未收盘振幅带偏）。
+    qdate = str(quote.get("date") or "")
+    qtime = str(quote.get("time") or "")
+    intraday = bool(qdate and qtime and qtime < "15:00:00" and qdate == as_of
+                    and daily and daily[-1].get("date") == qdate)
+    bars = daily[:-1] if intraday else daily
+
     checks = []
     # ---- G1 风险警示股（ETF 不适用）----
     if is_etf:
@@ -136,20 +144,19 @@ def main():
 
     # ---- G3 停牌 / 无行情 / 日线不足 22 根 ----
     latest_td = max([d for d in trade_days if d <= as_of], default=as_of) if trade_days else as_of
-    qdate = str(quote.get("date") or "")
     g3_ok, g3_msg = True, "正常交易"
-    if len(daily) < MIN_BARS:
-        g3_ok, g3_msg = False, "日线不足 22 根（%d 根），无法计算结构" % len(daily)
+    if len(bars) < MIN_BARS:
+        g3_ok, g3_msg = False, "日线不足 22 根（%d 根），无法计算结构" % len(bars)
     elif qdate and qdate < latest_td:
         g3_ok, g3_msg = False, "停牌或无行情：报价日期 %s 早于最近交易日 %s" % (qdate, latest_td)
     elif float(quote.get("last") or 0) <= 0:
         g3_ok, g3_msg = False, "无有效报价（现价 ≤ 0）"
-    elif daily and float(daily[-1].get("volume") or 0) <= 0:
+    elif bars and float(bars[-1].get("volume") or 0) <= 0:
         g3_ok, g3_msg = False, "最近交易日成交量为 0（停牌）"
     checks.append({"id": "G3", "ok": g3_ok, "msg": g3_msg})
 
     # ---- G4 流动性：20 日日均成交额 ----
-    last20 = daily[-20:] if len(daily) >= 20 else daily
+    last20 = bars[-20:] if len(bars) >= 20 else bars
     adv20 = 0.0
     if last20:
         adv20 = sum(volume_to_shares(code, b.get("volume")) * float(b.get("close") or 0)
@@ -170,25 +177,25 @@ def main():
         reason = fails[0]["msg"]
     else:
         # ---- 软提醒（不拦）：W1 波动 / W2 箱体 / W3 一字板 / W4 缩量 / W5 长历史 / W6 60 分钟 ----
-        bars22 = daily[-ATR_WINDOW:]
+        bars22 = bars[-ATR_WINDOW:]
         atr = calc_atr(bars22) if len(bars22) >= 15 else None
-        last_close = float(daily[-1]["close"]) if daily else 0.0
+        last_close = float(bars[-1]["close"]) if bars else 0.0
         atr_pct = (atr / last_close * 100) if (atr and last_close) else None
         if atr_pct is not None and atr_pct > ATR_WARN_PCT:
             warnings.append({"id": "W1",
                              "msg": "ATR14%% %.2f%% > %.0f%%，波动过大，条件单易被插针触发" % (
                                  atr_pct, ATR_WARN_PCT)})
-        if atr and len(daily) >= 20:
-            hi20 = max(float(b["high"]) for b in daily[-20:])
-            lo20 = min(float(b["low"]) for b in daily[-20:])
+        if atr and len(bars) >= 20:
+            hi20 = max(float(b["high"]) for b in bars[-20:])
+            lo20 = min(float(b["low"]) for b in bars[-20:])
             box_atr = (hi20 - lo20) / atr if atr else None
             if box_atr is not None and box_atr < BOX_TIGHT_ATR:
                 warnings.append({"id": "W2",
                                  "msg": "20 日箱体仅 %.1f×ATR（%.2f 元），上下空间不足" % (
                                      box_atr, hi20 - lo20)})
-        if len(daily) >= 2:
-            b = daily[-1]
-            pc = float(daily[-2]["close"])
+        if len(bars) >= 2:
+            b = bars[-1]
+            pc = float(bars[-2]["close"])
             flat = abs(float(b["high"]) - float(b["low"])) < 1e-6 and \
                 abs(float(b["close"]) - float(b["open"])) < 1e-6
             lim = 0.195 if board_of(code) in ("创业板", "科创板") else 0.095
@@ -196,22 +203,22 @@ def main():
                 limit_dir = "涨停" if float(b["close"]) > pc else "跌停"
                 warnings.append({"id": "W3",
                                  "msg": "最新日一字%s，当天条件单可能挂不进/卖不出，等开板" % limit_dir})
-        if len(daily) >= 20 and adv20 > 0:
-            last_amt = volume_to_shares(code, daily[-1].get("volume")) * float(daily[-1].get("close") or 0)
+        if len(bars) >= 20 and adv20 > 0:
+            last_amt = volume_to_shares(code, bars[-1].get("volume")) * float(bars[-1].get("close") or 0)
             if last_amt < adv20 * SHRINK_RATIO:
                 warnings.append({"id": "W4",
                                  "msg": "最新日成交额 %s，不足 20 日均额的 %.0f%%（异常缩量）" % (
                                      fmt_money(last_amt), SHRINK_RATIO * 100)})
-        if len(daily) < LONG_BARS:
+        if len(bars) < LONG_BARS:
             warnings.append({"id": "W5",
                              "msg": "长历史仅 %d 根（< %d），达成率/有效期只能用短样本" % (
-                                 len(daily), LONG_BARS)})
+                                 len(bars), LONG_BARS)})
         if len(m60) < 10:
             warnings.append({"id": "W6", "msg": "60 分钟线不足 10 根，未纳入分钟级结构位"})
-        if daily and daily[-1]["date"] < latest_td:
+        if (not intraday) and bars and bars[-1]["date"] < latest_td:
             warnings.append({"id": "W7",
                              "msg": "日线最后一天 %s 早于最近交易日 %s（数据未更新）" % (
-                                 daily[-1]["date"], latest_td)})
+                                 bars[-1]["date"], latest_td)})
         status = "warn" if warnings else "pass"
         reason = ""
 
@@ -219,6 +226,7 @@ def main():
         "code": code,
         "name": name,
         "as_of": as_of,
+        "intraday": intraday,
         "status": status,
         "adv20": round(adv20, 2),
         "threshold": round(threshold, 2),

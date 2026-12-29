@@ -12,6 +12,7 @@ python scripts/precheck.py --data-dir 数据/sh600887 --equity 500000 --max-pos-
 ```
 
 - 读 `数据/<code>/` 下的 `quote.json` / `daily_full.json` / `trade_days.json` / `m60.json`（`fetch_data.py` 的产物）
+- **盘中（报价时间 < 15:00 且报价日期 = as_of）自动剔除最后一根未收盘 K 再判**（同 `calc_params.py` 的 `drop_incomplete`；`precheck.json` 里 `intraday: true`）
 - 写 `数据/<code>/precheck.json`；stdout 打一行摘要
 - 退出码：`0` = pass / warn（继续算）；`2` = reject（不做，不进 `calc_params.py`）
 

@@ -7,6 +7,7 @@
 - 新增 `scripts/precheck.py`（纯标准库）：**取数之后、`calc_params.py` 之前**跑；读 `quote.json` / `daily_full.json` / `trade_days.json` / `m60.json`，写 `precheck.json`，退出码 0=pass/warn、2=reject
   - 硬拦 G1 `ST`/`*ST`/`退`；G2 北交所（暂不支持）；G3 停牌 / 无行情 / 日线不足 22 根；G4 20 日日均成交额 < `max(2000 万, 权益×单票上限÷0.5%)`（50 万账户 = 2000 万门槛）
   - 软提醒 W1 ATR>6%、W2 箱体<3×ATR、W3 一字板、W4 异常缩量、W5 长历史<120 根、W6 缺 60 分钟线、W7 日线未更新
+  - 盘中（报价时间 < 15:00 且报价日期 = as_of）自动剔除最后一根未收盘 K 再判（同 calc_params 的 drop_incomplete；输出 `intraday: true`）
   - ETF：不套 ST / 北交所检查；流动性门槛 5000 万
 - **数据坑**：腾讯 fqkline 的 volume 在科创板（sh688/689）是「股」，其他板块是「手」（实测 sh688111 3,374,080 = 新浪同日成交量）；`volume_to_shares()` 按板块换算，否则科创板 adv20 放大 100 倍
 - `scripts/fetch_data.py`：`_get()` 加 host 回退（`web.ifzq.gtimg.cn` 偶发 501 → 同路径 `ifzq.gtimg.cn`，2026-12-29 实测）；`pack-data-pipeline.md` 同步 volume 单位注记
