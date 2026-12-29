@@ -345,7 +345,7 @@ def main():
         print("  [warn] " + warn)
     if daily[-1]["date"] != as_of.isoformat():
         print("  [注意] 日线最后一天是 %s，不是 as_of %s（非交易日或数据未更新）" % (daily[-1]["date"], as_of))
-    print("  组装 calc 输入：daily 取末 22 根（盘中 23 根 + drop_incomplete）、daily_long 取末 121 根、m60 取末 60 根")
+    print("  组装 calc 输入：daily 取末 22 根（盘中 23 根 + drop_incomplete）、daily_long 取末 121 根、daily_hist 取末 750 根（止损宽度用）、m60 取末 60 根")
     print("输出目录：", str(out.resolve()))
 
 

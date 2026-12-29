@@ -110,7 +110,7 @@ data_trade_calendar(start, end, trading_only=true)  → 交易日历，end 至�
 3. 实证样本不足则退化：随机游走首次通过时间 ≈ (目标幅度 ÷ 日波动率)²，再乘 1.5 缓冲
 4. 结果 clamp 到 [5, 30] 个交易日（30 是多数券商上限）
 
-120 根长历史塞进 `daily_long`，交易日历日期数组塞进 `trade_days`。脚本输出 `hold_days`、`hold_basis`（说明依据）、`expire_date`、`review_date`。
+120 根长历史塞进 `daily_long`，交易日历日期数组塞进 `trade_days`。**止损宽度另用 `daily_hist`：取 `daily_full` 末 750 根（约 3 年，不足 250 根用可得全部）**。脚本输出 `hold_days`、`hold_basis`（说明依据）、`expire_date`、`review_date`；止损宽度输出 `metrics.stop_atr_mult`（ATR 倍数）、`metrics.stop_samples` 与 `plan.stop_basis`。
 
 **所有日期一律取脚本输出，不许手推**——手推会把周末算进去，已出过两次错。
 
@@ -320,11 +320,15 @@ python scripts/calc_params.py /path/to/cond_input.json
 
 | 级别 | 筛选标准 | 止损 | 止盈 |
 |---|---|---|---|
-| 稳健版 | 赔率 ≥2 且达成率 ≥50% | 结构位 / 1×ATR | 3R 或压力位 |
-| 激进版 | 期望 > 0（达成率 ≥42%） | **0.8×ATR** | 历史达成率 ≥42% 的最大涨幅 |
+| 稳健版 | 赔率 ≥2 且达成率 ≥50% | **d×ATR（统一）** | 3R 或压力位 |
+| 激进版 | 期望 > 0（达成率 ≥42%） | **d×ATR（统一，不再压到 0.8）** | 历史达成率 ≥42% 的最大涨幅 |
 | 观察版 | 两手期望都 ≤0 | — | — |
 
-激进版输入加 `"aggressive": true`，脚本自动：压缩止损、把止盈改到达成率 42% 以上的位置、输出 `expectancy`（期望）与 `win_rate`（胜率）。
+**止损宽度（2026-12-29 第 1 层，`dynamic_stop()`）**：稳健 / 激进统一——
+`d = quantile_60(该股过去 3 年 MAE20 ÷ ATR14)`（clamp 1.2–3.0；历史不足 120 根退回 1.5×ATR），
+**止损 = 触发价 − d × ATR14**；支撑位 / 箱体下沿只做触发价锚，不再当止损价。详见 `references/dynamic-params.md`。
+
+激进版输入加 `"aggressive": true`，脚本自动：把止盈改到达成率 42% 以上的位置、输出 `expectancy`（期望）与 `win_rate`（胜率）。
 
 **激进版的哲学不同**：稳健版追赔率，牺牲参与度；激进版追期望，接受较低赔率换取可达目标。赔率 1.8 但胜率 45%，期望可能比赔率 2.5 胜率 19% 的方案更高——中信 A 就是后者。
 
@@ -385,8 +389,9 @@ python scripts/calc_params.py /path/to/cond_input.json
 ## 参数规则（脚本已实现，改规则须同步改脚本）
 
 - ATR：日线 Wilder ATR(14)。
-- 突破触发价：20 日最高 × 1.002，且不低于现价 × 1.002；止损优先箱体下沿，过宽过窄改 1.5×ATR；止盈 3R。
-- 回踩支撑：MA20 / MA60 / 前高转支撑 / 60 分钟摆动低点，取现价下方最近的一个；触发 = 支撑 × 1.003；止损 = 支撑 − 1×ATR。
+- 突破触发价：20 日最高 × 1.002，且不低于现价 × 1.002；止损 = 触发价 − d×ATR14（同下）；止盈 3R。
+- 回踩支撑：MA20 / MA60 / 前高转支撑 / 60 分钟摆动低点，取现价下方最近的一个；触发 = 支撑 × 1.003；止损 = 触发价 − d×ATR14。
+- **止损宽度（第 1 层动态参数，2026-12-29）**：`d = quantile_60(该股过去 3 年 MAE20 ÷ ATR14)`，clamp [1.2, 3.0]；历史不足 120 根退回 1.5；MAE20_i = 第 i 天收盘起未来 20 日最低价相对 i 日收盘的最大回撤。支撑位 / 箱体下沿只做触发价锚，不再当止损价。详见 `references/dynamic-params.md`。
 - 仓位：风险金额 ÷ 每股风险，向下取整 100 股，受单票 20% 上限约束。
 - 持仓保护：1ATR 后止损上移至成本；2ATR 后改 last − 1.5×ATR 跟随，取消固定止盈。
 - 有效期：**不写死**。由 `auto_hold_days()` 按目标幅度与历史波动算出，见第 2 节；输出 `hold_days` + `hold_basis` + `expire_date`。
@@ -462,6 +467,7 @@ python scripts/calc_params.py /path/to/cond_input.json
 - `references/input-schema.md`：输入 JSON 字段
 - `references/a-share-rules.md`：T+1、价格笼子、涨跌停、除权、ETF 差异
 - `references/precheck.md`：第一步准入体检（硬拦 G1–G4：ST/北交所/停牌/流动性；软提醒 W1–W7；三态输出与话术）
+- `references/dynamic-params.md`：动态参数（按层推进）——第 1 层止损宽度：公式、MAE20/ATR 口径、数据窗口、算例、验收口径
 - `scripts/precheck.py`：准入体检脚本（取数之后、算参数之前；写 `precheck.json`，退出码 2 = 不做）
 - `references/agent-adapters.md`：跨 agent 安装路径、工具名映射、无 MCP 降级、验证清单
 - `references/backtest-method.md`：条件单历史回放方法（一期一卡单账户串行、成交/出场假设、与一创智能交易的对应、已知局限）

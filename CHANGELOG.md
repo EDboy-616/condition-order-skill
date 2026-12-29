@@ -1,5 +1,24 @@
 # 更新记录
 
+## 动态参数第 1 层：止损宽度改为「该股自己的 20 日噪音边界」（2026-12-29，home-dev）
+
+用户拍板：止损宽度 = 该股过去 3 年 MAE20/ATR14 的 60 分位，统一「触发价 − d×ATR」，不再用支撑位 / 箱体下沿当止损价，稳健 / 激进止损统一。
+
+- `calc_params.py` 新增 `stop_width_atr()` / `dynamic_stop()`：
+  `d_atr = quantile_60(过去 3 年 MAE20_i / ATR14_i)`，clamp [1.2, 3.0]；历史 <120 根退回 1.5×ATR 并 warning；
+  `stop = price_of(trigger − d_atr × ATR14)`；只用 i+20 ≤ 最后一根的样本（无未来）
+- `breakout` / `pullback` 的止损改成 `dynamic_stop()`；支持位 / 箱体下沿只做**触发价锚**；
+  `aggressive` 不再把止损压到 0.8×ATR（只保留「止盈改到达成率≥42%的最大涨幅」与 expectancy 粗筛）
+- 新增可选输入：`daily_hist`（近 3 年 ≈750 根，止损宽度用；缺省退回 `daily_long`）、`stop_q`（默认 60）；
+  输出 `plan.stop_basis`、`metrics.stop_atr_mult`、`metrics.stop_samples`
+- 伊利 600887（2026-12-29，breakout_agg）复算：ATR 0.76，旧止损 34.47（−1.74%）→ 新 `d=2.10×ATR`、止损 **33.49（−4.53%）**；
+  股数 2800 不变（20% 上限），实际单笔风险 0.34% → **0.95%**
+- 轻验证（2026-12-29，4,956 只）：设计段 2023–2024 定分位 → 检验段 2025–2026 的 20 日被扫率：
+  q50 46.3% / **q60 37.2%** / q70 28.4% / 旧 0.8×ATR 75.2% / 旧 1.5×ATR 55.8%
+- 文档：新增 `references/dynamic-params.md`（第 1 层：公式 / 口径 / 数据 / 算例 / 验收）；
+  `SKILL.md` §2 组装说明、§6 三级表、参数规则；`references/input-schema.md`（daily_hist / stop_q / 输出字段）；
+  `references/pack-data-pipeline.md` 组装步骤；`scripts/fetch_data.py` 提示行
+
 ## 新增第一步「准入体检」precheck（2026-12-29，home-dev）
 
 用户提出：skill 的用法是输入一个票进去，第一步就应该用数据接口做初筛。原流程只有零散的阈值警告（日线不足 22 根 / ATR>6% / 箱体<3×ATR / 赔率<2），ST 与流动性只写在 `a-share-rules.md` 里，流程和脚本都没拦。
