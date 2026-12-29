@@ -48,6 +48,7 @@
 | daily_long | 否 | 长历史日线（120 根），用于实证估算有效期；缺省走理论公式 |
 | daily_hist | 否 | 长历史日线（近 3 年 ≈750 根），用于**止损宽度**（MAE20/ATR 的 q 分位，见 references/dynamic-params.md）；不传时退回 daily_long；不足 120 根退回 1.5×ATR |
 | stop_q | 否 | 止损宽度的分位，默认 60（单位 %） |
+| tp_q | 否 | 止盈目标的分位（MFE60 分位），默认 50（单位 %）；与 stop_q 共用 daily_hist |
 | trade_days | 否 | 交易日历日期数组（升序，≥45 个自然日），用于算 expire_date / review_date |
 | t_ratio | 否 | swing_t 做 T 股数占底仓比例，默认 0.4 |
 | commission_rate | 否 | swing_t 佣金率，默认 0.0001（万 1） |
@@ -60,9 +61,9 @@
 ## 输出字段
 - `plan`：trigger / order_price / shares / stop / take_profit / hold_days
 - `plan` 止损宽度相关：`stop_basis`（如「MAE20/ATR 60分位 2.10×ATR（样本 715）」）
+- `plan` 止盈目标相关（第 2 层，2026-12-30）：`tp_basis`（如「MFE60 50分位 28.1%（样本 690）」）；止盈 = 触发价 × (1 + MFE60 分位)，不再用 3R / 压力位封顶
 - `plan` 有效期相关：`hold_days`（交易日数）/ `hold_basis`（依据说明）/ `hold_source`（auto 或 manual）/ `expire_date`（到期日）/ `expire_is_estimate`（日历不足时为 true）/ `review_date`（第 5 个交易日）
-- `plan` 目标修正相关（仅当止盈不可达时出现）：`suggested_tp` / `suggested_tp_rate`（达成率%）/ `suggested_tp_days`（中位天数）/ `suggested_tp_rr`（替代赔率）
-- `metrics`：atr14、atr_pct、vol5_ratio、risk_amount、risk_pct_actual、risk_reward、position_pct、stop_atr_mult、stop_samples、locked_profit（保护模式）
+- `metrics`：atr14、atr_pct、vol5_ratio、risk_amount、risk_pct_actual、risk_reward、position_pct、stop_atr_mult、stop_samples、tp_mfe_pct（MFE60 分位 %）、tp_samples、locked_profit（保护模式）
 - `structure`：high20 / low20 / high60 / low60 / ma20 / ma60 / box_width / box_atr / verdict（box_tight / box_normal / box_wide）/ support_from / stage
 - `warnings`：必须全部转述给用户
 - `action`：`place_order` / `immediate_exit`（跌破止损）/ `stop_t`（跌破箱体下沿）

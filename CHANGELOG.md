@@ -1,5 +1,25 @@
 # 更新记录
 
+## 动态参数第 2 层：止盈目标改为「该股自己的 60 日上行空间」（2026-12-30，home-dev）
+
+用户授权按最推荐方式拍板：止盈随个股历史动态算，稳健 / 激进合并。
+
+- 方案：止盈 = 触发价 × (1 + `m50`)，`m50 = quantile_50(该股过去 3 年 MFE60)`；
+  MFE60 = 第 i 天收盘起未来 60 个交易日最高价相对 i 日收盘的最大涨幅（只取完整窗口，无未来）；
+  窗口 `daily_hist` 末 750 根（约 3 年），样本 <50 退回 2R 并 warning；输入 `tp_q` 默认 50
+- 取消：3R 固定止盈、`high60 / high20` 压力位封顶、20% 上限
+- 四套（稳健/激进）→ 合并为**回踩 / 突破两套**：`calc_params.py` 删掉 aggressive 分支与
+  `expectancy / win_rate / aggressive` 字段，新增 `plan.tp_basis`、`metrics.tp_mfe_pct / tp_samples`；
+  `backtest.py` `RULES` 改 `("pullback","pullback")`, `("breakout","breakout")`，`evaluate()` 改「赔率 >1 且无硬警告」，`--rules` 参数同步
+- 筛选（临时口径）：赔率 = (止盈 − 触发) ÷ (触发 − 止损) > 1 可执行；两套都过取赔率高者；否则观察
+- 全 A 数据底（5,015 只）：MFE60 中位分布 P10 9.3% / 中位 15.3% / P90 23.7%；MFE60/ATR 中位 3.86×ATR；
+  设计→检验（497 只抽样）：q50 先到止盈 46.5% / 先到止损 48.0% / 未触 5.5% / 平均赔率 1.79
+- 迅游科技 sz300467（2026-12-29）：MFE60 q50 28.1%（690 样本）；回踩触发 23.68 → 止盈 30.34（rr 3.30）；
+  突破触发 29.36 → 止盈 37.62（rr 4.09）
+- 文档：`references/dynamic-params.md` 加第 2 层；`SKILL.md` §6/§7、参数规则；`references/input-schema.md`（tp_q / tp_basis / tp_mfe_pct / tp_samples）；
+  `references/backtest-method.md`（两套 / 新筛选）；`references/pack-data-pipeline.md`、`README.md`
+- 有效期层（第 3 层）未动：`hold_days` 仍走旧 auto_hold_days（120 根 / 30 日上限），中间态回测不作结论
+
 ## 动态参数第 1 层：止损宽度改为「该股自己的 20 日噪音边界」（2026-12-29，home-dev）
 
 用户拍板：止损宽度 = 该股过去 3 年 MAE20/ATR14 的 60 分位，统一「触发价 − d×ATR」，不再用支撑位 / 箱体下沿当止损价，稳健 / 激进止损统一。

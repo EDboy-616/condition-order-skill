@@ -48,16 +48,12 @@ STAMP = 0.0005
 TRANSFER = 0.00001
 
 RULES = [
-    ("pullback_std", "pullback", False),
-    ("pullback_agg", "pullback", True),
-    ("breakout_std", "breakout", False),
-    ("breakout_agg", "breakout", True),
+    ("pullback", "pullback"),
+    ("breakout", "breakout"),
 ]
 RULE_CN = {
-    "pullback_std": "回踩·稳健",
-    "pullback_agg": "回踩·激进",
-    "breakout_std": "突破·稳健",
-    "breakout_agg": "突破·激进",
+    "pullback": "回踩",
+    "breakout": "突破",
 }
 
 
@@ -145,11 +141,11 @@ def target_rate(daily_long_bars, target_pct):
 
 
 def evaluate(out, daily_long, last):
-    """按技能第 6 节的三级筛选，判定这套方案当天是否「可执行」。
+    """第 2 层止盈后的「可执行」粗筛（2026-12-30）。
 
-    稳健：赔率 >=2 且 止盈达成率 >=50%
-    激进：expectancy >0（且脚本未给出「不建议执行/建议放弃」）
-    返回 (ok, expectancy_元每股, note)
+    止盈 = 该股 MFE60 的 50 分位 → 隐含先到概率约 50%；
+    期望（单位 R）≈ 0.5×rr − 0.5 → 只要 赔率 > 1 即为正（且脚本没说「建议放弃/不成立」）。
+    返回 (ok, ev_R, note)；ev_R 只用于两套都过时比大小（取赔率高的一套）。
     """
     plan, m = out["plan"], out["metrics"]
     warns = out.get("warnings") or []
@@ -160,19 +156,11 @@ def evaluate(out, daily_long, last):
     if not trig or stop is None or not tp or shares <= 0:
         return False, None, "无有效价位或股数为0"
     rr = m.get("risk_reward")
-    rule = out.get("plan")
-    aggressive = bool(m.get("aggressive"))
-    if aggressive:
-        ev = m.get("expectancy")
-        wr = m.get("win_rate")
-        ok = (ev is not None and ev > 0 and wr is not None and wr >= 42
-              and not hard_bad)
-        return ok, ev, "aggressive"
-    tgt_pct = abs(tp - last) / last * 100.0
-    rate = target_rate(daily_long, tgt_pct)
-    ev = rate * (tp - trig) - (1 - rate) * (trig - stop)
-    ok = (rr is not None and rr >= 2.0 and rate >= 0.5 and not hard_bad)
-    return ok, ev, "steady"
+    if rr is None:
+        return False, None, "无赔率"
+    ok = rr > 1.0 and not hard_bad
+    ev = 0.5 * rr - 0.5
+    return ok, ev, "q50"
 
 
 # ---------------------------------------------------------------- 单笔回放
@@ -423,8 +411,7 @@ def main():
     ap.add_argument("--out-dir", default="回测报告")
     ap.add_argument("--tag", default=None)
     ap.add_argument("--rules", default=None,
-                    help="逗号分隔规则名（pullback_std,pullback_agg,breakout_std,"
-                         "breakout_agg），缺省全部四套；参数包「同卡规则」重放用")
+                    help="逗号分隔规则名（pullback,breakout），缺省两套全跑；参数包「同卡规则」重放用")
     ap.add_argument("--no-write", action="store_true")
     a = ap.parse_args()
     rules = RULES
@@ -455,8 +442,8 @@ def main():
     warm = 21  # 22 根窗口含当天
     OBSERVE_STEP = 5   # 观察（无方案）→ 5 个交易日后复核，与复核日同节奏
     trades = []        # 一期一条（未触发的期也记）
-    per_rule_rows = {k: [] for k, _, _ in RULES}
-    per_rule_plans = {k: 0 for k, _, _ in RULES}
+    per_rule_rows = {k: [] for k, _ in RULES}
+    per_rule_plans = {k: 0 for k, _ in RULES}
     observe = 0
     tail_skips = 0
 
@@ -476,11 +463,9 @@ def main():
             "m60": {"nodes": list(reversed(synth_m60(daily_long))) if use_proxy else []},
         }
         evaluable = []
-        for rk, mode, agg in rules:
+        for rk, mode in rules:
             p = dict(base_payload)
             p["mode"] = mode
-            if agg:
-                p["aggressive"] = True
             try:
                 out = call_calc(p)
             except ValueError:
@@ -515,7 +500,7 @@ def main():
     # 未触发计在 counts 里，成交笔数不含未触发
     curve, mdd, final = equity_curve(trades)
     per_rule = {}
-    for rk, _, _ in rules:
+    for rk, _ in rules:
         pr = per_rule_rows[rk]
         st = stats(pr, equity) if pr else {
             "counts": {}, "成交笔数": 0, "胜率%": None, "平均盈亏元": None,
