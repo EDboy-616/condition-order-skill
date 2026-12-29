@@ -1,7 +1,7 @@
 # calc_params.py 输入规范
 
 ## 最简流程
-把 westock MCP 的返回值**原样**塞进 `daily` / `m60` 字段，脚本自动处理倒序与 `last` 字段。
+先用 `scripts/fetch_data.py` 取数（输出 `daily_full.json` / `m60.json` / `quote.json` / `trade_days.json`，字段同下），或把 westock MCP 的返回值**原样**塞进 `daily` / `m60` 字段——脚本自动处理倒序与 `last` 字段。
 
 ```json
 {

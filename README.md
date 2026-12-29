@@ -144,7 +144,7 @@ python scripts/install.py --agent workbuddy --dry-run
 | 有效期 | 按个股波动自动算，clamp 到 5–30 个交易日；到期作废、重发新期 |
 
 > [!NOTE]
-> 数据源为 westock MCP 前复权（`qfq`）日线 22 根 + 长历史 120 根 + 60 分钟线，**禁止 hfq**。盘中取 23 根并剔除未收盘那根。60 分钟线必须传 `start`/`end`，只传 `limit` 会返回当日 4 根、误判"无支撑位"。
+> 数据源：`python scripts/fetch_data.py --code sh600887 --as-of YYYY-MM-DD` 一键取数——**主力**为腾讯前复权日线 + 60 分钟 + 新浪实时报价（免费、免注册、纯标准库）；**备用**为 baostock（自动兜底）、eltdx、akshare 腾讯/新浪函数、东财 push2 快照；**东财 push2his K 线已被限流，不作主源**。分级与实测记录见 `references/pack-data-pipeline.md` 第二节。前复权（`qfq`）日线 22 根 + 长历史 120 根 + 60 分钟线，**禁止 hfq**，盘中取 23 根并剔除未收盘那根。
 >
 > 有效期先用 120 根日线实证"走完止盈幅度所需中位天数"；达成率 <50% 退化到 `(目标幅度 ÷ ATR14%)² × 1.5`，最后按真实交易日历换算到期日。所有价格只取计算器输出，不手工改数。
 
@@ -159,7 +159,7 @@ python scripts/install.py --agent workbuddy --dry-run
 | Cursor | `~/.cursor/skills/condition-order-skill/` |
 | 其他 | `--target "<skills 目录>/condition-order-skill"` 指定任意目录 |
 
-无 MCP 连接器时，按 `references/agent-adapters.md` 用本地 OHLC JSON 直接跑 `scripts/calc_params.py`。已实机验证 WorkBuddy；其他宿主仅保证格式与脚本通用，路径以宿主当前文档为准。
+无 MCP 连接器也能跑：先用 `scripts/fetch_data.py` 取数（免费接口，见上），再跑 `scripts/calc_params.py`；细节查 `references/agent-adapters.md`。已实机验证 WorkBuddy；其他宿主仅保证格式与脚本通用，路径以宿主当前文档为准。
 
 ## 技术文档
 
@@ -167,6 +167,7 @@ python scripts/install.py --agent workbuddy --dry-run
 | :--- | :--- |
 | [SKILL.md](SKILL.md) | 主流程与输出模板 |
 | [calc_params.py](scripts/calc_params.py) | 确定性参数计算器 |
+| [fetch_data.py](scripts/fetch_data.py) | 取数脚本：主力腾讯前复权日线 / 60 分钟 + 新浪报价 + 交易日历（纯标准库）；腾讯失败自动切 baostock 备用 |
 | [install.py](scripts/install.py) | 一键安装到各 agent skills 目录 |
 | [broker-matrix.md](references/broker-matrix.md) | 券商条件单能力矩阵、一创智富通字段映射 |
 | [agent-adapters.md](references/agent-adapters.md) | 跨 agent 安装、工具名映射、无 MCP 降级 |

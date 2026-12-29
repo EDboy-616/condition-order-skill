@@ -1,6 +1,6 @@
 ---
 name: condition-order-skill
-description: 给 A 股个股与 ETF 出可直接落地的条件单方案（建仓 / 持仓保护 / 底仓做T），产出顾问讲解底稿 md，含价位计算、费用测算、券商 App 字段映射与客户问答；或按「对外展示的条件单 HTML」输出 29 屏对外展示长页 / 16:9 演示版（42 页 HTML，可 1:1 导出 PPT）（不是参数包）。当用户说"给 XX 设个条件单"、"XX 什么价位买"、"帮我算止损止盈"、"挂单参数"、"突破买入价"、"回踩买点"、"这个票怎么挂单"、"我持有 XX 止损设多少"、"被套了怎么做T"、"摊薄成本"、"底仓高抛低吸"、"这单怎么在券商App里设"、"对外展示的条件单 HTML"、"对外展示条件单"、"对外展示演示版"、"宽屏演示版"、"导出 PPT"时使用。数据取 westock MCP，参数由 scripts/calc_params.py 确定性计算，券商填法查 references/broker-matrix.md。不适用于期货、可转债、期权。只算参数，不下单。
+description: 给 A 股个股与 ETF 出可直接落地的条件单方案（建仓 / 持仓保护 / 底仓做T），产出顾问讲解底稿 md，含价位计算、费用测算、券商 App 字段映射与客户问答；或按「对外展示的条件单 HTML」输出 29 屏对外展示长页 / 16:9 演示版（42 页 HTML，可 1:1 导出 PPT）（不是参数包）。当用户说"给 XX 设个条件单"、"XX 什么价位买"、"帮我算止损止盈"、"挂单参数"、"突破买入价"、"回踩买点"、"这个票怎么挂单"、"我持有 XX 止损设多少"、"被套了怎么做T"、"摊薄成本"、"底仓高抛低吸"、"这单怎么在券商App里设"、"对外展示的条件单 HTML"、"对外展示条件单"、"对外展示演示版"、"宽屏演示版"、"导出 PPT"时使用。数据用 scripts/fetch_data.py 取（主力：腾讯前复权日线 + 60 分钟 + 新浪报价，免费免注册、零依赖；备用 baostock / eltdx 见 references/pack-data-pipeline.md），参数由 scripts/calc_params.py 确定性计算，券商填法查 references/broker-matrix.md。不适用于期货、可转债、期权。只算参数，不下单。
 ---
 
 # 条件单方案设计
@@ -51,7 +51,29 @@ description: 给 A 股个股与 ETF 出可直接落地的条件单方案（建�
 
 ### 2. 取数（数据适配层）
 
-下列为逻辑工具名。WorkBuddy 走 westock MCP；其他宿主的工具前缀、连接器配置、**无 MCP 时的本地 JSON 降级方案**统一查 `references/agent-adapters.md`。
+**首选（免费、零依赖，2026-12-29 全链路实测）**：先跑取数脚本，把四样数据一次落盘：
+
+```bash
+python scripts/fetch_data.py --code sh600887 --as-of 2026-12-29 --out-dir 数据/600887
+# → daily_full.json（腾讯前复权日线，近 5 年）/ m60.json（腾讯 60 分钟）
+#   quote.json（新浪报价）/ trade_days.json（交易日历）
+```
+
+**数据源分级（没有 MCP 也能用）**：
+
+| 级别 | 源 | 补哪块 | 备注 |
+|---|---|---|---|
+| 主力 | 腾讯 `web.ifzq.gtimg.cn` fqkline（qfq） | 前复权日线 | 单次 ≤640 根，脚本按半年分块；免登录 |
+| 主力 | 腾讯 `ifzq.gtimg.cn` mkline | 60 分钟线 | 单次 ≤320 根；**无复权参数**，近 15 交易日遇除权改用 baostock / eltdx |
+| 主力 | 新浪 `hq.sinajs.cn` | 实时报价 | GBK，带 Referer；失败自动回退腾讯 qt、东财 push2 快照 |
+| 主力 | 腾讯指数 `sh000001` 日线 + `assets/data/cn_holidays.json` | 交易日历 | 休市表每年 12 月补一次下一年 |
+| 备用 | baostock（`pip install baostock`，脚本自动兜底） | 日线 / 60 分 / 日历 | 匿名 login，前复权 adjustflag=2，日历含未来 |
+| 备用 | eltdx（`pip install eltdx`，未接入脚本） | 日线 / 60 分 / 快照 | 通达信协议，实测可用，60 分钟支持 qfq |
+| 备用 | 东财 push2 快照 `push2.eastmoney.com` | 实时报价 | 仅快照能通；**push2his K 线被限流，不作主源** |
+
+完整实测记录（哪些能用、哪些不通、单次条数上限）见 `references/pack-data-pipeline.md` 第二节。
+
+下列为逻辑工具名（有 westock MCP 的宿主也可以走 MCP；其他宿主的工具前缀、连接器配置统一查 `references/agent-adapters.md`）：
 
 ```
 data_quote(code)                                   → 现价、股息率
@@ -62,9 +84,7 @@ data_kline(code, period=m60, limit=100)             → 60 分钟触发位（做
 data_trade_calendar(start, end, trading_only=true)  → 交易日历，end 至少覆盖 45 个自然日
 ```
 
-**无 MCP 时实测可用的接口**（东方财富前复权日线 / 60 分钟线 `push2his.eastmoney.com`、新浪实时报价 `hq.sinajs.cn`、上证指数取交易日历，Python 标准库 urllib 即可）以及**从原始数据到参数包每个数字完整计算链路**见 `references/pack-data-pipeline.md`。
-
-**取数坑**：60 分钟线必须传 `start`/`end` 才能拿到多日数据；只传 `limit` 时 westock 仅返回当日 4 根，回踩方案会误判为"无支撑位"。
+**取数坑**：60 分钟线必须传 `start`/`end` 才能拿到多日数据；只传 `limit` 时 westock 仅返回当日 4 根，回踩方案会误判为"无支撑位"（腾讯 mkline 无此问题，但只回最近 320 根）。
 
 **盘中触发与盘后触发，取数方式不同：**
 
@@ -428,7 +448,9 @@ python scripts/calc_params.py /path/to/cond_input.json
 - `references/agent-adapters.md`：跨 agent 安装路径、工具名映射、无 MCP 降级、验证清单
 - `references/backtest-method.md`：条件单历史回放方法（逐日滚动、成交/出场假设、与一创智能交易的对应、已知局限）
 - `references/product-pack.md`：对外参数包模板（成仓口径、七件套、App 字段、发布与同步频率、教学清单、合规边界）
-- `references/pack-data-pipeline.md`：**参数包数据接口与计算链路**（东财前复权 K 线 / 新浪实时 / 交易日历接口，calc_params 输入组装，同卡回测 → 净值·胜率·回撤·区间收益·手续费·阶梯坐标口径，v2.1.6 定稿样式与动效要点、自检清单）
+- `references/pack-data-pipeline.md`：**参数包数据接口与计算链路**（数据接口分级：主力腾讯前复权日线 + 60 分钟 / 新浪实时报价 / 交易日历；备用 baostock、eltdx、akshare 腾讯/新浪函数；calc_params 输入组装，同卡回测 → 净值·胜率·回撤·区间收益·手续费·阶梯坐标口径，v2.1.6 定稿样式与动效要点、自检清单）
+- `scripts/fetch_data.py`：**免费取数脚本**（纯标准库：腾讯前复权日线 / 60 分钟 + 新浪实时报价 + 交易日历；腾讯失败自动切 baostock 备用）
+- `assets/data/cn_holidays.json`：A 股休市日表（2026 / 2027），交易日历未来部分用
 - `samples/2026-12-21_金山办公_688111_参数包.html`：**参数包母版卡**（v2.2.0 实装，v2.1.6 定稿样式，新卡复制它）
 - `references/showcase-deck.md`：对外展示 HTML 标准（29 屏结构、暖纸编辑式 design token、槽位表、生成流程、红线；文末「演示版 HTML 与导出 PPT」一节含 42 页拆分、16:9 舞台交互与 1:1 导出规范）；与参数包 HTML 的区别见该文
 - `assets/showcase/showcase-template.html`：对外展示 HTML 标准模板 v1.24（复制即用，内联 SVG + 交互 JS + 动效钩子；总结屏日历顶部 12-25）

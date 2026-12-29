@@ -29,16 +29,24 @@ SKILL.md 中的 `data_quote` / `data_kline` / `data_trade_calendar` 是**逻辑�
 
 | 逻辑名 | WorkBuddy | 其他宿主 | 无 MCP 时 |
 |---|---|---|---|
-| `data_quote` | westock MCP | 同名 MCP（前缀按宿主规则） | 用户粘贴现价，或从 K 线最后一根收盘价取 |
-| `data_kline` | westock MCP | 同名 MCP | 用户导入 OHLC 数据（见下） |
-| `data_trade_calendar` | westock MCP | 同名 MCP | 用交易日历文件；缺失则脚本走 `estimate_expire` 兜底并标记估算 |
+| `data_quote` | westock MCP | 同名 MCP（前缀按宿主规则） | `scripts/fetch_data.py`（新浪报价 → 腾讯 qt → 东财快照回退） |
+| `data_kline` | westock MCP | 同名 MCP | `scripts/fetch_data.py`（腾讯前复权日线 / 60 分钟；baostock 兜底） |
+| `data_trade_calendar` | westock MCP | 同名 MCP | `scripts/fetch_data.py`（腾讯指数日线 + `assets/data/cn_holidays.json` 休市表） |
 | 文件预览 | `present_files` | 宿主自带预览工具 | 只输出文件路径 |
 
 **禁止**把 `stock_alert_set`（价格提醒）当条件单用——任何宿主都不行。
 
 ## 三、无 MCP 时的取数降级
 
-任何能跑 Python 3.8+ 的环境都能用计算器。步骤：
+任何能跑 Python 3.8+ 的环境都能用计算器。**推荐先跑免费取数脚本（纯标准库，零依赖）**：
+
+```bash
+python scripts/fetch_data.py --code sh600887 --as-of 2026-12-29 --out-dir 数据/600887
+# 主力：腾讯前复权日线 + 60 分钟 + 新浪实时报价 + 交易日历
+# → daily_full.json / m60.json / quote.json / trade_days.json / fetch_meta.json
+```
+
+数据源分级（主力 / 备用 / 不用）与实测记录见 `references/pack-data-pipeline.md` 第二节。也可以自己导出数据：
 
 1. 从任意数据源导出 OHLC 数据，必须**前复权（qfq）**，禁止 hfq 或不复权。
 2. 按 `references/input-schema.md` 组装 JSON：

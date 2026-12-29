@@ -14,42 +14,52 @@
   → 自检（禁词、旧数字残留、三数组等长、JS 语法）→ 交付
 ```
 
-## 二、数据接口（无 MCP 时实测可用，Python 标准库 urllib 即可）
+## 二、数据接口（2026-12-29 实测分级：主力 → 备用 → 不用）
 
-宿主有 westock MCP 时优先走逻辑名 `data_quote / data_kline / data_trade_calendar`（SKILL.md 第 2 节）；没有 MCP 时用下面三个公开接口，实测已产出 600030 / 002460 / 688111 三张卡。
+**先用脚本取数（主力源，纯标准库 urllib，零依赖）**：
 
-### 1. 东方财富 K 线（日线 / 60 分钟，前复权）
+```bash
+python scripts/fetch_data.py --code sh600887 --as-of 2026-12-29 --out-dir 数据/600887
+# → daily_full.json / m60.json / quote.json / trade_days.json / fetch_meta.json
+```
 
-- `GET https://push2his.eastmoney.com/api/qt/stock/kline/get`
+### 1. 主力（默认走这组：免费、免注册、零依赖）
 
-| 参数 | 值 | 说明 |
+| 数据 | 接口 | 实测（2026-12-29） | 备注 |
+|---|---|---|---|
+| 前复权日线 | `GET https://web.ifzq.gtimg.cn/appstock/app/fqkline/get?param=sh600887,day,2022-01-01,2026-12-29,640,qfq` | ✅ 1209 根（2022-01 ~ 2026-12） | 返回 `data.<code>.qfqday[]`，每行 `[date, open, close, high, low, volume(手)]`（注意是 开、收、高、低）；**单次最多 640 根**，5 年按半年/年分块拉；`code` 带 sh/sz 前缀 |
+| 60 分钟线 | `GET https://ifzq.gtimg.cn/appstock/app/kline/mkline?param=sh600887,m60,,320` | ✅ 320 根（≈80 交易日） | 每行 `[yyyymmddHHMM, open, close, high, low, volume]`；**单次最多 320 根**；**无复权参数**（近 15 交易日遇除权除息，改用 baostock / eltdx 的 qfq 60 分钟） |
+| 实时报价 | `GET https://hq.sinajs.cn/list=sh600887` | ✅ 现价 34.10 / 昨收 34.03 | **GBK**，必须带 `Referer: https://finance.sina.com.cn` + 浏览器 UA；逗号分隔下标：0 名称、1 今开、2 昨收、3 现价、4 高、5 低、8 成交量(股)、9 成交额、30 日期、31 时间 |
+| 交易日历 | 腾讯指数 `GET …/fqkline/get?param=sh000001,day,2024-01-01,2026-12-29,640,qfq` + `assets/data/cn_holidays.json` | ✅ 指数日线 + 休市表 | 指数必须带 `qfq` 参数才回 `day[]`；未来 = 工作日 − 休市表（表里含 2026 / 2027 年休市日，**每年 12 月补下一年**） |
+
+**主力的两个回退**（`fetch_data.py` 已内置）：
+
+- 报价：新浪失败 → 腾讯 `https://qt.gtimg.cn/q=sh600887`（GBK，`~` 分隔：1 名称、3 现价、4 昨收、5 今开、6 成交量(手)、30 时间、33 高、34 低）→ 东财快照 `https://push2.eastmoney.com/api/qt/stock/get?secid=1.600887&fields=f43,f44,f45,f46,f47,f48,f57,f58,f60,f86`（f43 现价、f60 昨收，价格是 ×100 整数，要 ÷100）。
+- 日线 / 60 分钟：腾讯失败时若本机装了 baostock，自动改用 baostock（见下）。
+
+### 2. 备用（可选，装了才用 / 手动切换）
+
+| 源 | 安装 | 实测 | 能补什么 · 注意 |
+|---|---|---|---|
+| **baostock** | `pip install baostock`（会带 pandas/numpy） | ✅ 0.5s：前复权日线、60 分钟、交易日历（含未来到 2027 年底） | `bs.login()` 匿名登录；`query_history_k_data_plus(..., adjustflag="2")` 前复权；`query_trade_dates()` 含未来；**腾讯失败时 `fetch_data.py` 自动兜底** |
+| **eltdx**（通达信协议，GitHub 877★，2026-12-25 还在更新） | `pip install eltdx` | ✅ 日线 qfq / 60 分钟 qfq / 快照：`c = eltdx.Client(); c.bars.get("600887", period="day", count=..., adjust="qfq")` | 通达信协议（本机可以连，和 mootdx 不一样）；60 分钟支持 qfq，可补腾讯分钟线不复权的短板；**未接入 fetch_data.py** |
+| **akshare**（24k★） | `pip install akshare` | ✅ 只能走它的腾讯/新浪函数：`stock_zh_a_hist_tx`、`stock_zh_a_hist_sina(adjust="qfq")`、`stock_zh_a_hist_min_sina(period="60", adjust="qfq")`、`calendar_trade_date_hist_sina()`（到 2027-12-31） | ❌ `stock_zh_a_hist_em` 等东财函数 → `Push2RateLimitError`；1.20.46 起大批函数改名（`stock_zh_a_hist`→`stock_zh_a_hist_em`、`stock_zh_a_daily`→`stock_zh_a_hist_sina` 等），旧教程的例子会直接报错 |
+| **easyquotation**（5.5k★） | `pip install easyquotation` | ✅ 新浪实时报价 0.11s（`use("sina").stocks("sh600887")`） | 只做实时报价，和主力的新浪报价是同一条路，没必要为此多加依赖 |
+
+### 3. 实测不通 / 不采用（2026-12-29 本机）
+
+| 源 | 表现 | 结论 |
 |---|---|---|
-| `secid` | `1.688111` / `0.002460` | `1.` 沪市（含 688）/ `0.` 深市 |
-| `klt` | `101` 日线 / `60` 60 分钟线 | |
-| `fqt` | `1` | **前复权**；禁止 `0`（不复权）/ `2`（后复权） |
-| `beg` / `end` | `YYYYMMDD` | 起止日期 |
-| `lmt` | `10000` | |
-| `fields1` | `f1,f2,f3,f4,f5,f6` | |
-| `fields2` | `f51,f52,f53,f54,f55,f56,f57` | 日期,开,收,高,低,量(手),额(元) |
+| 东财 K 线 `push2his.eastmoney.com`（含 `82.` 镜像、http） | 连接被重置（curl 000/56）；akshare `stock_zh_a_hist_em` → `Push2RateLimitError`（提示 IP 被临时限流） | **不作主源**；只有 `push2.eastmoney.com` 快照还能用（当报价备用） |
+| 网易财经 `quotes.money.163.com/service/chddata.html` | 502 | 不用 |
+| 雪球 `stock.xueqiu.com/v5/stock/chart/kline.json` | 400（要 cookie） | 不用 |
+| 同花顺 `d.10jqka.com.cn` / 百度股市通 `finance.pae.baidu.com` | 403 | 不用 |
+| mootdx（2.5k★，通达信） | 装好后连 6 个常见 TDX 服务器（7709）全是空回包；公开信息称其 K 线 2026-09 起返回空 | 不用 |
+| efinance（4.2k★） | `get_quote_history` → 连 `push2his.eastmoney.com` 失败 | 不用（东财系） |
+| tushare | 要 token + 积分 | 不算“拿来就能用”，不用 |
+| stock-sdk（JS）/ CNEquity（本地数据湖） | 不适用本 skill 的 Python 脚本 / 太重 | 不用 |
 
-- 返回 `data.klines[]`，每根形如 `"2026-12-18,210.96,208.60,211.50,206.60,29252,610954916"` → `dict(date, open, close, high, low, volume, amount)`。**字段顺序是 开、收、高、低，不是 OHLC**，顺序别搞错。
-- 长历史一次拉不全、易被限流：按半年分块（如 2022-01-01 起 10 块），每块失败 sleep 2–6s 重试，最后按 `date` 去重升序合并。688111 全量 1202 根（2022-01-04 ~ 2026-12-18 已收盘 + 12-21 盘中一根）。
-- 用途：`daily`（近 23 根）、`daily_long`（近 121 根）、`m60`（60 分钟，近 15 个交易日，**去掉最后一根未走完的**）、回测全量日线、股价线。
-
-### 2. 新浪实时报价
-
-- `GET https://hq.sinajs.cn/list=sh688111`（响应 **GBK**；必须带 `Referer: https://finance.sina.com.cn` 与浏览器 UA，否则 403）
-- 返回 `var hq_str_sh688111="名称,今开,昨收,现价,最高,最低,…,成交量,成交额,…,日期,时间";`
-- 逗号切分下标：`0` 名称、`1` 今开、`2` 昨收、`3` **现价 last**、`4` 高、`5` 低、`8` 成交量、`9` 成交额、`30` 日期、`31` 时间。
-- 盘中 `quote.last / prev_close` 与卡头「数据截至 YYYY-MM-DD HH:MM 盘中」都取这里。
-
-### 3. 交易日历
-
-- 历史交易日：同接口 `secid=1.000001&klt=101&fqt=0`（上证指数日线）的日期集合；
-- 历史之后的未来：工作日 − 已知休市日（跨年休市要手补，如 2027-01-01）→ 合并升序；
-- `trade_days` 至少覆盖 `end + 45 自然日`；有效期 / 复核日 / 到期日一律用 `calc_params.py` 输出，不许手推。
-
-**口径纪律**：同一次计算里 `daily / daily_long / m60 / 回测 / 股价线` 必须同一数据源、同一前复权口径。
+**口径纪律**：同一次计算里 `daily / daily_long / m60 / 回测 / 股价线` 必须同一数据源、同一前复权口径。不同源的前复权结果会有小差（新浪 qfq 与腾讯 qfq 老日期差约 0.8%），别混用。
 
 ## 三、组装 calc_params 输入（688111 实例）
 

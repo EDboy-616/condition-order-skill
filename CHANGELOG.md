@@ -1,5 +1,15 @@
 # 更新记录
 
+## 数据源改造：免费接口分级（2026-12-29，home-dev）
+
+**实测结论**：主力 = 腾讯前复权日线（fqkline qfq）+ 腾讯 60 分钟（mkline）+ 新浪实时报价（hq.sinajs.cn）+ 交易日历（腾讯指数 sh000001 日线 + 休市表）；全部免费、免注册、纯标准库。备用 = baostock（自动兜底）、eltdx、akshare 腾讯/新浪函数、东财 push2 快照（报价）；东财 push2his K 线被限流，不作主源（akshare stock_zh_a_hist_em 直接 Push2RateLimitError）。
+
+- 新增 scripts/fetch_data.py：一条命令取齐 daily_full / m60 / quote / trade_days + fetch_meta；报价按 新浪→腾讯 qt→东财快照 回退；日线 / 60 分钟 腾讯失败切 baostock 备用。
+- 新增 assets/data/cn_holidays.json：2026 / 2027 休市日表（交易所公告），未来交易日历用；每年 12 月补下一年。
+- SKILL.md：frontmatter 数据源句、§2 取数整节改成「主力 / 备用」分级表 + fetch_data.py 用法；参考列表加 fetch_data.py / cn_holidays.json。
+- references/pack-data-pipeline.md §二整节重写：主力 / 备用 / 实测不通 三张表 + 备源字段说明 + 口径纪律。
+- references/agent-adapters.md、README.md：无 MCP 降级改成先跑 fetch_data.py；同步数据源说明与技术文档表。
+- 实测记录（2026-12-29 晚）：腾讯日线 1209 根 / 60 分钟 320 根 / 新浪报价 34.10 可用；baostock 0.5s 三样全通；eltdx 日线 qfq + 60 分钟 qfq + 快照通；akshare 腾讯 stock_zh_a_hist_tx、新浪 stock_zh_a_hist_sina(adjust="qfq")、stock_zh_a_hist_min_sina、calendar_trade_date_hist_sina 通；efinance / mootdx / 网易 / 雪球 / 同花顺 / 百度 不通；easyquotation 报价通但没必要。
 ## 产物菜单口径（2026-12-22，默认只输出 ① 参数包；②③④ 为隐藏输出）
 
 用户口径：对外成品里只有 ① 参数包是默认输出（与顾问底稿 md 成对）；② 对外展示长页 HTML、③ 16:9 演示版 HTML、④ PPT 导出 是**隐藏输出**，默认不输出，只有用户明确说出对应触发词才出。
