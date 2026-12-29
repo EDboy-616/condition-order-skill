@@ -68,7 +68,7 @@
 - `plan` 仓位相关（第 4 层，2026-12-30）：`risk_basis`（如「赔率 3.30 → 风险预算 2.09%（2×1.50%×(1−1/赔率)，限 0.5%–2.5%）」）
 - `plan` 有效期相关（第 3 层，2026-12-30）：`hold_days`（交易日数 = 到达 m50 的中位天数 + hold_wait，clamp [10, 60]）/ `hold_basis`（如「到达 m50 中位 29 日 + 等待 5 日（样本 346/690）」）/ `hold_source`（auto 或 manual）/ `expire_date`（到期日）/ `expire_is_estimate`（日历不足时为 true）/ `review_date`（第 5 个交易日）
 - `metrics`：atr14、atr_pct、vol5_ratio、risk_amount、risk_budget_pct（动态风险预算 %）、risk_pct_actual（实际单笔风险 %）、risk_reward、position_pct、stop_atr_mult、stop_samples、tp_mfe_pct（MFE60 分位 %）、tp_samples、hold_target_days（到达 m50 的中位天数）、hold_samples、locked_profit（保护模式）
-- `structure`：high20 / low20 / high60 / low60 / ma20 / ma60 / box_width / box_atr / verdict（box_tight / box_normal / box_wide）/ support_from / stage
+- `structure`：high22 / low22 / high60 / low60 / ma20 / ma60（high22/low22 = 22 日高低点，2026-12-30 起从 20 日改 22 日） / box_width / box_atr / verdict（box_tight / box_normal / box_wide）/ support_from / stage
 - `warnings`：必须全部转述给用户
 - `action`：`place_order` / `immediate_exit`（跌破止损）/ `stop_t`（跌破箱体下沿）
 

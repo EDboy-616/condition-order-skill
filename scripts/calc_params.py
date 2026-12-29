@@ -40,6 +40,7 @@ from collections import deque
 from datetime import date, timedelta
 
 PRICE_TICK = 0.01
+STRUCT_WIN = 22  # 结构窗口：22 个交易日 ≈ 1 个月（2026-12-30 从 20 改为 22）
 
 
 def r2(x):
@@ -344,15 +345,15 @@ def price_of(x):
 
 
 def build_common(daily, m60, atr, last, long_bars=None):
-    highs20 = [b["high"] for b in daily[-20:]]
-    lows20 = [b["low"] for b in daily[-20:]]
+    highs_n = [b["high"] for b in daily[-STRUCT_WIN:]]
+    lows_n = [b["low"] for b in daily[-STRUCT_WIN:]]
     # 60 日结构优先用长历史 daily_long；只有 22 根日线窗口时算不出，保持 None
     win60 = long_bars[-60:] if long_bars and len(long_bars) >= 60 else \
         (daily[-60:] if len(daily) >= 60 else None)
     highs60 = [b["high"] for b in win60] if win60 else None
     lows60 = [b["low"] for b in win60] if win60 else None
     sh, sl = swing_points(m60, k=3) if m60 and len(m60) >= 10 else ([], [])
-    box_width = max(highs20) - min(lows20)
+    box_width = max(highs_n) - min(lows_n)
     box_atr = box_width / atr if atr else None
     if box_atr is None:
         verdict = None
@@ -366,8 +367,8 @@ def build_common(daily, m60, atr, last, long_bars=None):
     return {
         "atr14": atr,
         "atr_pct": atr / last * 100 if last else None,
-        "high20": max(highs20),
-        "low20": min(lows20),
+        "high22": max(highs_n),
+        "low22": min(lows_n),
         "high60": max(highs60) if highs60 else None,
         "low60": min(lows60) if lows60 else None,
         "ma10": ma(daily, 10),
@@ -498,7 +499,7 @@ def main():
         fail("日线不足 22 根（当前 %d）。%s" % (
             len(daily),
             "盘中触发需多取一根：limit 设 23，剔除未收盘那根后仍留 22 根"
-            if d.get("drop_incomplete") else "ATR14 与 20 日结构位均无法成立"))
+            if d.get("drop_incomplete") else "ATR14 与 22 日结构位均无法成立"))
 
     last = float((d.get("quote") or {}).get("last") or daily[-1]["close"])
     atr = atr_wilder(daily, 14)
@@ -512,7 +513,7 @@ def main():
     if m60 and len(m60) < 10:
         warnings.append("60分钟数据不足 10 根，未纳入分钟级结构位")
     if s["verdict"] == "box_tight" and mode in ("breakout", "pullback"):
-        warnings.append("20 日箱体仅 %.1f×ATR（宽 %.2f 元），上下空间不足，"
+        warnings.append("22 日箱体仅 %.1f×ATR（宽 %.2f 元），上下空间不足，"
                         "条件单容易两头打脸，建议观望或缩小仓位" % (s["box_atr"], s["box_width"]))
 
     if dropped_date:
@@ -534,9 +535,9 @@ def main():
     risk_basis = None
 
     if mode == "breakout":
-        platform_top = s["high20"]
+        platform_top = s["high22"]
         if last > platform_top * 1.02:
-            warnings.append("现价已高于 20 日高点 2%% 以上，此处追突破性价比低，建议改回踩模式")
+            warnings.append("现价已高于 22 日高点 2%% 以上，此处追突破性价比低，建议改回踩模式")
         base = max(platform_top, last)
         trigger = price_of(base * 1.002)
         if trigger - base < PRICE_TICK:
@@ -571,8 +572,8 @@ def main():
         for label, val in (("MA20", s["ma20"]), ("MA60", s["ma60"])):
             if val and val < last * 0.999:
                 cands.append((label, price_of(val)))
-        if s["high20"] < last * 0.999 and s["high20"] > last * 0.9:
-            cands.append(("前高转支撑", price_of(s["high20"])))
+        if s["high22"] < last * 0.999 and s["high22"] > last * 0.9:
+            cands.append(("前高转支撑", price_of(s["high22"])))
         for v in s["m60_swing_lows"]:
             if v < last * 0.999:
                 cands.append(("60分钟前低", price_of(v)))
@@ -612,7 +613,7 @@ def main():
         entry = float(need(d, "entry", "protect 模式需提供持仓成本价"))
         shares_in = int(need(d, "shares", "protect 模式需提供持仓股数"))
         atr_stop = price_of(entry - 1.5 * atr)
-        struct_stop = price_of(s["low20"] * 0.998) if s["low20"] < entry else atr_stop
+        struct_stop = price_of(s["low22"] * 0.998) if s["low22"] < entry else atr_stop
         stop = max(atr_stop, struct_stop)
         if stop >= last:
             warnings.append("现价 %.2f 已跌破止损位 %.2f，条件单失去意义，应立即处理持仓" % (last, stop))
@@ -667,10 +668,10 @@ def main():
                 ups.setdefault(round(b["high"], 2), "近5日日内高")
             if b["low"] <= last - edge_min:
                 downs.setdefault(round(b["low"], 2), "近5日日内低")
-        if s["high20"] >= last + edge_min:
-            ups.setdefault(round(s["high20"], 2), "20日高点")
-        if s["low20"] <= last - edge_min:
-            downs.setdefault(round(s["low20"], 2), "20日低点")
+        if s["high22"] >= last + edge_min:
+            ups.setdefault(round(s["high22"], 2), "22日高点")
+        if s["low22"] <= last - edge_min:
+            downs.setdefault(round(s["low22"], 2), "22日低点")
 
         if not ups:
             ups = {round(last + 0.75 * atr60, 2): "波动率外推"}
@@ -771,7 +772,7 @@ def main():
         if thin > 0 and gap_to_breakeven > 0:
             rounds = int(math.ceil(gap_to_breakeven / thin))
 
-        t_stop_line = price_of(s["low20"] * 0.998)
+        t_stop_line = price_of(s["low22"] * 0.998)
         if last < t_stop_line:
             warnings.append("现价 %.2f 已跌破箱体下沿 %.2f，停止做 T，优先降仓位"
                             % (last, t_stop_line))
@@ -845,7 +846,7 @@ def main():
                 "entry": r2(entry),
             },
             "structure": {
-                "high20": r2(s["high20"]), "low20": r2(s["low20"]),
+                "high22": r2(s["high22"]), "low22": r2(s["low22"]),
                 "ma20": r2(s["ma20"]) if s["ma20"] else None,
                 "bars_used": s["bars"],
                 "box_width": s["box_width"],
@@ -981,7 +982,7 @@ def main():
         },
         "metrics": metrics,
         "structure": {
-            "high20": r2(s["high20"]), "low20": r2(s["low20"]),
+            "high22": r2(s["high22"]), "low22": r2(s["low22"]),
             "high60": r2(s["high60"]) if s["high60"] else None,
             "low60": r2(s["low60"]) if s["low60"] else None,
             "ma20": r2(s["ma20"]) if s["ma20"] else None,

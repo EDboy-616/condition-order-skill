@@ -12,7 +12,7 @@ spec 字段（全部由当日 calc_params / backtest 输出填入，禁止手拍
     support_note     支撑位说明一句
     as_of / last     数据截止日 / 现价
     trigger / order_price / stop / take_profit   四价位
-    low20 / atr14    作废线 / ATR14
+    low22 / atr14    作废线 / ATR14
     review_date / expire_date / expire_note      两日期 + 到期备注
     next_open        下一交易日（开始监控日）
     pos_pct          成仓%（min(20, 1.5×委托价÷每股风险)）
@@ -165,7 +165,7 @@ padding-top:12px}
 <div class="kv">到期日 <span class="v">%%EXPIRE%%</span><span class="note">%%EXPIRE_NOTE%%</span></div>
 <div class="kv">成交后最晚离场 <span class="v">%%EXPIRE%% 收盘</span></div>
 </div>
-<p class="note">整包作废（立即全撤）：收盘跌破 20 日低点 %%LOW20%%；ATR14（%%ATR%%）变动超 30%；除权除息；改交易密码；看到更新期号以新期为准。未成交到期作废。</p>
+<p class="note">整包作废（立即全撤）：收盘跌破 22 日低点 %%LOW20%%；ATR14（%%ATR%%）变动超 30%；除权除息；改交易密码；看到更新期号以新期为准。未成交到期作废。</p>
 </div>
 
 <h2>触发之后只有三种结局</h2>
@@ -388,7 +388,7 @@ def main():
             .replace("%%STOP%%", "%.2f" % stop)
             .replace("%%TP%%", "%.2f" % tp)
             .replace("%%LAST%%", "%.2f" % last)
-            .replace("%%LOW20%%", "%.2f" % float(s["low20"]))
+            .replace("%%LOW20%%", "%.2f" % float(s["low22"]))
             .replace("%%ATR%%", "%.2f" % float(s["atr14"]))
             .replace("%%REVIEW%%", s["review_date"])
             .replace("%%EXPIRE%%", s["expire_date"])

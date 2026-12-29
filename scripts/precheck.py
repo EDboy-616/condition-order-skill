@@ -185,13 +185,13 @@ def main():
             warnings.append({"id": "W1",
                              "msg": "ATR14%% %.2f%% > %.0f%%，波动过大，条件单易被插针触发" % (
                                  atr_pct, ATR_WARN_PCT)})
-        if atr and len(bars) >= 20:
-            hi20 = max(float(b["high"]) for b in bars[-20:])
-            lo20 = min(float(b["low"]) for b in bars[-20:])
+        if atr and len(bars) >= ATR_WINDOW:
+            hi20 = max(float(b["high"]) for b in bars22)
+            lo20 = min(float(b["low"]) for b in bars22)
             box_atr = (hi20 - lo20) / atr if atr else None
             if box_atr is not None and box_atr < BOX_TIGHT_ATR:
                 warnings.append({"id": "W2",
-                                 "msg": "20 日箱体仅 %.1f×ATR（%.2f 元），上下空间不足" % (
+                                 "msg": "22 日箱体仅 %.1f×ATR（%.2f 元），上下空间不足" % (
                                      box_atr, hi20 - lo20)})
         if len(bars) >= 2:
             b = bars[-1]
