@@ -1,6 +1,6 @@
 ---
 name: condition-order-skill
-description: 给 A 股个股与 ETF 出可直接落地的条件单方案（建仓 / 持仓保护 / 底仓做T），产出顾问讲解底稿 md，含价位计算、费用测算、券商 App 字段映射与客户问答；或按「对外展示的条件单 HTML」输出 29 屏对外展示长页 / 16:9 演示版（42 页 HTML，可 1:1 导出 PPT）（不是参数包）。当用户说"给 XX 设个条件单"、"XX 什么价位买"、"帮我算止损止盈"、"挂单参数"、"突破买入价"、"回踩买点"、"这个票怎么挂单"、"我持有 XX 止损设多少"、"被套了怎么做T"、"摊薄成本"、"底仓高抛低吸"、"这单怎么在券商App里设"、"对外展示的条件单 HTML"、"对外展示条件单"、"对外展示演示版"、"宽屏演示版"、"导出 PPT"时使用。数据用 scripts/fetch_data.py 取（主力：腾讯前复权日线 + 60 分钟 + 新浪报价，免费免注册、零依赖；备用 baostock / eltdx 见 references/pack-data-pipeline.md），参数由 scripts/calc_params.py 确定性计算，券商填法查 references/broker-matrix.md。不适用于期货、可转债、期权。只算参数，不下单。
+description: 给 A 股个股与 ETF 出可直接落地的条件单方案（建仓 / 持仓保护 / 底仓做T），产出顾问讲解底稿 md，含价位计算、费用测算、券商 App 字段映射与客户问答；或按「对外展示的条件单 HTML」输出 29 屏对外展示长页 / 16:9 演示版（42 页 HTML，可 1:1 导出 PPT）（不是参数包）。当用户说"给 XX 设个条件单"、"XX 什么价位买"、"帮我算止损止盈"、"挂单参数"、"突破买入价"、"回踩买点"、"这个票怎么挂单"、"我持有 XX 止损设多少"、"被套了怎么做T"、"摊薄成本"、"底仓高抛低吸"、"这单怎么在券商App里设"、"对外展示的条件单 HTML"、"对外展示条件单"、"对外展示演示版"、"宽屏演示版"、"导出 PPT"时使用。数据用 scripts/fetch_data.py 取（主力：腾讯前复权日线 + 60 分钟 + 新浪报价，免费免注册、零依赖；备用 baostock / eltdx 见 references/pack-data-pipeline.md），先跑 scripts/precheck.py 准入体检（ST/北交所/停牌/流动性，不过直接不做），参数由 scripts/calc_params.py 确定性计算，券商填法查 references/broker-matrix.md。不适用于期货、可转债、期权。只算参数，不下单。
 ---
 
 # 条件单方案设计
@@ -63,7 +63,7 @@ python scripts/fetch_data.py --code sh600887 --as-of 2026-12-29 --out-dir 数据
 
 | 级别 | 源 | 补哪块 | 备注 |
 |---|---|---|---|
-| 主力 | 腾讯 `web.ifzq.gtimg.cn` fqkline（qfq） | 前复权日线 | 单次 ≤640 根，脚本按半年分块；免登录 |
+| 主力 | 腾讯 `web.ifzq.gtimg.cn` fqkline（qfq） | 前复权日线 | 单次 ≤640 根，脚本按半年分块；免登录；**web 子域偶发 501 时脚本自动回退 `ifzq.gtimg.cn`** |
 | 主力 | 腾讯 `ifzq.gtimg.cn` mkline | 60 分钟线 | 单次 ≤320 根；**无复权参数**，近 15 交易日遇除权改用 baostock / eltdx |
 | 主力 | 新浪 `hq.sinajs.cn` | 实时报价 | GBK，带 Referer；失败自动回退腾讯 qt、东财 push2 快照 |
 | 主力 | 腾讯指数 `sh000001` 日线 + `assets/data/cn_holidays.json` | 交易日历 | 休市表每年 12 月补一次下一年 |
@@ -125,6 +125,22 @@ data_trade_calendar(start, end, trading_only=true)  → 交易日历，end 至�
 | `box_tight`（箱体 <3×ATR） | 上下空间不足 | 建仓单放弃或缩仓；做 T 不划算 |
 | `box_normal`（3–6×ATR） | 正常 | 按标准参数出 |
 | `box_wide`（>6×ATR） | 空间大 | 可考虑网格做 T |
+
+### 2.5 第一步 · 准入体检（precheck）
+
+**取数之后、`calc_params.py` 之前先跑**，判「这只票能不能做条件单」（资格 / 数据 / 盘口；不是选股）：
+
+```bash
+python scripts/precheck.py --data-dir 数据/sh600887 --equity 500000 --max-pos-pct 20
+```
+
+- **`reject`（退出码 2）→ 直接结束**：不进 `calc_params.py`、不跑四选一、不回测；按 `references/precheck.md` 的三行话术给「不做 + 原因 + 数字 + 下一步」。
+- **`warn`（退出码 0）→ 继续算**：提醒写进底稿 / 参数包。
+- **`pass`（退出码 0）→ 继续算**。
+
+四条硬拦：G1 `ST` / `*ST` / `退`；G2 北交所（暂不支持）；G3 停牌 / 无行情 / 日线不足 22 根；G4 20 日日均成交额 < `max(2000 万, 权益×单票上限 ÷ 0.5%)`（50 万账户 = 2000 万门槛）。
+软提醒：ATR>6%、箱体<3×ATR、一字板、异常缩量、长历史<120 根、缺 60 分钟线、日线未更新。
+口径见 `references/precheck.md`；结果落 `数据/<code>/precheck.json`。
 
 ### 3. 计算
 
@@ -445,6 +461,8 @@ python scripts/calc_params.py /path/to/cond_input.json
 - `references/param-tuning.md`：调参手册（佣金、最低佣金、价差门槛、做 T 比例、每笔交易口径）
 - `references/input-schema.md`：输入 JSON 字段
 - `references/a-share-rules.md`：T+1、价格笼子、涨跌停、除权、ETF 差异
+- `references/precheck.md`：第一步准入体检（硬拦 G1–G4：ST/北交所/停牌/流动性；软提醒 W1–W7；三态输出与话术）
+- `scripts/precheck.py`：准入体检脚本（取数之后、算参数之前；写 `precheck.json`，退出码 2 = 不做）
 - `references/agent-adapters.md`：跨 agent 安装路径、工具名映射、无 MCP 降级、验证清单
 - `references/backtest-method.md`：条件单历史回放方法（一期一卡单账户串行、成交/出场假设、与一创智能交易的对应、已知局限）
 - `references/product-pack.md`：对外参数包模板（成仓口径、七件套、App 字段、发布与同步频率、教学清单、合规边界）

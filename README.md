@@ -159,7 +159,7 @@ python scripts/install.py --agent workbuddy --dry-run
 | Cursor | `~/.cursor/skills/condition-order-skill/` |
 | 其他 | `--target "<skills 目录>/condition-order-skill"` 指定任意目录 |
 
-无 MCP 连接器也能跑：先用 `scripts/fetch_data.py` 取数（免费接口，见上），再跑 `scripts/calc_params.py`；细节查 `references/agent-adapters.md`。已实机验证 WorkBuddy；其他宿主仅保证格式与脚本通用，路径以宿主当前文档为准。
+无 MCP 连接器也能跑：先用 `scripts/fetch_data.py` 取数（免费接口，见上），再跑 `scripts/precheck.py` 准入体检（不过直接不做），最后跑 `scripts/calc_params.py`；细节查 `references/agent-adapters.md`。已实机验证 WorkBuddy；其他宿主仅保证格式与脚本通用，路径以宿主当前文档为准。
 
 ## 技术文档
 
@@ -168,6 +168,7 @@ python scripts/install.py --agent workbuddy --dry-run
 | [SKILL.md](SKILL.md) | 主流程与输出模板 |
 | [calc_params.py](scripts/calc_params.py) | 确定性参数计算器 |
 | [fetch_data.py](scripts/fetch_data.py) | 取数脚本：主力腾讯前复权日线 / 60 分钟 + 新浪报价 + 交易日历（纯标准库）；腾讯失败自动切 baostock 备用 |
+| [precheck.py](scripts/precheck.py) · [precheck.md](references/precheck.md) | 第一步准入体检：ST / 北交所 / 停牌 / 流动性 四条硬拦（G1–G4）+ 7 条软提醒（W1–W7），写 `precheck.json`，退出码 2 = 不做 |
 | [install.py](scripts/install.py) | 一键安装到各 agent skills 目录 |
 | [broker-matrix.md](references/broker-matrix.md) | 券商条件单能力矩阵、一创智富通字段映射 |
 | [agent-adapters.md](references/agent-adapters.md) | 跨 agent 安装、工具名映射、无 MCP 降级 |

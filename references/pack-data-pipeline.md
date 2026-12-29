@@ -8,6 +8,7 @@
 
 ```
 取数（日线 / 60 分钟 / 实时报价 / 交易日历）→ raw JSON
+  → precheck 准入体检（ST / 北交所 / 停牌 / 流动性；reject 直接不做，见 references/precheck.md）
   → 组装 calc_params 输入 ×4（pullback / breakout × 稳健 / 激进）→ 选唯一可执行方案
   → 同卡回测 scripts/backtest.py --rules <rule> → 回测报告/…_同卡_明细.csv
   → 生成参数包 HTML（复制母版卡 → 替换数字 / SVG / JS 数组）
@@ -27,7 +28,7 @@ python scripts/fetch_data.py --code sh600887 --as-of 2026-12-29 --out-dir 数据
 
 | 数据 | 接口 | 实测（2026-12-29） | 备注 |
 |---|---|---|---|
-| 前复权日线 | `GET https://web.ifzq.gtimg.cn/appstock/app/fqkline/get?param=sh600887,day,2022-01-01,2026-12-29,640,qfq` | ✅ 1209 根（2022-01 ~ 2026-12） | 返回 `data.<code>.qfqday[]`，每行 `[date, open, close, high, low, volume(手)]`（注意是 开、收、高、低）；**单次最多 640 根**，5 年按半年/年分块拉；`code` 带 sh/sz 前缀 |
+| 前复权日线 | `GET https://web.ifzq.gtimg.cn/appstock/app/fqkline/get?param=sh600887,day,2022-01-01,2026-12-29,640,qfq` | ✅ 1209 根（2022-01 ~ 2026-12） | 返回 `data.<code>.qfqday[]`，每行 `[date, open, close, high, low, volume]`（注意是 开、收、高、低）；**单次最多 640 根**，5 年按半年/年分块拉；`code` 带 sh/sz 前缀；**volume 单位：科创板（sh688/689）是「股」，其他板块是「手」**（2026-12-29 实测）；web 子域 501 时脚本自动回退 `ifzq.gtimg.cn` |
 | 60 分钟线 | `GET https://ifzq.gtimg.cn/appstock/app/kline/mkline?param=sh600887,m60,,320` | ✅ 320 根（≈80 交易日） | 每行 `[yyyymmddHHMM, open, close, high, low, volume]`；**单次最多 320 根**；**无复权参数**（近 15 交易日遇除权除息，改用 baostock / eltdx 的 qfq 60 分钟） |
 | 实时报价 | `GET https://hq.sinajs.cn/list=sh600887` | ✅ 现价 34.10 / 昨收 34.03 | **GBK**，必须带 `Referer: https://finance.sina.com.cn` + 浏览器 UA；逗号分隔下标：0 名称、1 今开、2 昨收、3 现价、4 高、5 低、8 成交量(股)、9 成交额、30 日期、31 时间 |
 | 交易日历 | 腾讯指数 `GET …/fqkline/get?param=sh000001,day,2024-01-01,2026-12-29,640,qfq` + `assets/data/cn_holidays.json` | ✅ 指数日线 + 休市表 | 指数必须带 `qfq` 参数才回 `day[]`；未来 = 工作日 − 休市表（表里含 2026 / 2027 年休市日，**每年 12 月补下一年**） |

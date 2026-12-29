@@ -43,17 +43,24 @@ UA = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)",
 
 
 def _get(url, timeout=25, headers=None):
-    """带重试的 HTTP GET；默认 IPv4 重试（部分网络 IPv6 走东财会断）。"""
+    """带重试的 HTTP GET；默认 IPv4 重试（部分网络 IPv6 走东财会断）。
+
+    腾讯 web.ifzq.gtimg.cn 偶发 HTTP 501 时，自动回退同路径的 ifzq.gtimg.cn（2026-12-29 实测可用）。
+    """
     hdr = headers or UA
+    urls = [url]
+    if "web.ifzq.gtimg.cn" in url:
+        urls.append(url.replace("web.ifzq.gtimg.cn", "ifzq.gtimg.cn"))
     last = None
     for i in range(4):
-        try:
-            req = urllib.request.Request(url, headers=hdr)
-            with urllib.request.urlopen(req, timeout=timeout) as r:
-                return r.read()
-        except Exception as e:      # noqa
-            last = e
-            time.sleep(1.2 + i * 1.5)
+        for u in urls:
+            try:
+                req = urllib.request.Request(u, headers=hdr)
+                with urllib.request.urlopen(req, timeout=timeout) as r:
+                    return r.read()
+            except Exception as e:      # noqa
+                last = e
+        time.sleep(1.2 + i * 1.5)
     raise last
 
 
