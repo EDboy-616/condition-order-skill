@@ -1,5 +1,24 @@
 # 更新记录
 
+## 动态参数第 3 层：有效期改为「到达 m50 目标的中位天数 + 5 日等待」（2026-12-30，home-dev）
+
+- `calc_params.py` 新增 `days_to_hit_quantile()` / `dynamic_hold()`：在 `daily_hist` 末 750 根里统计从任一起点
+  摸到 +m50 的天数（只取 60 日内摸到的起点），取中位 + `hold_wait`(默认 5 日)，clamp [10, 60]；
+  新增输入 `hold_q`（默认 50）、`hold_wait`（默认 5），输出 `metrics.hold_target_days` / `hold_samples`；
+  `plan.hold_basis` 例：「到达 m50 中位 29 日 + 等待 5 日（样本 346/690）」；样本 <30 退回旧 `auto_hold_days()` 并 warning
+- `calc_params.py` 自动有效期只用于 pullback / breakout；swing_t 仍用旧 auto_hold_days（3–15 日）；protect 不变
+- **回测 bug 修复**（`backtest.py`）：
+  1. 突破单触发方向写反（旧 `low <= trigger` → 次日几乎必成交、以远低于触发价开盘价买入）；改为 `high >= trigger`，
+     高开按开盘价、盘中触及按委托价成交
+  2. `evaluate()` 加 `委托价距现价 <= 8%`（原已有 8% 警告线）：远得摸不到的突破单不再被选上
+- 全 A 4,959 只（2023–2024 设计段）：到达 m50 中位天数 P10 11 / 中位 19 / P90 28；H=中位+5 中位 24 / P90 33
+- 检验段（497 只，2025–2026）：med+5 先止盈 34.2% / 先止损 36.2% / 到期 29.6% / 平均 R 0.172（R/252 日 1.77）；
+  H30 旧上限 1.55；H60 0.90
+- 迅游科技 sz300467：m50 28.1%、中位到达 29 日（样本 346/690）→ 有效期 34 日（旧 30）；
+  修正后的 5 年回测：43 期、40 笔成交、止盈 8 / 止损 15 / 到期 17 / 未触发 3、成仓复利净值 120.65、最大回撤 4.66%
+- 文档：`references/dynamic-params.md` 第 3 层；`SKILL.md` §2 / §6 / 参数规则；`references/input-schema.md`；
+  `references/backtest-method.md`（入场 / 筛选 / 有效期）；`references/param-tuning.md`；`references/pack-data-pipeline.md`；`README.md`
+
 ## 动态参数第 2 层：止盈目标改为「该股自己的 60 日上行空间」（2026-12-30，home-dev）
 
 用户授权按最推荐方式拍板：止盈随个股历史动态算，稳健 / 激进合并。

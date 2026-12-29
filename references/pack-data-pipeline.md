@@ -64,10 +64,10 @@ python scripts/fetch_data.py --code sh600887 --as-of 2026-12-29 --out-dir 数据
 
 ## 三、组装 calc_params 输入（688111 实例）
 
-- 盘中（15:00 前，如 12-21 10:42）：`daily` 取近 **23** 根（含当日未收盘 K）+ `drop_incomplete: true`；`m60` 去掉最后一根未收盘（`m60[:-1]`）；`daily_long` 近 121 根（达成率/有效期用）；**`daily_hist` 取 `daily_full` 末 750 根（约 3 年，止损宽度用）**；`quote.last`＝10:42 现价 216.45、`prev_close`；`trade_days` 取 ±45 天窗口；`equity: 500000`、`risk_pct: 1.5`、`max_pos_pct: 20`。下例数字为 2026-12-21 旧止损口径的示例（2026-12-29 第 1 层止损宽度已动态化，见 references/dynamic-params.md）。
+- 盘中（15:00 前，如 12-21 10:42）：`daily` 取近 **23** 根（含当日未收盘 K）+ `drop_incomplete: true`；`m60` 去掉最后一根未收盘（`m60[:-1]`）；`daily_long` 近 121 根（结构位 / 回退用）；**`daily_hist` 取 `daily_full` 末 750 根（约 3 年，止损宽度 / 止盈目标 / 有效期共用）**；`quote.last`＝10:42 现价 216.45、`prev_close`；`trade_days` 取 ±45 天窗口；`equity: 500000`、`risk_pct: 1.5`、`max_pos_pct: 20`。下例数字为 2026-12-21 旧止损口径的示例（现行动态参数见 references/dynamic-params.md）。
 - 2 套：`mode ∈ {pullback, breakout}`（2026-12-30 第 2 层起合并稳健/激进）→ 选唯一可执行方案。下面 4 套 / `pullback_std` 的数字为 2026-12-21 旧口径存档（旧止损、旧 3R 止盈），现行口径见 `references/dynamic-params.md`。
   触发 208.83 / 委托 208.83 / 止损 201.45（3.53%）/ 止盈 230.97（10.60%）/ 2 成仓 / 有效期 7 个交易日（至 12-29）/ 复核 12-25 / 20 日低点 206.60 / ATR14 6.76。
-- 有效期 `hold_days` 来自 `auto_hold_days()`（目标幅度 + 120 根日线首次通过时间中位数，样本 <12 退化为随机游走近似 ×1.5，clamp [5, 30]）。
+- 有效期 `hold_days` 来自 `dynamic_hold()`（第 3 层，2026-12-30）：该股过去 3 年里「走到 m50 目标」所需交易日的中位数 + 5 日等待缓冲，clamp [10, 60]；样本 <30 退回旧 `auto_hold_days()`。
 
 ## 四、同卡回测 → 参数包里的每个数字
 

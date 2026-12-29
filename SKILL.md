@@ -103,14 +103,16 @@ data_trade_calendar(start, end, trading_only=true)  → 交易日历，end 至�
 
 同一只票周一算和周三算，三个轴全平移，参数必然不同——这就是"不定期重跑"的机制，不是额外功能。
 
-**有效期由标的历史波动算出，不写死天数。** 算法在 `auto_hold_days()`：
+**建仓单（回踩 / 突破）的有效期由该股自己的节奏算出，不写死天数。** 算法在 `dynamic_hold()`（2026-12-30 第 3 层）：
 
-1. 目标幅度 = |止盈 − 现价| ÷ 现价；日波动率 = ATR14%
-2. 优先实证：用 120 根日线，统计历史上「从任意点出发走完该幅度」所需交易日的中位数（样本 ≥12 才采信）
-3. 实证样本不足则退化：随机游走首次通过时间 ≈ (目标幅度 ÷ 日波动率)²，再乘 1.5 缓冲
-4. 结果 clamp 到 [5, 30] 个交易日（30 是多数券商上限）
+1. 目标 = 第 2 层止盈用的 `m50`（该股过去 3 年 MFE60 的 50 分位）
+2. 在 `daily_hist` 末 750 根里，统计「从任意起点收盘价出发、首次摸到 +m50」所需交易日的中位数（只统计 60 日内摸到的起点，约一半；样本 <30 退回旧公式）
+3. **有效期 = 中位天数 + 5 个交易日等待触发缓冲**，clamp 到 [10, 60] 个交易日
+4. 输出 `hold_days` / `hold_basis` / `expire_date` / `review_date`；另记 `metrics.hold_target_days` / `metrics.hold_samples`
 
-120 根长历史塞进 `daily_long`，交易日历日期数组塞进 `trade_days`。**止损宽度另用 `daily_hist`：取 `daily_full` 末 750 根（约 3 年，不足 250 根用可得全部）**。脚本输出 `hold_days`、`hold_basis`（说明依据）、`expire_date`、`review_date`；止损宽度输出 `metrics.stop_atr_mult`（ATR 倍数）、`metrics.stop_samples` 与 `plan.stop_basis`。
+> `swing_t` 做 T 仍用旧的 `auto_hold_days()`（走完价差所需时间，clamp [3, 15]）。
+
+120 根长历史塞进 `daily_long`，交易日历日期数组塞进 `trade_days`。**止损宽度 / 止盈目标 / 有效期共用 `daily_hist`：取 `daily_full` 末 750 根（约 3 年，不足 250 根用可得全部）**。脚本输出 `hold_days`、`hold_basis`（说明依据）、`expire_date`、`review_date`；止损宽度输出 `metrics.stop_atr_mult`（ATR 倍数）、`metrics.stop_samples` 与 `plan.stop_basis`；止盈输出 `plan.tp_basis`、`metrics.tp_mfe_pct` / `tp_samples`。
 
 **所有日期一律取脚本输出，不许手推**——手推会把周末算进去，已出过两次错。
 
@@ -325,7 +327,8 @@ python scripts/calc_params.py /path/to/cond_input.json
 
 - **止损宽度（第 1 层，`dynamic_stop()`）**：`d = quantile_60(该股过去 3 年 MAE20 ÷ ATR14)`（clamp 1.2–3.0；历史不足 120 根退回 1.5×ATR），**止损 = 触发价 − d × ATR14**；支撑位 / 箱体下沿 / 60 日高只做触发价锚，不再当止损价。
 - **止盈目标（第 2 层，`dynamic_take_profit()`）**：`m50 = quantile_50(该股过去 3 年 MFE60)`（MFE60 = 未来 60 日内最高价 ÷ 当日收盘 − 1，只取完整 60 日窗口），**止盈 = 触发价 × (1 + m50)**。不再用 3R、不用 high60/high20 压力位封顶、不设 20% 上限；`tp_q` 可改，默认 50。
-- **筛选**：两套都算 → 赔率 = (止盈 − 触发) ÷ (触发 − 止损) **> 1** 且脚本未提示「建议放弃 / 不成立」即可执行 → 两套都过时取赔率高的一套，只呈现这一套；都不满足 → 观察版。
+- **筛选**：两套都算 → 赔率 = (止盈 − 触发) ÷ (触发 − 止损) **> 1** 且触发价离现价不超过 8%（更远的突破单有效期内多半摸不到，机会成本大）且脚本未提示「建议放弃 / 不成立」即可执行 → 两套都过时取赔率高的一套，只呈现这一套；都不满足 → 观察版。
+- **有效期（第 3 层，`dynamic_hold()`）**：`hold_days = 到达 m50 目标的中位天数 + 5 个交易日等待触发缓冲`（该股过去 3 年、60 日内摸到目标的起点里取中位；clamp 10–60）。到期日收盘仍持仓 → 按到期日收盘平仓；下一期只能从到期日收盘再开始（一期一卡）。
 - 口径说明：q50 目标下全 A 检验口径「先到止盈 46.5% / 先到止损 48.0%」≈ 一半一半，所以赔率 > 1 时粗估期望为正；这是粗筛，不是收益预测。详见 `references/dynamic-params.md`。
 
 ### 7. 两套都不成立时（观察版）
@@ -386,7 +389,7 @@ python scripts/calc_params.py /path/to/cond_input.json
 - **止盈目标（第 2 层动态参数，2026-12-30）**：`m50 = quantile_50(该股过去 3 年 MFE60)`（MFE60 = 第 i 天收盘起未来 60 日内最高价相对 i 日收盘的最大涨幅，只取完整窗口），**止盈 = 触发价 × (1 + m50)**；历史不足退回 2R；不再用 3R / 压力位封顶，不设 20% 上限。输入 `tp_q` 可改分位（默认 50）。详见 `references/dynamic-params.md`。
 - 仓位：风险金额 ÷ 每股风险，向下取整 100 股，受单票 20% 上限约束。
 - 持仓保护：1ATR 后止损上移至成本；2ATR 后改 last − 1.5×ATR 跟随，取消固定止盈。
-- 有效期：**不写死**。由 `auto_hold_days()` 按目标幅度与历史波动算出，见第 2 节；输出 `hold_days` + `hold_basis` + `expire_date`。
+- 有效期（第 3 层动态参数，2026-12-30）：**不写死**。`hold_days = 到达 m50 目标的中位天数 + 5 日等待触发缓冲`，clamp [10, 60]；`m50` = 该股过去 3 年 MFE60 的 50 分位（与第 2 层止盈同一个数）；只在 60 日内摸到目标的历史起点里取中位。样本 <30 退回旧 `auto_hold_days()`。输出 `hold_days` + `hold_basis` + `expire_date` + `review_date`，另记 `metrics.hold_target_days` / `hold_samples`。详见 `references/dynamic-params.md`。
 
 `swing_t` 规则：
 

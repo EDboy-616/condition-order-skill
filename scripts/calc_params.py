@@ -173,6 +173,54 @@ def dynamic_take_profit(trigger, r_unit, hist_bars, q, warnings):
     return price_of(trigger * (1.0 + m)), m, n_tp, basis
 
 
+def days_to_hit_quantile(hist_bars, target_pct, q=50.0, horizon=60, max_bars=750):
+    """第 3 层·有效期：该股过去 3 年里「从收盘价出发，首次摸到 +target_pct」所需天数。
+
+    只统计 horizon 内摸到的起点（m50 目标下约一半起点能到，与 MFE60 同口径）。
+    返回 (days, n_hits, n_starts)；样本 <30 返回 (None, n_hits, n_starts)。
+    """
+    bars = hist_bars[-max_bars:] if hist_bars else []
+    n = len(bars)
+    if n < horizon + 50 or target_pct is None or target_pct <= 0:
+        return None, 0, max(0, n - horizon)
+    highs = [b["high"] for b in bars]
+    closes = [b["close"] for b in bars]
+    days = []
+    starts = 0
+    for i in range(n - horizon):
+        c0 = closes[i]
+        if c0 <= 0:
+            continue
+        starts += 1
+        tgt = c0 * (1.0 + target_pct)
+        for k in range(i + 1, i + horizon + 1):
+            if highs[k] >= tgt:
+                days.append(k - i)
+                break
+    if len(days) < 30:
+        return None, len(days), starts
+    days.sort()
+    idx = int(round(q / 100.0 * (len(days) - 1)))
+    idx = max(0, min(len(days) - 1, idx))
+    return days[idx], len(days), starts
+
+
+def dynamic_hold(hist_bars, m50, q=50.0, wait=5, lo=10, hi=60):
+    """第 3 层·有效期 = 该股到达 m50 目标的中位天数 + 等待触发的缓冲（默认 5 日）。
+
+    返回 (hold_days, basis, target_days, n_hits, n_starts)；数据不足时 hold_days=None。
+    """
+    days, n_hits, n_starts = days_to_hit_quantile(hist_bars, m50, q=q)
+    if days is None:
+        basis = "到达 m50 样本不足（%d/%d），有效期改用旧公式" % (n_hits, n_starts)
+        return None, basis, None, n_hits, n_starts
+    h = int(round(days)) + int(wait)
+    h = max(int(lo), min(int(hi), h))
+    qlab = "中位" if abs(q - 50) < 1e-9 else "%g分位" % q
+    basis = "到达 m50 %s %d 日 + 等待 %d 日（样本 %d/%d）" % (qlab, days, int(wait), n_hits, n_starts)
+    return h, basis, days, n_hits, n_starts
+
+
 def ma(bars, n, key="close"):
     if len(bars) < n:
         return None
@@ -409,6 +457,8 @@ def main():
     daily_hist = normalize_bars(d["daily_hist"]) if d.get("daily_hist") else []
     stop_q = float(d.get("stop_q", 60.0))
     tp_q = float(d.get("tp_q", 50.0))
+    hold_q = float(d.get("hold_q", 50.0))
+    hold_wait = int(d.get("hold_wait", 5))
 
     # 盘中触发时，最后一根日 K 尚未收盘，振幅未闭合会压低 ATR、扭曲箱体。
     # 传 drop_incomplete=true 即剔除，结构改用完整收盘数据计算。
@@ -458,6 +508,8 @@ def main():
     stop_samples = 0
     tp_mfe = None
     tp_samples = 0
+    hold_target_days = None
+    hold_samples = 0
 
     if mode == "breakout":
         platform_top = s["high20"]
@@ -788,14 +840,24 @@ def main():
     r_unit = trigger - stop
     rr = (tp - trigger) / r_unit if r_unit > 0 else 0
 
-    # 有效期：按标的自身波动自动推，不写死。显式给了 hold_days 才用手动值。
+    # 第 3 层·有效期（2026-12-30）：该股到达 m50 目标的中位天数 + 等触发缓冲。
+    # 显式给了 hold_days 才用手动值；长历史不够（次新股）退回旧 auto_hold_days。
     hold_basis = None
     hold_source = "manual" if "hold_days" in d else "auto"
-    if hold_source == "auto" and mode != "protect":
-        tgt_ref = tp if tp else None
-        tgt_pct = abs(tgt_ref - last) / last * 100 if tgt_ref else (s["atr_pct"] or 3) * 2
-        hd, hold_basis, _hit_rate = auto_hold_days(tgt_pct, s["atr_pct"], daily_long, "up", 5, 30)
-        if hd:
+    if hold_source == "auto" and mode in ("pullback", "breakout"):
+        hd, hold_basis, hold_target_days, hold_samples, _ns = dynamic_hold(
+            daily_hist, tp_mfe, hold_q, hold_wait)
+        if hd is None:
+            warnings.append(hold_basis)
+            tgt_pct = abs(tp - last) / last * 100 if tp else (s["atr_pct"] or 3) * 2
+            hd2, basis2, _hit = auto_hold_days(tgt_pct, s["atr_pct"], daily_long, "up", 10, 60)
+            if hd2:
+                hold_days = hd2
+                hold_basis = basis2
+            else:
+                hold_days = 20
+                hold_basis = "长历史不足，默认 20 日"
+        else:
             hold_days = hd
         plan["hold_days"] = hold_days
 
@@ -806,7 +868,7 @@ def main():
             warnings.append("赔率 %.2f ≤ 1.0（q50 目标隐含胜率 50%% 时期望不为正），按纪律应放弃该笔" % rr)
         dist = (order_price / last - 1) * 100
         if dist > 8:
-            warnings.append("委托价距现价 %.1f%%，触发概率低且追高风险大" % dist)
+            warnings.append("委托价距现价 %.1f%%，触发概率低且追高风险大，不建议执行" % dist)
 
     if mode == "protect":
         ref = plan["entry"]
@@ -849,6 +911,8 @@ def main():
             "target_pct": round((tp / trigger - 1) * 100, 2),
             "tp_mfe_pct": round(tp_mfe * 100, 1) if tp_mfe is not None else None,
             "tp_samples": tp_samples,
+            "hold_target_days": hold_target_days,
+            "hold_samples": hold_samples,
         }
 
     out = {

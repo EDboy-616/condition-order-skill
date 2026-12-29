@@ -158,7 +158,10 @@ def evaluate(out, daily_long, last):
     rr = m.get("risk_reward")
     if rr is None:
         return False, None, "无赔率"
-    ok = rr > 1.0 and not hard_bad
+    op = plan.get("order_price")
+    dist = (op / last - 1) * 100 if (op and last) else 0.0
+    # 触发价离现价太远（>8%，主要是突破单离得远）→ 有效期内多半摸不到，机会成本大，不算可执行
+    ok = rr > 1.0 and dist <= 8.0 and not hard_bad
     ev = 0.5 * rr - 0.5
     return ok, ev, "q50"
 
@@ -199,11 +202,21 @@ def simulate(bars, i, out):
     }
     fill_idx = None
     fill_px = None
+    mode = out.get("mode")
     for d in range(i + 1, end):            # 到期日当天不再接新买
         b = bars[d]
-        if b["low"] <= trig:
-            fill_idx, fill_px = d, min(op, b["open"])
-            break
+        if mode == "breakout":
+            # 突破买入（买入止损）：盘中最高价摸到触发价才触发；
+            # 高开按开盘价（更差），否则按委托价成交
+            if b["high"] >= trig:
+                fill_idx, fill_px = d, (b["open"] if b["open"] >= trig else op)
+                break
+        else:
+            # 回踩买入（买入限价）：盘中最低价跌到触发价才触发；
+            # 跳空低开按开盘价（更优）
+            if b["low"] <= trig:
+                fill_idx, fill_px = d, min(op, b["open"])
+                break
     if fill_idx is None:
         rec["outcome"] = "未触发"
         return rec
