@@ -443,7 +443,8 @@ def main():
     name = d.get("name", code)
     equity = float(d.get("equity", 500000))
     risk_pct = float(d.get("risk_pct", 1.5))
-    max_pos_pct = float(d.get("max_pos_pct", 20))
+    max_pos_pct = float(d.get("max_pos_pct", 30))
+    risk_mode = str(d.get("risk_mode", "dynamic")).lower()
     bars = load_bars(d["daily"])
     use_proxy = d.get("m60_proxy", True)
     dates = [b["date"] for b in bars]
@@ -468,7 +469,7 @@ def main():
         last = bars[i]["close"]
         base_payload = {
             "code": code, "name": name, "equity": equity,
-            "risk_pct": risk_pct, "max_pos_pct": max_pos_pct,
+            "risk_pct": risk_pct, "max_pos_pct": max_pos_pct, "risk_mode": risk_mode,
             "quote": {"last": last},
             "daily": {"nodes": list(reversed(daily_win))},
             "daily_long": {"nodes": list(reversed(daily_long))},
@@ -539,7 +540,8 @@ def main():
         "sample": {"start": dates[0], "end": dates[-1], "bars": n,
                    "first_signal": dates[warm]},
         "settings": {"equity": equity, "risk_pct": risk_pct,
-                     "max_pos_pct": max_pos_pct, "m60_proxy": use_proxy,
+                     "max_pos_pct": max_pos_pct, "risk_mode": risk_mode,
+                     "m60_proxy": use_proxy,
                      "one_card_per_period": True, "observe_step": OBSERVE_STEP},
         "summary": summary,
         "per_rule": per_rule,

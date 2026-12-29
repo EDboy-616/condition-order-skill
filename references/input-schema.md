@@ -10,7 +10,7 @@
   "mode": "breakout",
   "equity": 500000,
   "risk_pct": 1.5,
-  "max_pos_pct": 20,
+  "max_pos_pct": 30,
   "hold_days": 10,
   "daily": { "nodes": [ ... data_kline(period=day, limit=22) 的原始返回 ... ] },
   "m60":   { "nodes": [ ... data_kline(period=m60, limit=90) 的原始返回 ... ] },
@@ -37,8 +37,9 @@
 | name | 否 | 仅用于输出 |
 | mode | 是 | breakout / pullback / protect / swing_t |
 | equity | 是 | 账户总权益（元），用于风险反算 |
-| risk_pct | 否 | 单笔风险占比，默认 1.5（%） |
-| max_pos_pct | 否 | 单票仓位上限，默认 20（%） |
+| risk_pct | 否 | **基准**风险预算 %（赔率=2 时的风险预算），默认 1.5；第 4 层按赔率动态 `2×risk_pct×(1−1/rr)`，clamp 0.5%–2.5% |
+| max_pos_pct | 否 | 单票仓位上限，默认 30（%）（第 4 层 20→30） |
+| risk_mode | 否 | `dynamic`（默认，按赔率动态）或 `fixed`（固定用 `risk_pct`，兼容旧口径） |
 | daily | 是 | 日线，≥22 根（22 个交易日窗口） |
 | m60 | 否 | 60 分钟线，约 90 根；≥10 根才纳入摆动点识别，swing_t 需 ≥15 根算 ATR |
 | quote.last | 否 | 缺省取日线最后一根收盘价 |
@@ -64,8 +65,9 @@
 - `plan`：trigger / order_price / shares / stop / take_profit / hold_days
 - `plan` 止损宽度相关：`stop_basis`（如「MAE20/ATR 60分位 2.10×ATR（样本 715）」）
 - `plan` 止盈目标相关（第 2 层，2026-12-30）：`tp_basis`（如「MFE60 50分位 28.1%（样本 690）」）；止盈 = 触发价 × (1 + MFE60 分位)，不再用 3R / 压力位封顶
+- `plan` 仓位相关（第 4 层，2026-12-30）：`risk_basis`（如「赔率 3.30 → 风险预算 2.09%（2×1.50%×(1−1/赔率)，限 0.5%–2.5%）」）
 - `plan` 有效期相关（第 3 层，2026-12-30）：`hold_days`（交易日数 = 到达 m50 的中位天数 + hold_wait，clamp [10, 60]）/ `hold_basis`（如「到达 m50 中位 29 日 + 等待 5 日（样本 346/690）」）/ `hold_source`（auto 或 manual）/ `expire_date`（到期日）/ `expire_is_estimate`（日历不足时为 true）/ `review_date`（第 5 个交易日）
-- `metrics`：atr14、atr_pct、vol5_ratio、risk_amount、risk_pct_actual、risk_reward、position_pct、stop_atr_mult、stop_samples、tp_mfe_pct（MFE60 分位 %）、tp_samples、hold_target_days（到达 m50 的中位天数）、hold_samples、locked_profit（保护模式）
+- `metrics`：atr14、atr_pct、vol5_ratio、risk_amount、risk_budget_pct（动态风险预算 %）、risk_pct_actual（实际单笔风险 %）、risk_reward、position_pct、stop_atr_mult、stop_samples、tp_mfe_pct（MFE60 分位 %）、tp_samples、hold_target_days（到达 m50 的中位天数）、hold_samples、locked_profit（保护模式）
 - `structure`：high20 / low20 / high60 / low60 / ma20 / ma60 / box_width / box_atr / verdict（box_tight / box_normal / box_wide）/ support_from / stage
 - `warnings`：必须全部转述给用户
 - `action`：`place_order` / `immediate_exit`（跌破止损）/ `stop_t`（跌破箱体下沿）

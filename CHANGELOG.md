@@ -1,5 +1,27 @@
 # 更新记录
 
+## 动态参数第 4 层：仓位改为动态风险预算（按赔率）+ 单票上限 30%（2026-12-30，home-dev）
+
+用户拍板按建议实施：风险预算随赔率浮动；单票上限 20% → 30%；初筛 G4 流动性门槛跟着用 30% 计算。
+
+- `calc_params.py` 新增 `dynamic_risk_budget(risk_pct, rr)`：
+  `风险预算% = clamp( 2×risk_pct×(1−1/rr), 0.5%, 2.5% )`（默认 risk_pct=1.5 → 3%×(1−1/rr)；
+  rr=2 → 1.5%、3 → 2.0%、4 → 2.25%）；新增输入 `risk_mode`（dynamic 默认 / fixed 兼容旧口径）；
+  默认 `max_pos_pct` 20 → 30；输出 `plan.risk_basis`、`metrics.risk_budget_pct`
+- `precheck.py` 默认 `--max-pos-pct` 20 → 30（G4 门槛 50 万账户 2000 万 → 3000 万，全 A 通过率 94.0% → 85.1%）
+- `backtest.py` 默认 `max_pos_pct` 20 → 30、传递 `risk_mode`
+- 数据依据（2025–2026 检验段、1/10 抽样 497 只、209,865 个随机日、赔率>1 的 151,100 个）：
+  赔率越高平均 R 越高（<1.5 +0.104 → >4.5 +0.526）；20% 上限在 29% 的交易日卡住预算，
+  赔率 3–4.5 有 74%、>4.5 有 96% 被压住（实际风险只剩 0.9–1.2%）
+- 概率化对比：现行固定 1.5%/20% → 每笔权益贡献 +0.276%、贡献/风险 0.204；
+  建议方案（动态 3%×(1−1/rr) / 上限 30%）→ +0.284%、0.231（平均每笔风险 1.23%，比现行 1.36% 还略低）
+- 回测复核（一期一卡，同一批期数/成交）：
+  新洁能 sh605111：净值 95.95 / 回撤 10.77% → **103.69 / 5.89%**（52 期 39 笔不变）；
+  迅游科技 sz300467：120.65 / 4.66% → **124.68 / 5.66%**（43 期 40 笔不变）
+- 文档：`references/dynamic-params.md` 第 4 层；`SKILL.md` 独立性/默认条件/参数规则；`references/input-schema.md`；
+  `references/precheck.md`（G4 门槛）；`references/param-tuning.md`、`references/product-pack.md`、
+  `references/backtest-method.md`、`references/pack-data-pipeline.md`、`README.md`
+
 ## 动态参数第 3 层：有效期改为「到达 m50 目标的中位天数 + 5 日等待」（2026-12-30，home-dev）
 
 - `calc_params.py` 新增 `days_to_hit_quantile()` / `dynamic_hold()`：在 `daily_hist` 末 750 根里统计从任一起点

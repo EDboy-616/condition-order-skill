@@ -11,8 +11,10 @@
     name        名称（可选）
     mode        breakout | pullback | protect | swing_t（必填）
     equity      账户总权益，元（必填）
-    risk_pct    单笔风险占总权益百分比，默认 1.5（本技能独立默认值）
-    max_pos_pct 单票最大仓位占总权益百分比，默认 20（本技能独立默认值）
+    risk_pct    基准风险预算 %（赔率=2 时的风险预算），默认 1.5；
+                第 4 层（2026-12-30）按赔率动态：2×risk_pct×(1−1/rr)，限制 0.5%–2.5%
+    max_pos_pct 单票最大仓位占总权益百分比，默认 30（第 4 层 20→30）
+    risk_mode   风险预算模式：dynamic（默认，按赔率动态）| fixed（固定用 risk_pct）
     daily       日线数组，时间升序，至少 22 根，字段 date/open/high/low/close
     m60         60分钟线数组，时间升序，至少 40 根（breakout/pullback 建议提供）
     daily_long  长历史日线数组（建议 120 根），用于 MA60/60日高低点与有效期实证；
@@ -382,6 +384,23 @@ def build_common(daily, m60, atr, last, long_bars=None):
     }
 
 
+def dynamic_risk_budget(risk_pct, rr, lo=0.5, hi=2.5):
+    """第 4 层·仓位（2026-12-30）：风险预算随赔率浮动。
+
+    rr = (止盈 − 触发) ÷ (触发 − 止损)；默认 risk_pct=1.5 时：
+      rr=2 → 1.5%，rr=3 → 2.0%，rr=4 → 2.25%；限制在 [0.5%, 2.5%]。
+    来历：q50 目标隐含先到概率约 50%，凯利比例 0.5×(1−1/rr)，这里只取很小一档。
+    返回 (风险预算%, 说明文字)。
+    """
+    if rr is None or rr <= 0:
+        return lo, "赔率不可用，风险预算取下限 %.1f%%" % lo
+    raw = 2.0 * risk_pct * (1.0 - 1.0 / rr)
+    budget = max(lo, min(hi, raw))
+    basis = "赔率 %.2f → 风险预算 %.2f%%（2×%.2f%%×(1−1/赔率)，限 %.1f%%–%.1f%%）" % (
+        rr, budget, risk_pct, lo, hi)
+    return budget, basis
+
+
 def size_position(equity, risk_pct, max_pos_pct, order_price, stop, lot=100):
     risk_amount = equity * risk_pct / 100.0
     per_share = order_price - stop
@@ -447,7 +466,8 @@ def main():
     mode = need(d, "mode", "breakout / pullback / protect")
     equity = float(need(d, "equity", "账户权益"))
     risk_pct = float(d.get("risk_pct", 1.5))
-    max_pos_pct = float(d.get("max_pos_pct", 20))
+    max_pos_pct = float(d.get("max_pos_pct", 30))
+    risk_mode = str(d.get("risk_mode", "dynamic")).lower()
     hold_days = int(d.get("hold_days", 10))
     trade_days = d.get("trade_days") or []
     daily = normalize_bars(need(d, "daily", "日线数组"))
@@ -510,6 +530,8 @@ def main():
     tp_samples = 0
     hold_target_days = None
     hold_samples = 0
+    risk_budget = None
+    risk_basis = None
 
     if mode == "breakout":
         platform_top = s["high20"]
@@ -532,10 +554,17 @@ def main():
         tp, tp_mfe, tp_samples, tp_basis = dynamic_take_profit(
             trigger, r_unit, daily_hist, tp_q, warnings)
 
-        shares, risk_amount, w = size_position(equity, risk_pct, max_pos_pct, order_price, stop, lot)
+        # 第 4 层动态仓位：风险预算随赔率浮动；risk_mode=fixed 时退回固定 risk_pct
+        if risk_mode == "fixed":
+            risk_budget = risk_pct
+            risk_basis = "固定风险预算 %.2f%%（risk_mode=fixed）" % risk_pct
+        else:
+            rr_pre = (tp - trigger) / r_unit if r_unit > 0 else 0
+            risk_budget, risk_basis = dynamic_risk_budget(risk_pct, rr_pre)
+        shares, risk_amount, w = size_position(equity, risk_budget, max_pos_pct, order_price, stop, lot)
         warnings += w
         plan = {"trigger": trigger, "order_price": order_price, "stop": stop, "take_profit": tp,
-                "stop_basis": stop_basis, "tp_basis": tp_basis}
+                "stop_basis": stop_basis, "tp_basis": tp_basis, "risk_basis": risk_basis}
 
     elif mode == "pullback":
         cands = []
@@ -566,11 +595,18 @@ def main():
         tp, tp_mfe, tp_samples, tp_basis = dynamic_take_profit(
             trigger, r_unit, daily_hist, tp_q, warnings)
 
-        shares, risk_amount, w = size_position(equity, risk_pct, max_pos_pct, order_price, stop, lot)
+        # 第 4 层动态仓位：风险预算随赔率浮动；risk_mode=fixed 时退回固定 risk_pct
+        if risk_mode == "fixed":
+            risk_budget = risk_pct
+            risk_basis = "固定风险预算 %.2f%%（risk_mode=fixed）" % risk_pct
+        else:
+            rr_pre = (tp - trigger) / r_unit if r_unit > 0 else 0
+            risk_budget, risk_basis = dynamic_risk_budget(risk_pct, rr_pre)
+        shares, risk_amount, w = size_position(equity, risk_budget, max_pos_pct, order_price, stop, lot)
         warnings += w
         plan = {"trigger": trigger, "order_price": order_price, "stop": stop,
                 "take_profit": tp, "support_from": sup_label, "stop_basis": stop_basis,
-                "tp_basis": tp_basis}
+                "tp_basis": tp_basis, "risk_basis": risk_basis}
 
     elif mode == "protect":
         entry = float(need(d, "entry", "protect 模式需提供持仓成本价"))
@@ -901,6 +937,7 @@ def main():
             "vol5_ratio": round(s["vol5_ratio"], 2) if s["vol5_ratio"] else None,
             "risk_per_share": r2(risk_per_share),
             "risk_amount": round(risk_amount, 2),
+            "risk_budget_pct": round(risk_budget, 2) if risk_budget is not None else None,
             "risk_pct_actual": round(risk_amount / equity * 100, 2) if equity else None,
             "position_value": round(order_price * shares, 2),
             "position_pct": round(order_price * shares / equity * 100, 2) if equity else None,

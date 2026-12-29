@@ -3,7 +3,7 @@
 """第一步 · 准入体检（precheck）：取数之后、算参数之前，判「这只票能不能做条件单」。
 
 用法:
-    python scripts/precheck.py --data-dir 数据/600887 --equity 500000 --max-pos-pct 20
+    python scripts/precheck.py --data-dir 数据/600887 --equity 500000 --max-pos-pct 30
     python scripts/precheck.py --data-dir 数据/600887 --print-json
 
 读 data-dir 下 fetch_data.py 的产物（quote.json / daily_full.json / trade_days.json / m60.json），
@@ -21,7 +21,7 @@ from datetime import date
 from pathlib import Path
 
 DEFAULT_EQUITY = 500000
-DEFAULT_MAX_POS_PCT = 20.0
+DEFAULT_MAX_POS_PCT = 30.0
 
 # 流动性：单笔上限 ≤ 20 日日均成交额 × LIQ_RATIO；且不低于 LIQ_FLOOR
 LIQ_RATIO = 0.005
@@ -100,7 +100,7 @@ def main():
     ap.add_argument("--code", default=None, help="标的代码（默认读 fetch_meta.json 或目录名）")
     ap.add_argument("--as-of", default=None, help="截止日 YYYY-MM-DD（默认 fetch_meta.json 的 as_of 或今天）")
     ap.add_argument("--equity", type=float, default=DEFAULT_EQUITY, help="账户权益（默认 500000）")
-    ap.add_argument("--max-pos-pct", type=float, default=DEFAULT_MAX_POS_PCT, help="单票仓位上限 %%（默认 20）")
+    ap.add_argument("--max-pos-pct", type=float, default=DEFAULT_MAX_POS_PCT, help="单票仓位上限 %%（默认 30）")
     ap.add_argument("--print-json", action="store_true", help="stdout 直接打完整 JSON（不写摘要）")
     args = ap.parse_args()
 
