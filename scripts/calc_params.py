@@ -357,9 +357,9 @@ def build_common(daily, m60, atr, last, long_bars=None):
     box_atr = box_width / atr if atr else None
     if box_atr is None:
         verdict = None
-    elif box_atr < 3:
+    elif box_atr < 3.1:
         verdict = "box_tight"
-    elif box_atr < 6:
+    elif box_atr < 6.3:
         verdict = "box_normal"
     else:
         verdict = "box_wide"

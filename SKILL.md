@@ -124,9 +124,9 @@ data_trade_calendar(start, end, trading_only=true)  → 交易日历，end 至�
 
 | verdict | 含义 | 怎么办 |
 |---|---|---|
-| `box_tight`（箱体 <3×ATR） | 上下空间不足 | 建仓单放弃或缩仓；做 T 不划算 |
-| `box_normal`（3–6×ATR） | 正常 | 按标准参数出 |
-| `box_wide`（>6×ATR） | 空间大 | 可考虑网格做 T |
+| `box_tight`（箱体 <3.1×ATR） | 上下空间不足 | 建仓单放弃或缩仓；做 T 不划算 |
+| `box_normal`（3.1–6.3×ATR） | 正常 | 按标准参数出 |
+| `box_wide`（>6.3×ATR） | 空间大 | 可考虑网格做 T |
 
 ### 2.5 第一步 · 准入体检（precheck）
 
@@ -141,7 +141,7 @@ python scripts/precheck.py --data-dir 数据/sh600887 --equity 500000 --max-pos-
 - **`pass`（退出码 0）→ 继续算**。
 
 四条硬拦：G1 `ST` / `*ST` / `退`；G2 北交所（暂不支持）；G3 停牌 / 无行情 / 日线不足 22 根；G4 20 日日均成交额 < `max(2000 万, 权益×单票上限 ÷ 0.5%)`（50 万账户、单票 30% = 3000 万门槛）。
-软提醒：ATR>6%、箱体<3×ATR、一字板、异常缩量、长历史<120 根、缺 60 分钟线、日线未更新。
+软提醒：ATR>6%、箱体<3.1×ATR、一字板、异常缩量、长历史<120 根、缺 60 分钟线、日线未更新。
 口径见 `references/precheck.md`；结果落 `数据/<code>/precheck.json`。
 
 ### 3. 计算

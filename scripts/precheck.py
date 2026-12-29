@@ -11,7 +11,7 @@
 退出码：0 = pass / warn（可继续算）；2 = reject（不做，不进 calc_params）。
 
 硬拦 G1–G4：ST/*ST/退、北交所、停牌/无行情/日线不足 22 根、流动性不足。
-软提醒 W1–W6：ATR>6%、箱体<3×ATR、一字板、异常缩量、长历史<120 根、缺 60 分钟线。
+软提醒 W1–W6：ATR>6%、箱体<3.1×ATR、一字板、异常缩量、长历史<120 根、缺 60 分钟线。
 口径详见 references/precheck.md。
 """
 import argparse
@@ -31,7 +31,7 @@ LIQ_FLOOR_ETF = 5000e4          # ETF：a-share-rules 的 5000 万口径
 MIN_BARS = 22
 LONG_BARS = 120
 ATR_WARN_PCT = 6.0
-BOX_TIGHT_ATR = 3.0
+BOX_TIGHT_ATR = 3.1  # 22 日箱体等分位校准（原 20 日窗口 3.0）
 SHRINK_RATIO = 0.30
 ATR_WINDOW = 22                 # 与 calc_params 的 daily 窗口一致
 
