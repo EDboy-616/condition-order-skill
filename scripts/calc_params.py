@@ -11,8 +11,10 @@
     name        名称（可选）
     mode        breakout | pullback | protect | swing_t（必填）
     equity      账户总权益，元（必填）
-    risk_pct    单笔风险占总权益百分比，默认 1.5（本技能独立默认值）
-    max_pos_pct 单票最大仓位占总权益百分比，默认 20（本技能独立默认值）
+    risk_pct    基准风险预算 %（赔率=2 时的风险预算），默认 1.5；
+                第 4 层（2026-12-30）按赔率动态：2×risk_pct×(1−1/rr)，限制 0.5%–2.5%
+    max_pos_pct 单票最大仓位占总权益百分比，默认 30（第 4 层 20→30）
+    risk_mode   风险预算模式：dynamic（默认，按赔率动态）| fixed（固定用 risk_pct）
     daily       日线数组，时间升序，至少 22 根，字段 date/open/high/low/close
     m60         60分钟线数组，时间升序，至少 40 根（breakout/pullback 建议提供）
     daily_long  长历史日线数组（建议 120 根），用于 MA60/60日高低点与有效期实证；
@@ -34,9 +36,11 @@
 import json
 import math
 import sys
+from collections import deque
 from datetime import date, timedelta
 
 PRICE_TICK = 0.01
+STRUCT_WIN = 22  # 结构窗口：22 个交易日 ≈ 1 个月（2026-12-30 从 20 改为 22）
 
 
 def r2(x):
@@ -66,6 +70,158 @@ def atr_wilder(bars, n=14):
     for tr in trs[n:]:
         atr = (atr * (n - 1) + tr) / n
     return atr
+
+
+def stop_width_atr(hist_bars, q=60.0, max_bars=750):
+    """动态止损宽度（第 1 层）：该股自己的「20 日噪音边界」= 过去 3 年 MAE20/ATR14 的 q 分位。
+
+    MAE20_i = (close_i − min(low[i+1..i+20])) / close_i，再除以当日 ATR14_i；
+    只取 i+20 ≤ 最后一根 的样本（回放时不含未来）。
+    hist_bars 升序；max_bars 默认 750（约 3 年）。
+    返回 (d_atr, n_samples)：d_atr 是 ATR 倍数；样本 <50 返回 (None, n)。
+    """
+    bars = hist_bars[-max_bars:] if hist_bars else []
+    n = len(bars)
+    if n < 35:
+        return None, 0
+    closes = [b["close"] for b in bars]
+    highs = [b["high"] for b in bars]
+    lows = [b["low"] for b in bars]
+    tr = [0.0] * n
+    atr = [None] * n
+    for i in range(1, n):
+        tr[i] = max(highs[i] - lows[i],
+                    abs(highs[i] - closes[i - 1]),
+                    abs(lows[i] - closes[i - 1]))
+        if i == 14:
+            atr[i] = sum(tr[1:15]) / 14.0
+        elif i > 14:
+            atr[i] = (atr[i - 1] * 13 + tr[i]) / 14.0
+    vals = []
+    for i in range(15, n - 20):
+        a = atr[i]
+        if not a or a <= 0:
+            continue
+        mn = min(lows[i + 1:i + 21])
+        vals.append(max(0.0, (closes[i] - mn) / a))
+    if len(vals) < 50:
+        return None, len(vals)
+    vals.sort()
+    idx = int(round(q / 100.0 * (len(vals) - 1)))
+    idx = max(0, min(len(vals) - 1, idx))
+    return vals[idx], len(vals)
+
+
+def dynamic_stop(trigger, atr, hist_bars, q, warnings):
+    """止损 = 触发价 − d_atr × ATR14；历史不足 120 根退回 1.5×ATR。
+    返回 (stop_price, d_atr, n_samples, basis_text)。"""
+    if len(hist_bars) < 120:
+        d_atr, n_q = None, 0
+    else:
+        d_atr, n_q = stop_width_atr(hist_bars, q=q)
+    if d_atr is None:
+        d_atr = 1.5
+        warnings.append("长历史不足（%d 根 < 120），止损宽度退回 1.5×ATR" % len(hist_bars))
+        basis = "长历史不足，退回 1.5×ATR"
+    else:
+        basis = "MAE20/ATR %.0f分位 %.2f×ATR（样本 %d）" % (q, d_atr, n_q)
+    return price_of(trigger - d_atr * atr), d_atr, n_q, basis
+
+
+def mfe_quantile(hist_bars, q=50.0, horizon=60, max_bars=750):
+    """止盈目标（第 2 层）：该股自己的「60 日上行空间」= MFE60 的 q 分位。
+
+    MFE60_i = max(high[i+1..i+horizon]) / close_i − 1；
+    用滑动窗口最大值 O(n)；只取完整窗口（i+horizon ≤ 最后一根，无未来）。
+    返回 (m, n_samples)：m 为涨幅小数（0.15 = +15%）；样本 <50 返回 (None, n)。
+    """
+    bars = hist_bars[-max_bars:] if hist_bars else []
+    n = len(bars)
+    if n < horizon + 50:
+        return None, max(0, n - horizon)
+    highs = [b["high"] for b in bars]
+    closes = [b["close"] for b in bars]
+    nxt = [None] * n
+    dq = deque()
+    for i in range(n - 1, -1, -1):
+        j = i + 1
+        if j < n:
+            while dq and highs[dq[-1]] <= highs[j]:
+                dq.pop()
+            dq.append(j)
+        while dq and dq[0] > i + horizon:
+            dq.popleft()
+        if dq:
+            nxt[i] = highs[dq[0]]
+    vals = []
+    for i in range(n - horizon):
+        if closes[i] > 0 and nxt[i] is not None:
+            vals.append(nxt[i] / closes[i] - 1.0)
+    if len(vals) < 50:
+        return None, len(vals)
+    vals.sort()
+    idx = int(round(q / 100.0 * (len(vals) - 1)))
+    idx = max(0, min(len(vals) - 1, idx))
+    return vals[idx], len(vals)
+
+
+def dynamic_take_profit(trigger, r_unit, hist_bars, q, warnings):
+    """止盈 = 触发价 × (1 + MFE60 的 q 分位)；长历史不足退回 2R。
+    返回 (tp_price, m, n_samples, basis_text)。"""
+    m, n_tp = mfe_quantile(hist_bars, q=q)
+    if m is None:
+        warnings.append("长历史不足（止盈窗口样本 <50），止盈目标退回 2R")
+        return price_of(trigger + 2.0 * r_unit), None, n_tp, "长历史不足，退回 2R"
+    basis = "MFE60 %.0f分位 %.1f%%（样本 %d）" % (q, m * 100, n_tp)
+    return price_of(trigger * (1.0 + m)), m, n_tp, basis
+
+
+def days_to_hit_quantile(hist_bars, target_pct, q=50.0, horizon=60, max_bars=750):
+    """第 3 层·有效期：该股过去 3 年里「从收盘价出发，首次摸到 +target_pct」所需天数。
+
+    只统计 horizon 内摸到的起点（m50 目标下约一半起点能到，与 MFE60 同口径）。
+    返回 (days, n_hits, n_starts)；样本 <30 返回 (None, n_hits, n_starts)。
+    """
+    bars = hist_bars[-max_bars:] if hist_bars else []
+    n = len(bars)
+    if n < horizon + 50 or target_pct is None or target_pct <= 0:
+        return None, 0, max(0, n - horizon)
+    highs = [b["high"] for b in bars]
+    closes = [b["close"] for b in bars]
+    days = []
+    starts = 0
+    for i in range(n - horizon):
+        c0 = closes[i]
+        if c0 <= 0:
+            continue
+        starts += 1
+        tgt = c0 * (1.0 + target_pct)
+        for k in range(i + 1, i + horizon + 1):
+            if highs[k] >= tgt:
+                days.append(k - i)
+                break
+    if len(days) < 30:
+        return None, len(days), starts
+    days.sort()
+    idx = int(round(q / 100.0 * (len(days) - 1)))
+    idx = max(0, min(len(days) - 1, idx))
+    return days[idx], len(days), starts
+
+
+def dynamic_hold(hist_bars, m50, q=50.0, wait=5, lo=10, hi=60):
+    """第 3 层·有效期 = 该股到达 m50 目标的中位天数 + 等待触发的缓冲（默认 5 日）。
+
+    返回 (hold_days, basis, target_days, n_hits, n_starts)；数据不足时 hold_days=None。
+    """
+    days, n_hits, n_starts = days_to_hit_quantile(hist_bars, m50, q=q)
+    if days is None:
+        basis = "到达 m50 样本不足（%d/%d），有效期改用旧公式" % (n_hits, n_starts)
+        return None, basis, None, n_hits, n_starts
+    h = int(round(days)) + int(wait)
+    h = max(int(lo), min(int(hi), h))
+    qlab = "中位" if abs(q - 50) < 1e-9 else "%g分位" % q
+    basis = "到达 m50 %s %d 日 + 等待 %d 日（样本 %d/%d）" % (qlab, days, int(wait), n_hits, n_starts)
+    return h, basis, days, n_hits, n_starts
 
 
 def ma(bars, n, key="close"):
@@ -189,21 +345,21 @@ def price_of(x):
 
 
 def build_common(daily, m60, atr, last, long_bars=None):
-    highs20 = [b["high"] for b in daily[-20:]]
-    lows20 = [b["low"] for b in daily[-20:]]
+    highs_n = [b["high"] for b in daily[-STRUCT_WIN:]]
+    lows_n = [b["low"] for b in daily[-STRUCT_WIN:]]
     # 60 日结构优先用长历史 daily_long；只有 22 根日线窗口时算不出，保持 None
     win60 = long_bars[-60:] if long_bars and len(long_bars) >= 60 else \
         (daily[-60:] if len(daily) >= 60 else None)
     highs60 = [b["high"] for b in win60] if win60 else None
     lows60 = [b["low"] for b in win60] if win60 else None
     sh, sl = swing_points(m60, k=3) if m60 and len(m60) >= 10 else ([], [])
-    box_width = max(highs20) - min(lows20)
+    box_width = max(highs_n) - min(lows_n)
     box_atr = box_width / atr if atr else None
     if box_atr is None:
         verdict = None
-    elif box_atr < 3:
+    elif box_atr < 3.1:
         verdict = "box_tight"
-    elif box_atr < 6:
+    elif box_atr < 6.3:
         verdict = "box_normal"
     else:
         verdict = "box_wide"
@@ -211,8 +367,8 @@ def build_common(daily, m60, atr, last, long_bars=None):
     return {
         "atr14": atr,
         "atr_pct": atr / last * 100 if last else None,
-        "high20": max(highs20),
-        "low20": min(lows20),
+        "high22": max(highs_n),
+        "low22": min(lows_n),
         "high60": max(highs60) if highs60 else None,
         "low60": min(lows60) if lows60 else None,
         "ma10": ma(daily, 10),
@@ -227,6 +383,23 @@ def build_common(daily, m60, atr, last, long_bars=None):
         "bars": len(daily),
         "long_ok": bool(win60),
     }
+
+
+def dynamic_risk_budget(risk_pct, rr, lo=0.5, hi=2.5):
+    """第 4 层·仓位（2026-12-30）：风险预算随赔率浮动。
+
+    rr = (止盈 − 触发) ÷ (触发 − 止损)；默认 risk_pct=1.5 时：
+      rr=2 → 1.5%，rr=3 → 2.0%，rr=4 → 2.25%；限制在 [0.5%, 2.5%]。
+    来历：q50 目标隐含先到概率约 50%，凯利比例 0.5×(1−1/rr)，这里只取很小一档。
+    返回 (风险预算%, 说明文字)。
+    """
+    if rr is None or rr <= 0:
+        return lo, "赔率不可用，风险预算取下限 %.1f%%" % lo
+    raw = 2.0 * risk_pct * (1.0 - 1.0 / rr)
+    budget = max(lo, min(hi, raw))
+    basis = "赔率 %.2f → 风险预算 %.2f%%（2×%.2f%%×(1−1/赔率)，限 %.1f%%–%.1f%%）" % (
+        rr, budget, risk_pct, lo, hi)
+    return budget, basis
 
 
 def size_position(equity, risk_pct, max_pos_pct, order_price, stop, lot=100):
@@ -294,12 +467,19 @@ def main():
     mode = need(d, "mode", "breakout / pullback / protect")
     equity = float(need(d, "equity", "账户权益"))
     risk_pct = float(d.get("risk_pct", 1.5))
-    max_pos_pct = float(d.get("max_pos_pct", 20))
+    max_pos_pct = float(d.get("max_pos_pct", 30))
+    risk_mode = str(d.get("risk_mode", "dynamic")).lower()
     hold_days = int(d.get("hold_days", 10))
     trade_days = d.get("trade_days") or []
     daily = normalize_bars(need(d, "daily", "日线数组"))
     m60 = normalize_bars(d["m60"]) if d.get("m60") else []
     daily_long = normalize_bars(d["daily_long"]) if d.get("daily_long") else []
+    # daily_hist：止损宽度用的长历史（近 3 年 ≈750 根）；不传时退回 daily_long
+    daily_hist = normalize_bars(d["daily_hist"]) if d.get("daily_hist") else []
+    stop_q = float(d.get("stop_q", 60.0))
+    tp_q = float(d.get("tp_q", 50.0))
+    hold_q = float(d.get("hold_q", 50.0))
+    hold_wait = int(d.get("hold_wait", 5))
 
     # 盘中触发时，最后一根日 K 尚未收盘，振幅未闭合会压低 ATR、扭曲箱体。
     # 传 drop_incomplete=true 即剔除，结构改用完整收盘数据计算。
@@ -310,11 +490,16 @@ def main():
     if daily_long and d.get("drop_incomplete") and len(daily_long) > 40:
         if daily_long[-1].get("date") == dropped_date:
             daily_long = daily_long[:-1]
+    if daily_hist and d.get("drop_incomplete") and len(daily_hist) > 40:
+        if daily_hist[-1].get("date") == dropped_date:
+            daily_hist = daily_hist[:-1]
+    if not daily_hist:
+        daily_hist = daily_long
     if len(daily) < 22:
         fail("日线不足 22 根（当前 %d）。%s" % (
             len(daily),
             "盘中触发需多取一根：limit 设 23，剔除未收盘那根后仍留 22 根"
-            if d.get("drop_incomplete") else "ATR14 与 20 日结构位均无法成立"))
+            if d.get("drop_incomplete") else "ATR14 与 22 日结构位均无法成立"))
 
     last = float((d.get("quote") or {}).get("last") or daily[-1]["close"])
     atr = atr_wilder(daily, 14)
@@ -328,7 +513,7 @@ def main():
     if m60 and len(m60) < 10:
         warnings.append("60分钟数据不足 10 根，未纳入分钟级结构位")
     if s["verdict"] == "box_tight" and mode in ("breakout", "pullback"):
-        warnings.append("20 日箱体仅 %.1f×ATR（宽 %.2f 元），上下空间不足，"
+        warnings.append("22 日箱体仅 %.1f×ATR（宽 %.2f 元），上下空间不足，"
                         "条件单容易两头打脸，建议观望或缩小仓位" % (s["box_atr"], s["box_width"]))
 
     if dropped_date:
@@ -340,11 +525,19 @@ def main():
     shares = 0
     risk_amount = 0.0
     force_exit = False
+    stop_mult = None
+    stop_samples = 0
+    tp_mfe = None
+    tp_samples = 0
+    hold_target_days = None
+    hold_samples = 0
+    risk_budget = None
+    risk_basis = None
 
     if mode == "breakout":
-        platform_top = s["high20"]
+        platform_top = s["high22"]
         if last > platform_top * 1.02:
-            warnings.append("现价已高于 20 日高点 2%% 以上，此处追突破性价比低，建议改回踩模式")
+            warnings.append("现价已高于 22 日高点 2%% 以上，此处追突破性价比低，建议改回踩模式")
         base = max(platform_top, last)
         trigger = price_of(base * 1.002)
         if trigger - base < PRICE_TICK:
@@ -353,35 +546,34 @@ def main():
         if order_price > price_of(trigger * 1.02):
             order_price = price_of(trigger * 1.02)
 
-        struct_stop = price_of(s["low20"] * 0.998)
-        atr_stop = price_of(trigger - 1.5 * atr)
-        gap = trigger - struct_stop
-        if gap > 2.5 * atr:
-            stop = atr_stop
-            warnings.append("箱体下沿距触发价 %.2f 个 ATR，止损过宽，改用 1.5×ATR 止损" % (gap / atr))
-        elif gap < 0.8 * atr:
-            stop = atr_stop
-            warnings.append("箱体下沿距触发价不足 0.8 个 ATR，易被噪音扫损，改用 1.5×ATR 止损")
-        else:
-            stop = struct_stop
+        # 第 1 层动态止损：触发价 − 该股自己的 20 日噪音边界（MAE20/ATR 的 q 分位）
+        stop, stop_mult, stop_samples, stop_basis = dynamic_stop(
+            trigger, atr, daily_hist, stop_q, warnings)
 
         r_unit = trigger - stop
-        tp = price_of(trigger + 3 * r_unit)
-        if s["high60"] and s["high60"] > trigger and s["high60"] < tp:
-            tp = price_of(s["high60"])
-            warnings.append("上方 60 日高点 %.2f 形成压力，止盈下调至该位" % s["high60"])
+        # 第 2 层动态止盈：触发价 × (1 + 该股 MFE60 的 q 分位)；不再用 3R / 压力位封顶
+        tp, tp_mfe, tp_samples, tp_basis = dynamic_take_profit(
+            trigger, r_unit, daily_hist, tp_q, warnings)
 
-        shares, risk_amount, w = size_position(equity, risk_pct, max_pos_pct, order_price, stop, lot)
+        # 第 4 层动态仓位：风险预算随赔率浮动；risk_mode=fixed 时退回固定 risk_pct
+        if risk_mode == "fixed":
+            risk_budget = risk_pct
+            risk_basis = "固定风险预算 %.2f%%（risk_mode=fixed）" % risk_pct
+        else:
+            rr_pre = (tp - trigger) / r_unit if r_unit > 0 else 0
+            risk_budget, risk_basis = dynamic_risk_budget(risk_pct, rr_pre)
+        shares, risk_amount, w = size_position(equity, risk_budget, max_pos_pct, order_price, stop, lot)
         warnings += w
-        plan = {"trigger": trigger, "order_price": order_price, "stop": stop, "take_profit": tp}
+        plan = {"trigger": trigger, "order_price": order_price, "stop": stop, "take_profit": tp,
+                "stop_basis": stop_basis, "tp_basis": tp_basis, "risk_basis": risk_basis}
 
     elif mode == "pullback":
         cands = []
         for label, val in (("MA20", s["ma20"]), ("MA60", s["ma60"])):
             if val and val < last * 0.999:
                 cands.append((label, price_of(val)))
-        if s["high20"] < last * 0.999 and s["high20"] > last * 0.9:
-            cands.append(("前高转支撑", price_of(s["high20"])))
+        if s["high22"] < last * 0.999 and s["high22"] > last * 0.9:
+            cands.append(("前高转支撑", price_of(s["high22"])))
         for v in s["m60_swing_lows"]:
             if v < last * 0.999:
                 cands.append(("60分钟前低", price_of(v)))
@@ -395,29 +587,33 @@ def main():
             trigger = price_of(last * 0.998)
         order_price = price_of(trigger)
 
-        stop = price_of(support - 1.0 * atr)
-        if trigger - stop > 2.5 * atr:
-            stop = price_of(trigger - 2.5 * atr)
-            warnings.append("支撑位距触发价过远，止损压缩至 2.5×ATR")
-        if trigger - stop < 0.6 * atr:
-            stop = price_of(trigger - 0.6 * atr)
-            warnings.append("支撑位过近，止损放宽至 0.6×ATR 避免噪音扫损")
+        # 第 1 层动态止损：支撑位只做触发价的锚，不再当止损价
+        stop, stop_mult, stop_samples, stop_basis = dynamic_stop(
+            trigger, atr, daily_hist, stop_q, warnings)
 
         r_unit = trigger - stop
-        tp = price_of(trigger + 3 * r_unit)
-        if s["high20"] > trigger and s["high20"] < tp:
-            tp = price_of(s["high20"])
+        # 第 2 层动态止盈：触发价 × (1 + 该股 MFE60 的 q 分位)；不再用 3R / 压力位封顶
+        tp, tp_mfe, tp_samples, tp_basis = dynamic_take_profit(
+            trigger, r_unit, daily_hist, tp_q, warnings)
 
-        shares, risk_amount, w = size_position(equity, risk_pct, max_pos_pct, order_price, stop, lot)
+        # 第 4 层动态仓位：风险预算随赔率浮动；risk_mode=fixed 时退回固定 risk_pct
+        if risk_mode == "fixed":
+            risk_budget = risk_pct
+            risk_basis = "固定风险预算 %.2f%%（risk_mode=fixed）" % risk_pct
+        else:
+            rr_pre = (tp - trigger) / r_unit if r_unit > 0 else 0
+            risk_budget, risk_basis = dynamic_risk_budget(risk_pct, rr_pre)
+        shares, risk_amount, w = size_position(equity, risk_budget, max_pos_pct, order_price, stop, lot)
         warnings += w
         plan = {"trigger": trigger, "order_price": order_price, "stop": stop,
-                "take_profit": tp, "support_from": sup_label}
+                "take_profit": tp, "support_from": sup_label, "stop_basis": stop_basis,
+                "tp_basis": tp_basis, "risk_basis": risk_basis}
 
     elif mode == "protect":
         entry = float(need(d, "entry", "protect 模式需提供持仓成本价"))
         shares_in = int(need(d, "shares", "protect 模式需提供持仓股数"))
         atr_stop = price_of(entry - 1.5 * atr)
-        struct_stop = price_of(s["low20"] * 0.998) if s["low20"] < entry else atr_stop
+        struct_stop = price_of(s["low22"] * 0.998) if s["low22"] < entry else atr_stop
         stop = max(atr_stop, struct_stop)
         if stop >= last:
             warnings.append("现价 %.2f 已跌破止损位 %.2f，条件单失去意义，应立即处理持仓" % (last, stop))
@@ -472,10 +668,10 @@ def main():
                 ups.setdefault(round(b["high"], 2), "近5日日内高")
             if b["low"] <= last - edge_min:
                 downs.setdefault(round(b["low"], 2), "近5日日内低")
-        if s["high20"] >= last + edge_min:
-            ups.setdefault(round(s["high20"], 2), "20日高点")
-        if s["low20"] <= last - edge_min:
-            downs.setdefault(round(s["low20"], 2), "20日低点")
+        if s["high22"] >= last + edge_min:
+            ups.setdefault(round(s["high22"], 2), "22日高点")
+        if s["low22"] <= last - edge_min:
+            downs.setdefault(round(s["low22"], 2), "22日低点")
 
         if not ups:
             ups = {round(last + 0.75 * atr60, 2): "波动率外推"}
@@ -576,7 +772,7 @@ def main():
         if thin > 0 and gap_to_breakeven > 0:
             rounds = int(math.ceil(gap_to_breakeven / thin))
 
-        t_stop_line = price_of(s["low20"] * 0.998)
+        t_stop_line = price_of(s["low22"] * 0.998)
         if last < t_stop_line:
             warnings.append("现价 %.2f 已跌破箱体下沿 %.2f，停止做 T，优先降仓位"
                             % (last, t_stop_line))
@@ -650,7 +846,7 @@ def main():
                 "entry": r2(entry),
             },
             "structure": {
-                "high20": r2(s["high20"]), "low20": r2(s["low20"]),
+                "high22": r2(s["high22"]), "low22": r2(s["low22"]),
                 "ma20": r2(s["ma20"]) if s["ma20"] else None,
                 "bars_used": s["bars"],
                 "box_width": s["box_width"],
@@ -678,101 +874,38 @@ def main():
     tp = plan["take_profit"]
     order_price = plan["order_price"]
 
-    # 激进版：不追高赔率，改追「可达 + 正期望」。
-    # 止损压到 0.8×ATR，止盈改到历史达成率≥50% 的位置，用胜率×盈亏算期望。
-    ev = None
-    win_rate = None
-    aggressive = bool(d.get("aggressive"))
-    if aggressive and mode in ("pullback", "breakout") and s["atr14"]:
-        agg_stop = price_of(trigger - 0.8 * atr)
-        if agg_stop > stop:
-            stop = agg_stop
-            plan["stop"] = stop
-        agg_tp = None
-        if daily_long and len(daily_long) >= 40:
-            fb = feasible_target(daily_long, 1.0, 20.0, step=0.5, min_rate=0.42)
-            if fb:
-                d_pct, med_d, rate = fb
-                cand = price_of(trigger * (1 + d_pct / 100))
-                if cand > trigger:
-                    agg_tp = cand
-                    win_rate = rate
-                    plan["tp_rate_basis"] = "达成率 %.0f%%，中位 %d 日" % (rate * 100, med_d)
-        if agg_tp:
-            tp = agg_tp
-            plan["take_profit"] = tp
-        if tp and stop < trigger:
-            ev = round(win_rate * (tp - trigger) - (1 - win_rate) * (trigger - stop), 2) \
-                if win_rate is not None else None
-
     r_unit = trigger - stop
     rr = (tp - trigger) / r_unit if r_unit > 0 else 0
 
-    # 有效期：按标的自身波动自动推，不写死。显式给了 hold_days 才用手动值。
+    # 第 3 层·有效期（2026-12-30）：该股到达 m50 目标的中位天数 + 等触发缓冲。
+    # 显式给了 hold_days 才用手动值；长历史不够（次新股）退回旧 auto_hold_days。
     hold_basis = None
     hold_source = "manual" if "hold_days" in d else "auto"
-    if hold_source == "auto" and mode != "protect":
-        tgt_ref = tp if tp else None
-        tgt_pct = abs(tgt_ref - last) / last * 100 if tgt_ref else (s["atr_pct"] or 3) * 2
-        hd, hold_basis, hit_rate = auto_hold_days(tgt_pct, s["atr_pct"], daily_long, "up", 5, 30)
-        if hd:
+    if hold_source == "auto" and mode in ("pullback", "breakout"):
+        hd, hold_basis, hold_target_days, hold_samples, _ns = dynamic_hold(
+            daily_hist, tp_mfe, hold_q, hold_wait)
+        if hd is None:
+            warnings.append(hold_basis)
+            tgt_pct = abs(tp - last) / last * 100 if tp else (s["atr_pct"] or 3) * 2
+            hd2, basis2, _hit = auto_hold_days(tgt_pct, s["atr_pct"], daily_long, "up", 10, 60)
+            if hd2:
+                hold_days = hd2
+                hold_basis = basis2
+            else:
+                hold_days = 20
+                hold_basis = "长历史不足，默认 20 日"
+        else:
             hold_days = hd
         plan["hold_days"] = hold_days
-        if hit_rate is not None and hit_rate < 0.5:
-            warnings.append("止盈距现价 %.1f%%，历史样本中仅 %.0f%% 的情形能走到，目标偏远；"
-                            "有效期已按上限给，建议下调止盈或改移动止损"
-                            % (tgt_pct, hit_rate * 100))
-            fb = feasible_target(daily_long, 1.0, tgt_pct) if daily_long else None
-            if fb:
-                d_pct, med_d, rate = fb
-                sug = price_of(last * (1 + d_pct / 100))
-                if sug <= trigger:
-                    warnings.append("历史达成率≥50%% 的最大涨幅只到 %.2f，低于本方案触发价 %.2f，"
-                                    "该方向无可行目标，不建议执行" % (sug, trigger))
-                else:
-                    sug_rr = (sug - trigger) / (trigger - stop) if stop < trigger else None
-                    plan["suggested_tp"] = sug
-                    plan["suggested_tp_rate"] = round(rate * 100, 1)
-                    plan["suggested_tp_days"] = med_d
-                    plan["suggested_tp_rr"] = round(sug_rr, 2) if sug_rr else None
-                    warnings.append("按历史，止盈设在 %.2f（%+.1f%%）达成率 %.0f%%、中位 %d 日，赔率 %s，"
-                                    "建议改用该位"
-                                    % (sug, d_pct, rate * 100, med_d,
-                                       ("%.2f" % sug_rr) if sug_rr else "N/A"))
-                    if sug_rr is not None and sug_rr < 1.5:
-                        warnings.append("替代止盈的赔率仅 %.2f，低于 1.5，这套方案本身不成立，建议放弃"
-                                        % sug_rr)
 
     if mode != "protect":
-        if aggressive and ev is not None:
-            if ev > 0:
-                if round(rr, 2) < 2:
-                    warnings.append("激进版：赔率 %.2f 低于 2.0，止损压缩至 0.8×ATR 后"
-                                    "按达成率 %.0f%% 粗估期望 %+.2f 元/股，正期望可执行"
-                                    "（期望值用达成率近似胜率，未区分先止损与到期未触及，仅作粗筛）"
-                                    % (rr, win_rate * 100, ev))
-                else:
-                    warnings.append("激进版：赔率 %.2f 已达标，止损压缩至 0.8×ATR，"
-                                    "达成率 %.0f%% 粗估期望 %+.2f 元/股"
-                                    % (rr, win_rate * 100, ev))
-            else:
-                warnings.append("激进版：期望 %+.2f 元/股 ≤ 0，即使放宽赔率也不成立，放弃" % ev)
-        elif rr < 2:
-            warnings.append("风险回报比 %.2f 低于 2.0，按纪律应放弃该笔" % rr)
-            if mode == "pullback" and rr >= 1.5 and tp and stop < trigger:
-                need_trigger = price_of((tp + 2 * stop) / 3)
-                if need_trigger < trigger:
-                    gap_pct = (need_trigger / trigger - 1) * 100
-                    if gap_pct <= -0.3:
-                        warnings.append("触发价下移至 %.2f 可让赔率达到 2.0（距现价 %.1f%%），"
-                                        "代价是该价位更难成交"
-                                        % (need_trigger, (need_trigger / last - 1) * 100))
-                    else:
-                        warnings.append("赔率 %.2f 处于临界区（1.9–2.0），再下移不到 0.3%% 即可达标，"
-                                        "属精度边界，由顾问判断是否放宽" % rr)
+        # 第 2 层筛选（临时口径）：目标 = 该股 MFE60 的 50 分位 → 隐含先到概率约 50%
+        # 期望 = 50%×rr − 50%；赔率 ≤ 1 时不为正 → 放弃
+        if rr <= 1.0:
+            warnings.append("赔率 %.2f ≤ 1.0（q50 目标隐含胜率 50%% 时期望不为正），按纪律应放弃该笔" % rr)
         dist = (order_price / last - 1) * 100
         if dist > 8:
-            warnings.append("委托价距现价 %.1f%%，触发概率低且追高风险大" % dist)
+            warnings.append("委托价距现价 %.1f%%，触发概率低且追高风险大，不建议执行" % dist)
 
     if mode == "protect":
         ref = plan["entry"]
@@ -805,15 +938,19 @@ def main():
             "vol5_ratio": round(s["vol5_ratio"], 2) if s["vol5_ratio"] else None,
             "risk_per_share": r2(risk_per_share),
             "risk_amount": round(risk_amount, 2),
+            "risk_budget_pct": round(risk_budget, 2) if risk_budget is not None else None,
             "risk_pct_actual": round(risk_amount / equity * 100, 2) if equity else None,
             "position_value": round(order_price * shares, 2),
             "position_pct": round(order_price * shares / equity * 100, 2) if equity else None,
             "risk_reward": round(rr, 2),
             "stop_pct": round((stop / trigger - 1) * 100, 2),
+            "stop_atr_mult": round(stop_mult, 2) if stop_mult is not None else None,
+            "stop_samples": stop_samples,
             "target_pct": round((tp / trigger - 1) * 100, 2),
-            "expectancy": ev,
-            "win_rate": round(win_rate * 100, 1) if win_rate is not None else None,
-            "aggressive": aggressive,
+            "tp_mfe_pct": round(tp_mfe * 100, 1) if tp_mfe is not None else None,
+            "tp_samples": tp_samples,
+            "hold_target_days": hold_target_days,
+            "hold_samples": hold_samples,
         }
 
     out = {
@@ -845,7 +982,7 @@ def main():
         },
         "metrics": metrics,
         "structure": {
-            "high20": r2(s["high20"]), "low20": r2(s["low20"]),
+            "high22": r2(s["high22"]), "low22": r2(s["low22"]),
             "high60": r2(s["high60"]) if s["high60"] else None,
             "low60": r2(s["low60"]) if s["low60"] else None,
             "ma20": r2(s["ma20"]) if s["ma20"] else None,

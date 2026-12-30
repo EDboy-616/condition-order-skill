@@ -12,6 +12,12 @@
   <code>Agent Skills 标准格式</code>　<code>Python 3.8+ 标准库</code>　<code>佣金万 1 · 最低 5 元</code>　<code>前复权 qfq</code>　<code>参数包 HTML</code>　<code>对外展示 29 屏</code>　<code>16:9 演示版 42 页</code>　<code>可导出 PPT</code>
 </p>
 
+## 版本与分支（Demo 基线）
+
+- **GitHub `main`（`origin/main`）**：当前 `c94cdab`（2026-12-22，Merge PR #2）——**Demo 稳定基线**。对外展示、参数包母版等演示版本保留在这里，作为回退点；后续不在 `main` 上直接堆开发提交。
+- **开发分支 `home-dev`**：当前 `8039690`（2026-12-30）——22 日结构窗口、动态四层参数、到期日 14:50 主动平仓回测、随机样本复核都在这里。后续开发继续从 `home-dev` 提交，通过 PR 合入 `main`。
+- 如果后续开发路径有问题，回退到 GitHub `main` 的 Demo 基线 `c94cdab` 即可。
+
 **v2.2 更新**　两套定稿设计实装为标准：**参数包**母版卡换为 2026-12-21 金山办公 688111 定稿卡（v2.1.6：1600 宽 · 顶部四小块 · 阶梯 v4 · 08 按年 · 09 净值拆色 · 整页动效；旧 600030 母版卡退为历史存档）；**对外展示**模板升到 v1.24（长页 29 屏：三只标的回测 + 总结屏拟物三图标 + PART 4 外引标注：4.1 示例票 / 4.2 找入口 / 4.3 首次开通 / 4.4–4.6 定价买入（拆三页）/ 4.7 止盈止损入口 / 4.8–4.10 止盈止损（拆三页）/ 4.11 我的智能交易 / 4.12 触发之后 / 4.13–4.14 特殊情况（h2 并入分类；极简简图卡：8 张小图 + 一句情况 + 一句怎么办，2×2）；v1.22 全局文字精简：删 `.sub` / `.dek` / `.note` / `.cnote` / `.annofoot` 等小字，策略步骤每步只留一句，红签引到手机外，一页 ≤3 步；v1.23 总结屏日历顶部改具体日期 12-25，并新增 **16:9 演示版 HTML** 与 **演示版 1:1 导出 PPT**；v1.24 在 3.3 回测后新增 **3.4 佣金费率**屏（参考本金 50 万、跟着策略滚动 117 次往返，万1/万2/万3/万5 全期费用与均次费用），长页 29 屏、演示版 42 页、PPT 42 页 18 页 25 个自动动画）。
 
 **v2.0 更新**　新增对外展示 HTML 标准（`references/showcase-deck.md` + `assets/showcase/showcase-template.html` 模板：暖纸宣讲长页，与参数包 HTML 区分）；1.1 原理屏定稿五步时间轴 + 5 张内联 SVG 矢量图。
@@ -69,7 +75,7 @@ python scripts/install.py --agent workbuddy --dry-run
 
 | 客户状态 | 模式 | 需要什么 | 给什么 |
 | :--- | :--- | :--- | :--- |
-| 空仓，要建仓 | `breakout` / `pullback` | 标的代码 | 四套全算，只呈现唯一可执行方案 |
+| 空仓，要建仓 | `breakout` / `pullback` | 标的代码 | 回踩 / 突破两套全算（2026-12-30 起稳健 / 激进合并），只呈现唯一可执行方案 |
 | 有底仓，要守 | `protect` | 成本价、股数 | 止损上移 / 移动止损 / 固定止盈 |
 | 底仓滚动做 T | `swing_t` | 成本价、股数、比例（默认 40%） | 高抛低吸边界、费用与摊薄、停机线 |
 
@@ -105,12 +111,12 @@ python scripts/install.py --agent workbuddy --dry-run
 | 内容 | 说明 |
 | :--- | :--- |
 | 固定七件套 | 期号、标的、动作、触发价/委托价、止损止盈（基准价 + 幅度%）、成仓、复核日/到期日 + 作废条件 |
-| 仓位口径 | 成仓/百分比：仓位% = min(20%, 1.5%×委托价÷每股风险)；股数由权益换算，卡上给分档表 |
+| 仓位口径 | 成仓/百分比：仓位% = min(30%, 风险预算÷止损幅度%)；风险预算 = clamp(3%×(1−1/赔率), 0.5%, 2.5%)；股数由权益换算，卡上给分档表 |
 | 手续费对比 | 万 1 / 万 2 / 万 3 / 万 5 四档横向条形（按 10 万元买入额的止盈往返） |
 | 历史回测图 | 双轴标准坐标系：左轴策略净值（起点 100）、右轴股价；十字游标悬停读数；区间收益六档（近 1/3/6 月、1/2/3 年） |
 | 使用路径 | 对照智富通 App 四步：一次性开通 → 每期挂定价买入 → 成交当天挂止盈止损 → 到期撤单/换新期；触发止盈/止损无需任何动作 |
 
-**回测口径（无未来函数）**：从样本起点逐日滚动，第 i 天的方案只用 ≤i 的数据；按当期算出的有效期回放成交与出场；一笔离场后才开下一笔，固定成仓复利，全程扣佣金/印花税/过户费。日线近似，未计涨跌停、停牌与滑点；**历史回测不代表未来，不作收益承诺，内部数据不外发。**
+**回测口径（无未来函数）**：一期一卡、单账户串行——第 i 天收盘出卡只用 ≤i 的数据，次日到第 hold_days 个交易日（到期日）收盘为一期；触发窗口到到期日前一交易日（到期日当天不再接新买），到期日只做出场/结算并在 14:50 主动平仓（日线回测用到期日收盘价近似），下一期只能在到期日收盘再出；观察日空仓、5 个交易日后复核；净值按成仓% 复利，全程扣佣金/印花税/过户费。日线近似，未计涨跌停、停牌与滑点；**历史回测不代表未来，不作收益承诺，内部数据不外发。**
 
 滚动机制：同一标的同时只挂 1 期；到期未成交自动作废，收到新一期参数按新参数重挂即可，客户不做任何手工记录。
 
@@ -136,17 +142,19 @@ python scripts/install.py --agent workbuddy --dry-run
 | 参数 | 默认值 |
 | :--- | :--- |
 | 账户权益 | 500,000 元（建仓按此；做 T 不需要） |
-| 单笔风险 | 1.5% |
-| 单票上限 | 20% |
-| 赔率下限 | 2.0（不达标转激进版：期望 >0 可执行） |
+| 风险预算 | 按赔率动态：clamp(2×1.5%×(1−1/赔率), 0.5%, 2.5%)；赔率 2 → 1.5%，3 → 2.0%，4 → 2.25%（`risk_mode=fixed` 可退回固定 1.5%） |
+| 单票上限 | 30% |
+| 赔率下限 | 1.0（q50 动态止盈下 赔率>1 即可执行；≤1 观察） |
 | 佣金 | 万 1，最低 5 元/笔（监管硬性） |
 | 印花税 / 过户费 | 0.05%（仅卖出） / 0.001%（双向） |
-| 有效期 | 按个股波动自动算，clamp 到 5–30 个交易日；到期作废、重发新期 |
+| 有效期 | 该股到达 m50 目标的中位天数 + 5 个交易日等待缓冲，clamp 到 10–60 个交易日；到期作废、重发新期 |
 
 > [!NOTE]
-> 数据源为 westock MCP 前复权（`qfq`）日线 22 根 + 长历史 120 根 + 60 分钟线，**禁止 hfq**。盘中取 23 根并剔除未收盘那根。60 分钟线必须传 `start`/`end`，只传 `limit` 会返回当日 4 根、误判"无支撑位"。
+> 数据源：`python scripts/fetch_data.py --code sh600887 --as-of YYYY-MM-DD` 一键取数——**主力**为腾讯前复权日线 + 60 分钟 + 新浪实时报价（免费、免注册、纯标准库）；**备用**为 baostock（自动兜底）、eltdx、akshare 腾讯/新浪函数、东财 push2 快照；**东财 push2his K 线已被限流，不作主源**。分级与实测记录见 `references/pack-data-pipeline.md` 第二节。前复权（`qfq`）日线 22 根 + 长历史 120 根 + 60 分钟线，**禁止 hfq**，盘中取 23 根并剔除未收盘那根。
 >
-> 有效期先用 120 根日线实证"走完止盈幅度所需中位天数"；达成率 <50% 退化到 `(目标幅度 ÷ ATR14%)² × 1.5`，最后按真实交易日历换算到期日。所有价格只取计算器输出，不手工改数。
+> 有效期（2026-12-30 第 3 层）：在 `daily_hist` 末 750 根里统计「从任意起点走到 m50 目标」所需交易日的中位数（只取 60 日内摸到的起点），再加 5 个交易日等待触发缓冲，clamp [10, 60]，最后按真实交易日历换算到期日；样本 <30 退回旧公式。
+>
+> 仓位（2026-12-30 第 4 层）：风险预算随赔率浮动 `2×risk_pct×(1−1/rr)`（默认 risk_pct 1.5 → 0.5%–2.5%），单票上限 20%→30%；初筛 G4 的流动性门槛按 30% 计算（50 万账户 2000 万→3000 万）。所有价格只取计算器输出，不手工改数。
 
 ## 跨 Agent 安装
 
@@ -159,7 +167,7 @@ python scripts/install.py --agent workbuddy --dry-run
 | Cursor | `~/.cursor/skills/condition-order-skill/` |
 | 其他 | `--target "<skills 目录>/condition-order-skill"` 指定任意目录 |
 
-无 MCP 连接器时，按 `references/agent-adapters.md` 用本地 OHLC JSON 直接跑 `scripts/calc_params.py`。已实机验证 WorkBuddy；其他宿主仅保证格式与脚本通用，路径以宿主当前文档为准。
+无 MCP 连接器也能跑：先用 `scripts/fetch_data.py` 取数（免费接口，见上），再跑 `scripts/precheck.py` 准入体检（不过直接不做），最后跑 `scripts/calc_params.py`；细节查 `references/agent-adapters.md`。已实机验证 WorkBuddy；其他宿主仅保证格式与脚本通用，路径以宿主当前文档为准。
 
 ## 技术文档
 
@@ -167,13 +175,16 @@ python scripts/install.py --agent workbuddy --dry-run
 | :--- | :--- |
 | [SKILL.md](SKILL.md) | 主流程与输出模板 |
 | [calc_params.py](scripts/calc_params.py) | 确定性参数计算器 |
+| [fetch_data.py](scripts/fetch_data.py) | 取数脚本：主力腾讯前复权日线 / 60 分钟 + 新浪报价 + 交易日历（纯标准库）；腾讯失败自动切 baostock 备用 |
+| [precheck.py](scripts/precheck.py) · [precheck.md](references/precheck.md) | 第一步准入体检：ST / 北交所 / 停牌 / 流动性 四条硬拦（G1–G4）+ 7 条软提醒（W1–W7），写 `precheck.json`，退出码 2 = 不做 |
+| [dynamic-params.md](references/dynamic-params.md) | 动态参数（按层推进）——第 1 层止损宽度：`d = q60(该股过去 3 年 MAE20÷ATR14)`，止损 = 触发价 − d×ATR14（clamp 1.2–3.0） |
 | [install.py](scripts/install.py) | 一键安装到各 agent skills 目录 |
 | [broker-matrix.md](references/broker-matrix.md) | 券商条件单能力矩阵、一创智富通字段映射 |
 | [agent-adapters.md](references/agent-adapters.md) | 跨 agent 安装、工具名映射、无 MCP 降级 |
 | [input-schema.md](references/input-schema.md) | 输入 JSON 字段 |
 | [pitfalls.md](references/pitfalls.md) | 坑点库 17 条 + 交付前必问 5 句 |
 | [a-share-rules.md](references/a-share-rules.md) | T+1、价格笼子、涨跌停、除权、ETF 差异 |
-| [backtest.py](scripts/backtest.py) · [backtest-method.md](references/backtest-method.md) | 历史回放引擎与口径（逐日滚动、费用、T+1、一创约束、已知局限） |
+| [backtest.py](scripts/backtest.py) · [backtest-method.md](references/backtest-method.md) | 历史回放引擎与口径（一期一卡单账户串行、费用、T+1、一创约束、已知局限） |
 | [product-pack.md](references/product-pack.md) | 对外参数包模板：成仓口径、七件套、App 字段、发布/同步频率、教学与合规边界 |
 | [showcase-deck.md](references/showcase-deck.md) · [showcase-template.html](assets/showcase/showcase-template.html) | 对外展示 HTML 标准：29 屏长页结构、设计 token、槽位表、自检清单 + 42 页演示版与 PPT 导出规范（与参数包 HTML 区分） |
 | [CHANGELOG.md](CHANGELOG.md) | 版本记录 |

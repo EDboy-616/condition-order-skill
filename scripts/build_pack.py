@@ -12,7 +12,7 @@ spec 字段（全部由当日 calc_params / backtest 输出填入，禁止手拍
     support_note     支撑位说明一句
     as_of / last     数据截止日 / 现价
     trigger / order_price / stop / take_profit   四价位
-    low20 / atr14    作废线 / ATR14
+    low22 / atr14    作废线 / ATR14
     review_date / expire_date / expire_note      两日期 + 到期备注
     next_open        下一交易日（开始监控日）
     pos_pct          成仓%（min(20, 1.5×委托价÷每股风险)）
@@ -165,7 +165,7 @@ padding-top:12px}
 <div class="kv">到期日 <span class="v">%%EXPIRE%%</span><span class="note">%%EXPIRE_NOTE%%</span></div>
 <div class="kv">成交后最晚离场 <span class="v">%%EXPIRE%% 收盘</span></div>
 </div>
-<p class="note">整包作废（立即全撤）：收盘跌破 20 日低点 %%LOW20%%；ATR14（%%ATR%%）变动超 30%；除权除息；改交易密码；看到更新期号以新期为准。未成交到期作废。</p>
+<p class="note">整包作废（立即全撤）：收盘跌破 22 日低点 %%LOW20%%；ATR14（%%ATR%%）变动超 30%；除权除息；改交易密码；看到更新期号以新期为准。未成交到期作废。</p>
 </div>
 
 <h2>触发之后只有三种结局</h2>
@@ -216,7 +216,7 @@ padding-top:12px}
 <div class="range">
 %%RANGE_ROWS%%
 </div>
-<p class="note">口径：与本期同规则逐日滚动重放，每笔 %%POS_CHENG%% 成仓复利、扣佣金印花税过户费，第 i 天只用当天及以前的数据；股价为前复权收盘。历史数据不预示未来。</p>
+<p class="note">口径：与本期同规则的「一期一卡」串行重放，每笔 %%POS_CHENG%% 成仓复利、扣佣金印花税过户费，第 i 天只用当天及以前的数据；股价为前复权收盘。历史数据不预示未来。</p>
 </div>
 
 <p class="foot">示例参数按真实行情计算，未实际下单。不构成投资建议，不承诺收益。数据源：westock 前复权行情（%%AS_OF%% 收盘）。本页可打印、离线打开。</p>
@@ -286,7 +286,8 @@ def r2(x):
 
 
 def replay_net(spec):
-    """与 backtest.non_overlap() 同构的净值重放：信号日序 + fill/exit 索引挡坑。"""
+    """成仓% 复利净值重放：直接按 backtest.py 输出的「一期一卡」明细顺序结算
+    （每期最多一笔、期与期不重叠，不再需要按 fill/exit 索引挡坑）。"""
     rp = spec["replay"]
     path = rp["csv"]
     if not os.path.exists(path):
@@ -307,12 +308,8 @@ def replay_net(spec):
         fail("价格线日期覆盖不了成交/出场日: %s…（补 price 数据）" % missing[0])
     eq = float(rp["base_equity"])
     frac = float(rp["pos_fraction"])
-    pts, block_until = [], -1
+    pts = []
     for r in rows:
-        fi, ei = idx[r["fill_date"]], idx[r["exit_date"]]
-        if fi <= block_until:
-            continue
-        block_until = ei
         notional = float(r["order_price"]) * int(r["shares"])
         eq *= 1 + frac * (float(r["pnl"]) / notional)
         pts.append({"d": r["exit_date"], "v": round(eq / (float(rp["base_equity"]) / 100), 2)})
@@ -391,7 +388,7 @@ def main():
             .replace("%%STOP%%", "%.2f" % stop)
             .replace("%%TP%%", "%.2f" % tp)
             .replace("%%LAST%%", "%.2f" % last)
-            .replace("%%LOW20%%", "%.2f" % float(s["low20"]))
+            .replace("%%LOW20%%", "%.2f" % float(s["low22"]))
             .replace("%%ATR%%", "%.2f" % float(s["atr14"]))
             .replace("%%REVIEW%%", s["review_date"])
             .replace("%%EXPIRE%%", s["expire_date"])

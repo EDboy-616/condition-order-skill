@@ -1,5 +1,171 @@
 # 更新记录
 
+## 版本基线说明（2026-12-30，home-dev）
+
+明确 **GitHub `main`（`origin/main`，`c94cdab`，2026-12-22）为 Demo 稳定基线**，保留作为回退点；
+当前开发分支 `home-dev`（`8039690`，2026-12-30）继续承接动态参数、22 日窗口、到期日 14:50 主动平仓回测与随机样本复核等改动。
+后续开发从 `home-dev` 提交、通过 PR 合入 `main`；如后续开发路径有问题，回退到 `main` 的 Demo 基线 `c94cdab`。
+
+## 回测到期平仓改为到期日 14:50 主动平仓（2026-12-30，home-dev）
+
+用户确认设计口径：有效期内一直没委托上（未触发）→ 本期空仓，等到下一个周期再出卡；
+到期前没碰止盈/止损 → 到期日 **14:50 主动平仓**（不再等到 15:00 收盘）。
+回测只有日线、没有历史分钟价，14:50 价用**到期日收盘价近似**；到期日盘中止盈/止损仍按日线最高/最低判断
+（分不清 14:50 前后，属已知近似）。`scripts/backtest.py` 明细新增 `exit_time`（到期平仓记 `14:50`），
+结果 JSON settings 记录 `expiry_flat_time` / `expiry_price_proxy`；报告「方法与假设」与
+`references/backtest-method.md`（含已知局限）、`SKILL.md`、`README.md`、`references/dynamic-params.md`、
+`references/product-pack.md` 同步。**数值口径不变**（此前到期平仓也是用到期日收盘价，本次只把时点/文案/字段写明）。
+
+## 结构窗口 20 日 → 22 日（2026-12-30，home-dev）
+
+用户要求：触发价用的 20 个交易日改成 22 个交易日（≈1 个月）。
+
+- `calc_params.py` 新增 `STRUCT_WIN = 22`：`high20/low20` 改为 `high22/low22`（含 `structure` 输出字段名），
+  影响 突破触发价（22 日最高×1.002）、回踩「前高转支撑」候选、箱体宽度/verdict、保护模式结构止损、swing_t 边界候选；
+  文字同步（22 日高点/低点/箱体）
+- `precheck.py` W2 箱体改 22 日（`bars22`）；`G4 adv20` 和 `MA20` 仍是 20 日，不动
+- `build_pack.py` / `product-pack.md` / `input-schema.md` / `SKILL.md` / `precheck.md` 同步
+- 算例变化：迅游科技 突破触发了 29.36 → 31.86（22 日高更高）、箱体 box_atr 5.72→8.22（box_wide）、
+  突破单因距现价 33.4% 被 8% 规则剔除；回踩 23.68 不变。招商蛇口/新洁能触发价不变
+- 回测（一期一卡，第 1–4 层 + 新窗口）：招商蛇口 86.93 / 回撤 18.08%（旧 85.96/19.00）；
+  新洁能 103.75 / 5.89%（旧 103.69/5.89%）；迅游科技 132.11 / 5.66%（旧 124.68/5.66%）
+
+**校准（同一轮 2026-12-30）**：22 日窗口把箱体撑宽约 4.7%，按全 A 等分位把箱体判定阈值 3 / 6 → **3.1 / 6.3**（保持旧 20 日窗口的样本比例）；`precheck.py` W2 阈值同步 3.1。
+复检：突破 8% 距离门槛的≥8% 占比 71.5% → 72.2%（几乎不变，保留 8%）；MA20（真实均线支撑）、MAE20（第 1 层止损的 20 日回撤口径）、adv20（20 日均成交额）**没动**。
+
+## 动态参数第 4 层：仓位改为动态风险预算（按赔率）+ 单票上限 30%（2026-12-30，home-dev）
+
+用户拍板按建议实施：风险预算随赔率浮动；单票上限 20% → 30%；初筛 G4 流动性门槛跟着用 30% 计算。
+
+- `calc_params.py` 新增 `dynamic_risk_budget(risk_pct, rr)`：
+  `风险预算% = clamp( 2×risk_pct×(1−1/rr), 0.5%, 2.5% )`（默认 risk_pct=1.5 → 3%×(1−1/rr)；
+  rr=2 → 1.5%、3 → 2.0%、4 → 2.25%）；新增输入 `risk_mode`（dynamic 默认 / fixed 兼容旧口径）；
+  默认 `max_pos_pct` 20 → 30；输出 `plan.risk_basis`、`metrics.risk_budget_pct`
+- `precheck.py` 默认 `--max-pos-pct` 20 → 30（G4 门槛 50 万账户 2000 万 → 3000 万，全 A 通过率 94.0% → 85.1%）
+- `backtest.py` 默认 `max_pos_pct` 20 → 30、传递 `risk_mode`
+- 数据依据（2025–2026 检验段、1/10 抽样 497 只、209,865 个随机日、赔率>1 的 151,100 个）：
+  赔率越高平均 R 越高（<1.5 +0.104 → >4.5 +0.526）；20% 上限在 29% 的交易日卡住预算，
+  赔率 3–4.5 有 74%、>4.5 有 96% 被压住（实际风险只剩 0.9–1.2%）
+- 概率化对比：现行固定 1.5%/20% → 每笔权益贡献 +0.276%、贡献/风险 0.204；
+  建议方案（动态 3%×(1−1/rr) / 上限 30%）→ +0.284%、0.231（平均每笔风险 1.23%，比现行 1.36% 还略低）
+- 回测复核（一期一卡，同一批期数/成交）：
+  新洁能 sh605111：净值 95.95 / 回撤 10.77% → **103.69 / 5.89%**（52 期 39 笔不变）；
+  迅游科技 sz300467：120.65 / 4.66% → **124.68 / 5.66%**（43 期 40 笔不变）
+- 文档：`references/dynamic-params.md` 第 4 层；`SKILL.md` 独立性/默认条件/参数规则；`references/input-schema.md`；
+  `references/precheck.md`（G4 门槛）；`references/param-tuning.md`、`references/product-pack.md`、
+  `references/backtest-method.md`、`references/pack-data-pipeline.md`、`README.md`
+
+## 动态参数第 3 层：有效期改为「到达 m50 目标的中位天数 + 5 日等待」（2026-12-30，home-dev）
+
+- `calc_params.py` 新增 `days_to_hit_quantile()` / `dynamic_hold()`：在 `daily_hist` 末 750 根里统计从任一起点
+  摸到 +m50 的天数（只取 60 日内摸到的起点），取中位 + `hold_wait`(默认 5 日)，clamp [10, 60]；
+  新增输入 `hold_q`（默认 50）、`hold_wait`（默认 5），输出 `metrics.hold_target_days` / `hold_samples`；
+  `plan.hold_basis` 例：「到达 m50 中位 29 日 + 等待 5 日（样本 346/690）」；样本 <30 退回旧 `auto_hold_days()` 并 warning
+- `calc_params.py` 自动有效期只用于 pullback / breakout；swing_t 仍用旧 auto_hold_days（3–15 日）；protect 不变
+- **回测 bug 修复**（`backtest.py`）：
+  1. 突破单触发方向写反（旧 `low <= trigger` → 次日几乎必成交、以远低于触发价开盘价买入）；改为 `high >= trigger`，
+     高开按开盘价、盘中触及按委托价成交
+  2. `evaluate()` 加 `委托价距现价 <= 8%`（原已有 8% 警告线）：远得摸不到的突破单不再被选上
+- 全 A 4,959 只（2023–2024 设计段）：到达 m50 中位天数 P10 11 / 中位 19 / P90 28；H=中位+5 中位 24 / P90 33
+- 检验段（497 只，2025–2026）：med+5 先止盈 34.2% / 先止损 36.2% / 到期 29.6% / 平均 R 0.172（R/252 日 1.77）；
+  H30 旧上限 1.55；H60 0.90
+- 迅游科技 sz300467：m50 28.1%、中位到达 29 日（样本 346/690）→ 有效期 34 日（旧 30）；
+  修正后的 5 年回测：43 期、40 笔成交、止盈 8 / 止损 15 / 到期 17 / 未触发 3、成仓复利净值 120.65、最大回撤 4.66%
+- 文档：`references/dynamic-params.md` 第 3 层；`SKILL.md` §2 / §6 / 参数规则；`references/input-schema.md`；
+  `references/backtest-method.md`（入场 / 筛选 / 有效期）；`references/param-tuning.md`；`references/pack-data-pipeline.md`；`README.md`
+
+## 动态参数第 2 层：止盈目标改为「该股自己的 60 日上行空间」（2026-12-30，home-dev）
+
+用户授权按最推荐方式拍板：止盈随个股历史动态算，稳健 / 激进合并。
+
+- 方案：止盈 = 触发价 × (1 + `m50`)，`m50 = quantile_50(该股过去 3 年 MFE60)`；
+  MFE60 = 第 i 天收盘起未来 60 个交易日最高价相对 i 日收盘的最大涨幅（只取完整窗口，无未来）；
+  窗口 `daily_hist` 末 750 根（约 3 年），样本 <50 退回 2R 并 warning；输入 `tp_q` 默认 50
+- 取消：3R 固定止盈、`high60 / high20` 压力位封顶、20% 上限
+- 四套（稳健/激进）→ 合并为**回踩 / 突破两套**：`calc_params.py` 删掉 aggressive 分支与
+  `expectancy / win_rate / aggressive` 字段，新增 `plan.tp_basis`、`metrics.tp_mfe_pct / tp_samples`；
+  `backtest.py` `RULES` 改 `("pullback","pullback")`, `("breakout","breakout")`，`evaluate()` 改「赔率 >1 且无硬警告」，`--rules` 参数同步
+- 筛选（临时口径）：赔率 = (止盈 − 触发) ÷ (触发 − 止损) > 1 可执行；两套都过取赔率高者；否则观察
+- 全 A 数据底（5,015 只）：MFE60 中位分布 P10 9.3% / 中位 15.3% / P90 23.7%；MFE60/ATR 中位 3.86×ATR；
+  设计→检验（497 只抽样）：q50 先到止盈 46.5% / 先到止损 48.0% / 未触 5.5% / 平均赔率 1.79
+- 迅游科技 sz300467（2026-12-29）：MFE60 q50 28.1%（690 样本）；回踩触发 23.68 → 止盈 30.34（rr 3.30）；
+  突破触发 29.36 → 止盈 37.62（rr 4.09）
+- 文档：`references/dynamic-params.md` 加第 2 层；`SKILL.md` §6/§7、参数规则；`references/input-schema.md`（tp_q / tp_basis / tp_mfe_pct / tp_samples）；
+  `references/backtest-method.md`（两套 / 新筛选）；`references/pack-data-pipeline.md`、`README.md`
+- 有效期层（第 3 层）未动：`hold_days` 仍走旧 auto_hold_days（120 根 / 30 日上限），中间态回测不作结论
+
+## 动态参数第 1 层：止损宽度改为「该股自己的 20 日噪音边界」（2026-12-29，home-dev）
+
+用户拍板：止损宽度 = 该股过去 3 年 MAE20/ATR14 的 60 分位，统一「触发价 − d×ATR」，不再用支撑位 / 箱体下沿当止损价，稳健 / 激进止损统一。
+
+- `calc_params.py` 新增 `stop_width_atr()` / `dynamic_stop()`：
+  `d_atr = quantile_60(过去 3 年 MAE20_i / ATR14_i)`，clamp [1.2, 3.0]；历史 <120 根退回 1.5×ATR 并 warning；
+  `stop = price_of(trigger − d_atr × ATR14)`；只用 i+20 ≤ 最后一根的样本（无未来）
+- `breakout` / `pullback` 的止损改成 `dynamic_stop()`；支持位 / 箱体下沿只做**触发价锚**；
+  `aggressive` 不再把止损压到 0.8×ATR（只保留「止盈改到达成率≥42%的最大涨幅」与 expectancy 粗筛）
+- 新增可选输入：`daily_hist`（近 3 年 ≈750 根，止损宽度用；缺省退回 `daily_long`）、`stop_q`（默认 60）；
+  输出 `plan.stop_basis`、`metrics.stop_atr_mult`、`metrics.stop_samples`
+- 伊利 600887（2026-12-29，breakout_agg）复算：ATR 0.76，旧止损 34.47（−1.74%）→ 新 `d=2.10×ATR`、止损 **33.49（−4.53%）**；
+  股数 2800 不变（20% 上限），实际单笔风险 0.34% → **0.95%**
+- 轻验证（2026-12-29，4,956 只）：设计段 2023–2024 定分位 → 检验段 2025–2026 的 20 日被扫率：
+  q50 46.3% / **q60 37.2%** / q70 28.4% / 旧 0.8×ATR 75.2% / 旧 1.5×ATR 55.8%
+- 文档：新增 `references/dynamic-params.md`（第 1 层：公式 / 口径 / 数据 / 算例 / 验收）；
+  `SKILL.md` §2 组装说明、§6 三级表、参数规则；`references/input-schema.md`（daily_hist / stop_q / 输出字段）；
+  `references/pack-data-pipeline.md` 组装步骤；`scripts/fetch_data.py` 提示行
+
+## 新增第一步「准入体检」precheck（2026-12-29，home-dev）
+
+用户提出：skill 的用法是输入一个票进去，第一步就应该用数据接口做初筛。原流程只有零散的阈值警告（日线不足 22 根 / ATR>6% / 箱体<3×ATR / 赔率<2），ST 与流动性只写在 `a-share-rules.md` 里，流程和脚本都没拦。
+
+- 新增 `scripts/precheck.py`（纯标准库）：**取数之后、`calc_params.py` 之前**跑；读 `quote.json` / `daily_full.json` / `trade_days.json` / `m60.json`，写 `precheck.json`，退出码 0=pass/warn、2=reject
+  - 硬拦 G1 `ST`/`*ST`/`退`；G2 北交所（暂不支持）；G3 停牌 / 无行情 / 日线不足 22 根；G4 20 日日均成交额 < `max(2000 万, 权益×单票上限÷0.5%)`（50 万账户 = 2000 万门槛）
+  - 软提醒 W1 ATR>6%、W2 箱体<3×ATR、W3 一字板、W4 异常缩量、W5 长历史<120 根、W6 缺 60 分钟线、W7 日线未更新
+  - 盘中（报价时间 < 15:00 且报价日期 = as_of）自动剔除最后一根未收盘 K 再判（同 calc_params 的 drop_incomplete；输出 `intraday: true`）
+  - ETF：不套 ST / 北交所检查；流动性门槛 5000 万
+- **数据坑**：腾讯 fqkline 的 volume 在科创板（sh688/689）是「股」，其他板块是「手」（实测 sh688111 3,374,080 = 新浪同日成交量）；`volume_to_shares()` 按板块换算，否则科创板 adv20 放大 100 倍
+- `scripts/fetch_data.py`：`_get()` 加 host 回退（`web.ifzq.gtimg.cn` 偶发 501 → 同路径 `ifzq.gtimg.cn`，2026-12-29 实测）；`pack-data-pipeline.md` 同步 volume 单位注记
+- 文档：新增 `references/precheck.md`；`SKILL.md` frontmatter + 新增 §2.5 准入体检 + 参考清单；`references/a-share-rules.md` 涨跌幅同步 2026-07-06 新规（主板 ST 5%→10%）；README 技术文档表补 precheck
+- 验收（2026-12-29）：伊利 pass（adv20 18.98 亿）；*ST 伊利 reject G1；bj920000 reject G2；停牌 reject G3；5 亿权益 reject G4（门槛 200 亿）；200 万权益 pass（门槛 8000 万）；德科立 688205 warn（ATR14 10.55%、adv20 9.20 亿）
+
+## 参数包 09 回测图：线下面积按红/绿分段同色渐变（2026-12-29 批注）
+
+用户指出 09 图的线下面积不对——净值线红段下面应是红阴影、绿段下面应是绿阴影。旧画法是整幅一块红面积 + 100 线附近一小块浅绿水下面积（`.bt-area.bt-sub`）。
+
+- 按 100 拆段后，每段从曲线铺到图底（y=282）铺同色渐变：红段 `#pg`（`#c0392b` .14→0）、绿段 `#pgg`（`#1e7d54` .16→0）；删掉旧的整块红 `bt-area` 与 `.bt-area.bt-sub` 水下块
+- 文档：`references/pack-data-pipeline.md`（净值线拆色条）、`references/product-pack.md`（09 历史回测条）同步新口径
+
+## 回测口径改为「一期一卡」单账户串行（2026-12-29，home-dev）
+
+用户指出旧回测没遵守策略的「有效期」：旧 `backtest.py` 逐日重选重开、`non_overlap()` 只按出场日挡坑、`equity_curve()` 把每天成交按出场日叠加——等于「天天开新期」，之前同卡回测的数字不可信。
+
+- 回放状态机：第 i 天收盘出卡 → 触发窗口 `i+1 … 到期日前一交易日`（到期日当天不再接新买，A 股 T+1）→ 出场窗口到到期日 `i+hold_days` 收盘，仍未出场按收盘价「到期平仓」→ 下一次出卡只能是到期日收盘（`i += hold_days`），期与期不重叠；取消「到期未平」状态
+- 观察日（四套都不过）：空仓，5 个交易日后复核（与复核日同节奏，`i += 5`）
+- 净值改「成仓% 复利」：`净值 = 净值 × (1 + pos_pct/100 × pnl ÷ (order_price × shares))`，起点 100；另附 50 万固定权益累计盈亏作参考；明细 CSV 增加 `pos_pct`
+- 删除 `non_overlap()` 与「重叠口径」；`per_rule` / `by_hold` 改为只统计被选中的期
+- `write_report` 报告改写为新口径（期数 / 观察次数 / 期末净值 / 最大回撤 %）；`build_pack.py` 的 `replay_net()` 去掉索引挡坑，直接按明细顺序结算
+- 文档：`references/backtest-method.md` 整篇改新口径；`SKILL.md` 5.5 第 1–2 步、README 回测口径、`references/pack-data-pipeline.md` §四 加旧数字作废提示
+- 回归（600887，2021-12-29 ~ 2026-12-29，1212 根，四套全跑）：102 期、观察 10 次、成交 86 期（止盈 7 / 止损 63 / 到期平仓 16）、胜率 8.1%、净值 100 → 90.05、最大回撤 10.99%
+
+## 参数包母版卡微调（2026-12-29，home-dev）
+
+伊利 600887 抽票出卡后，用户在浏览器里打了 4 条批注：先落在伊利卡，再同步回母版卡 `samples/2026-12-21_金山办公_688111_参数包.html`（版式基线不动，只动这 4 处）：
+
+- 01 价位阶梯：28 根示意 K 线从手搓正弦锯齿换成随机生成的自然走势（趋势段 + 震荡 + 偶发跳空 + 影线），再仿射校准到止损 / 止盈之间不越线（母版 201.60–230.80；伊利 34.60–42.05）
+- 05 使用路径：删掉「不用盯盘，每天 15:30 后看一眼有没有新一期。」
+- 09 历史回测：删掉标题下的副标「同卡规则 · 已扣费用 · 历史回测不代表未来」
+- 页脚：合并改写为「示例参数按真实行情计算，未实际下单。入市投资有风险，入市需谨慎；本内容不构成投资建议，不承诺收益，历史回测不代表未来。」
+- 文档同步：references/pack-data-pipeline.md（阶梯 K 线口径 / 05 / 09 / 页脚第 8 条）、references/product-pack.md
+
+## 数据源改造：免费接口分级（2026-12-29，home-dev）
+
+**实测结论**：主力 = 腾讯前复权日线（fqkline qfq）+ 腾讯 60 分钟（mkline）+ 新浪实时报价（hq.sinajs.cn）+ 交易日历（腾讯指数 sh000001 日线 + 休市表）；全部免费、免注册、纯标准库。备用 = baostock（自动兜底）、eltdx、akshare 腾讯/新浪函数、东财 push2 快照（报价）；东财 push2his K 线被限流，不作主源（akshare stock_zh_a_hist_em 直接 Push2RateLimitError）。
+
+- 新增 scripts/fetch_data.py：一条命令取齐 daily_full / m60 / quote / trade_days + fetch_meta；报价按 新浪→腾讯 qt→东财快照 回退；日线 / 60 分钟 腾讯失败切 baostock 备用。
+- 新增 assets/data/cn_holidays.json：2026 / 2027 休市日表（交易所公告），未来交易日历用；每年 12 月补下一年。
+- SKILL.md：frontmatter 数据源句、§2 取数整节改成「主力 / 备用」分级表 + fetch_data.py 用法；参考列表加 fetch_data.py / cn_holidays.json。
+- references/pack-data-pipeline.md §二整节重写：主力 / 备用 / 实测不通 三张表 + 备源字段说明 + 口径纪律。
+- references/agent-adapters.md、README.md：无 MCP 降级改成先跑 fetch_data.py；同步数据源说明与技术文档表。
+- 实测记录（2026-12-29 晚）：腾讯日线 1209 根 / 60 分钟 320 根 / 新浪报价 34.10 可用；baostock 0.5s 三样全通；eltdx 日线 qfq + 60 分钟 qfq + 快照通；akshare 腾讯 stock_zh_a_hist_tx、新浪 stock_zh_a_hist_sina(adjust="qfq")、stock_zh_a_hist_min_sina、calendar_trade_date_hist_sina 通；efinance / mootdx / 网易 / 雪球 / 同花顺 / 百度 不通；easyquotation 报价通但没必要。
 ## 产物菜单口径（2026-12-22，默认只输出 ① 参数包；②③④ 为隐藏输出）
 
 用户口径：对外成品里只有 ① 参数包是默认输出（与顾问底稿 md 成对）；② 对外展示长页 HTML、③ 16:9 演示版 HTML、④ PPT 导出 是**隐藏输出**，默认不输出，只有用户明确说出对应触发词才出。
