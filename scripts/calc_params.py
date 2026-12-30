@@ -45,10 +45,11 @@ PRICE_TICK = 0.01
 
 # ── 参数总表（可调常数只在这里改；改完记 CHANGELOG）────────────────────
 # 每次改动 PARAMS 的数值/含义：PARAMS_VERSION +1，并在 CHANGELOG 写一行原因与验收结果。
-PARAMS_VERSION = "dyn-3"
+PARAMS_VERSION = "dyn-4"
 PARAMS = {
     # 结构
     "struct_win": 22,            # 结构窗口（交易日）
+    "pullback_above_ma20": True, # 回踩候选只在现价站上 MA20 时允许执行（2026-12-30 dyn-4）
     # 历史回看（根数：250≈1年，750≈3年，1250≈5年）
     "hist_max_bars": 1250,       # 上限：5 年（动态窗口不会超过它）
     "hist_min_bars": 250,        # 下限：1 年（不足则不选窗，走次新股先验收缩）
@@ -65,12 +66,13 @@ PARAMS = {
     "stop_d_lo": 1.2,
     "stop_d_hi": 3.0,
     # 第 2 层 · 止盈目标  m = quantile(MFE)
-    "tp_q": 50.0,
+    # 2026-12-30 dyn-4：tp_q 50→55（保留段盲测：收益和回撤均优于 dyn-3，放弃少部分弱回踩）
+    "tp_q": 55.0,
     "tp_horizon": 60,
     # 第 3 层 · 有效期
-    # 2026-12-30 第 3 层复核：hold_wait 5→3（小幅缩短有效期，三样本合并略优、不显著）
-    "hold_q": 50.0,
-    "hold_wait": 3,
+    # 2026-12-30 dyn-4：hold_q 50→30、hold_wait 3→2，缩短有效期、提高周转
+    "hold_q": 30.0,
+    "hold_wait": 2,
     "hold_lo": 10,
     "hold_hi": 60,
     # 第 4 层 · 仓位（2026-12-30 复核：默认固定 1.5%，风险预算硬上限 2.5→1.5）
@@ -267,7 +269,7 @@ def days_to_hit_quantile(hist_bars, target_pct, q=PARAMS["hold_q"], horizon=PARA
 
 
 def dynamic_hold(hist_bars, m50, q=PARAMS["hold_q"], wait=PARAMS["hold_wait"], lo=PARAMS["hold_lo"], hi=PARAMS["hold_hi"], prior=None):
-    """第 3 层·有效期 = 该股到达 m50 目标的中位天数 + 等待触发的缓冲（默认 3 日）。
+    """第 3 层·有效期 = 该股到达 m50 目标的天数分位 + 等待触发的缓冲（现行 q=30、wait=2 日）。
 
     返回 (hold_days, basis, target_days, n_hits, n_starts)；数据不足时 hold_days=None。
     传 prior（次新股先验收缩结果）时直接用收缩后的目标天数。
@@ -814,6 +816,10 @@ def main():
         if trigger >= last:
             trigger = price_of(last * 0.998)
         order_price = price_of(trigger)
+        if (PARAMS.get("pullback_above_ma20") and s.get("ma20") is not None
+                and r2(last) <= r2(s["ma20"])):
+            warnings.append("现价 %.2f 不高于 MA20 %.2f：回踩候选只在站上 MA20 时执行，本单不建议执行"
+                            % (r2(last), r2(s["ma20"])))
 
         # 第 1 层动态止损：支撑位只做触发价的锚，不再当止损价
         stop, stop_mult, stop_samples, stop_basis = dynamic_stop(
