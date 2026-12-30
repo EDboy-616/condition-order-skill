@@ -11,10 +11,10 @@
     name        名称（可选）
     mode        breakout | pullback | protect | swing_t（必填）
     equity      账户总权益，元（必填）
-    risk_pct    基准风险预算 %（赔率=2 时的风险预算），默认 1.5；
-                第 4 层（2026-12-30）按赔率动态：2×risk_pct×(1−1/rr)，限制 0.5%–2.5%
+    risk_pct    基准风险预算 %，默认 1.5；单笔风险硬上限 1.5%，传入更高也按 1.5% 封顶
     max_pos_pct 单票最大仓位占总权益百分比，默认 30（第 4 层 20→30）
-    risk_mode   风险预算模式：dynamic（默认，按赔率动态）| fixed（固定用 risk_pct）
+    risk_mode   风险预算模式：fixed（默认，固定用 risk_pct，封顶 1.5%）|
+                dynamic（可选，按赔率动态：2×risk_pct×(1−1/rr)，限制 0.5%–1.5%）
     daily       日线数组，时间升序，至少 22 根，字段 date/open/high/low/close
     m60         60分钟线数组，时间升序，至少 40 根（breakout/pullback 建议提供）
     daily_long  长历史日线数组（建议 120 根），用于 MA60/60日高低点与有效期实证；
@@ -43,7 +43,7 @@ PRICE_TICK = 0.01
 
 # ── 参数总表（可调常数只在这里改；改完记 CHANGELOG）────────────────────
 # 每次改动 PARAMS 的数值/含义：PARAMS_VERSION +1，并在 CHANGELOG 写一行原因与验收结果。
-PARAMS_VERSION = "dyn-2"
+PARAMS_VERSION = "dyn-3"
 PARAMS = {
     # 结构
     "struct_win": 22,            # 结构窗口（交易日）
@@ -71,10 +71,11 @@ PARAMS = {
     "hold_wait": 3,
     "hold_lo": 10,
     "hold_hi": 60,
-    # 第 4 层 · 仓位
+    # 第 4 层 · 仓位（2026-12-30 复核：默认固定 1.5%，风险预算硬上限 2.5→1.5）
     "risk_pct": 1.5,
     "risk_budget_lo": 0.5,
-    "risk_budget_hi": 2.5,
+    "risk_budget_hi": 1.5,
+    "risk_mode": "fixed",
     "max_pos_pct": 30.0,
 }
 
@@ -576,11 +577,12 @@ def build_common(daily, m60, atr, last, long_bars=None):
 
 
 def dynamic_risk_budget(risk_pct, rr, lo=PARAMS["risk_budget_lo"], hi=PARAMS["risk_budget_hi"]):
-    """第 4 层·仓位（2026-12-30）：风险预算随赔率浮动。
+    """第 4 层·仓位（可选 dynamic 模式，2026-12-30 复核）：风险预算随赔率浮动，但不得超过硬上限。
 
-    rr = (止盈 − 触发) ÷ (触发 − 止损)；默认 risk_pct=1.5 时：
-      rr=2 → 1.5%，rr=3 → 2.0%，rr=4 → 2.25%；限制在 [0.5%, 2.5%]。
-    来历：q50 目标隐含先到概率约 50%，凯利比例 0.5×(1−1/rr)，这里只取很小一档。
+    rr = (止盈 − 触发) ÷ (触发 − 止损)；默认 risk_pct=1.5、hi=1.5 时：
+      rr=1.5 → 1.0%，rr=2 → 1.5%，rr≥2 → 1.5%（封顶），下限 0.5%。
+    来历：q50 目标隐含先到概率约 50%，凯利比例 0.5×(1−1/rr)，这里只取很小一档；
+    默认已改为固定 1.5%（见 fixed 分支），dynamic 仅作可选模式且受 1.5% 硬上限约束。
     返回 (风险预算%, 说明文字)。
     """
     if rr is None or rr <= 0:
@@ -593,6 +595,8 @@ def dynamic_risk_budget(risk_pct, rr, lo=PARAMS["risk_budget_lo"], hi=PARAMS["ri
 
 
 def size_position(equity, risk_pct, max_pos_pct, order_price, stop, lot=100):
+    # 单笔风险硬上限：无论上游传多少，预算不得超过 PARAMS["risk_budget_hi"]（默认 1.5%）
+    risk_pct = min(float(risk_pct), float(PARAMS["risk_budget_hi"]))
     risk_amount = equity * risk_pct / 100.0
     per_share = order_price - stop
     if per_share <= 0:
@@ -658,7 +662,7 @@ def main():
     equity = float(need(d, "equity", "账户权益"))
     risk_pct = float(d.get("risk_pct", PARAMS["risk_pct"]))
     max_pos_pct = float(d.get("max_pos_pct", PARAMS["max_pos_pct"]))
-    risk_mode = str(d.get("risk_mode", "dynamic")).lower()
+    risk_mode = str(d.get("risk_mode", PARAMS["risk_mode"])).lower()
     hold_days = int(d.get("hold_days", 10))
     trade_days = d.get("trade_days") or []
     daily = normalize_bars(need(d, "daily", "日线数组"))
@@ -767,10 +771,11 @@ def main():
         tp, tp_mfe, tp_samples, tp_basis = dynamic_take_profit(
             trigger, r_unit, daily_hist, tp_q, warnings, prior=prior_info)
 
-        # 第 4 层动态仓位：风险预算随赔率浮动；risk_mode=fixed 时退回固定 risk_pct
+        # 第 4 层仓位（2026-12-30 复核）：默认固定 1.5% 风险预算；可选 risk_mode=dynamic 按赔率浮动且封顶 1.5%
         if risk_mode == "fixed":
-            risk_budget = risk_pct
-            risk_basis = "固定风险预算 %.2f%%（risk_mode=fixed）" % risk_pct
+            risk_budget = min(risk_pct, PARAMS["risk_budget_hi"])
+            risk_basis = "固定风险预算 %.2f%%（risk_mode=fixed；单笔风险硬上限 %.2f%%）" % (
+                risk_budget, PARAMS["risk_budget_hi"])
         else:
             rr_pre = (tp - trigger) / r_unit if r_unit > 0 else 0
             risk_budget, risk_basis = dynamic_risk_budget(risk_pct, rr_pre)
@@ -808,10 +813,11 @@ def main():
         tp, tp_mfe, tp_samples, tp_basis = dynamic_take_profit(
             trigger, r_unit, daily_hist, tp_q, warnings, prior=prior_info)
 
-        # 第 4 层动态仓位：风险预算随赔率浮动；risk_mode=fixed 时退回固定 risk_pct
+        # 第 4 层仓位（2026-12-30 复核）：默认固定 1.5% 风险预算；可选 risk_mode=dynamic 按赔率浮动且封顶 1.5%
         if risk_mode == "fixed":
-            risk_budget = risk_pct
-            risk_basis = "固定风险预算 %.2f%%（risk_mode=fixed）" % risk_pct
+            risk_budget = min(risk_pct, PARAMS["risk_budget_hi"])
+            risk_basis = "固定风险预算 %.2f%%（risk_mode=fixed；单笔风险硬上限 %.2f%%）" % (
+                risk_budget, PARAMS["risk_budget_hi"])
         else:
             rr_pre = (tp - trigger) / r_unit if r_unit > 0 else 0
             risk_budget, risk_basis = dynamic_risk_budget(risk_pct, rr_pre)

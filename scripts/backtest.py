@@ -6,7 +6,7 @@
     python scripts/backtest.py input.json [--out-dir 回测报告] [--tag 名称_代码]
 
 input.json 字段（只需日线，按 input-schema.md 的 K 线格式）:
-    code / name / equity / risk_pct / max_pos_pct
+    code / name / equity / risk_pct / max_pos_pct / risk_mode（默认 fixed：固定风险预算，硬上限 1.5%）
     daily: {"nodes": [...]}  或直接数组；≥ 60 根，倒序或升序均可（自动归一化）
     m60_proxy: bool，默认 true —— 历史回放没有 60 分钟数据时，用近 20 日
                日线切片构造代理摆动点（详见 references/backtest-method.md）
@@ -453,7 +453,7 @@ def main():
     equity = float(d.get("equity", 500000))
     risk_pct = float(d.get("risk_pct", 1.5))
     max_pos_pct = float(d.get("max_pos_pct", 30))
-    risk_mode = str(d.get("risk_mode", "dynamic")).lower()
+    risk_mode = str(d.get("risk_mode", "fixed")).lower()
     bars = load_bars(d["daily"])
     use_proxy = d.get("m60_proxy", True)
     dates = [b["date"] for b in bars]

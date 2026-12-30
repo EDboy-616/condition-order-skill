@@ -22,7 +22,7 @@ python scripts/backtest.py input.json --rules breakout --tag ...   # 同卡回�
 {
   "code": "sh600030", "name": "中信证券",
   "equity": 500000, "risk_pct": 1.5, "max_pos_pct": 30,
-  "risk_mode": "dynamic",
+  "risk_mode": "fixed",
   "daily": { "nodes": [ 240 根以上最好，倒序升序都行 ] },
   "m60_proxy": true
 }
