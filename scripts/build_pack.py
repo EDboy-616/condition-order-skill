@@ -15,7 +15,7 @@ spec 字段（全部由当日 calc_params / backtest 输出填入，禁止手拍
     low22 / atr14    作废线 / ATR14
     review_date / expire_date / expire_note      两日期 + 到期备注
     next_open        下一交易日（开始监控日）
-    pos_pct          成仓%（min(20, 1.5×委托价÷每股风险)）
+    pos_pct          成仓%（min(30, 1.5% × 委托价 ÷ 每股风险)，单笔风险固定 1.5%、单票上限 30%）
     anchors          区间收益锚点 [[标签, 日期, 锚点收盘], ...] 六档
     tiers_equity     成仓换算权益档位数组
     fee_wan / fee_base_amount    佣金档（万N）与费用计算基准买入额
