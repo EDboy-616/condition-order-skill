@@ -1,5 +1,11 @@
 # 更新记录
 
+## 版本命名与存档标签（2026-12-30，本地）
+
+- 当前定稿命名 **`v1.0.0-dyn3`**：四层动态参数定稿版（`PARAMS_VERSION="dyn-3"`，含全新随机验收、旧文案同步、bug 修复）。
+- 最初 Demo 命名 **`v0.1.0-demo`**：指向 `c94cdab`（2026-12-22，PR #2，展示 v1.24 版本），作为最初演示版回退点。
+- `main` 当前 `09d5971` 已通过 PR #3 混入早期动态开发，不等同于纯 Demo；回旧 Demo 请认 `v0.1.0-demo` 标签。两个标签均建在本地，未 push。
+
 ## 代码审计 bug 修复（2026-12-30，workdev，不改四层参数）
 
 - `scripts/calc_params.py`：① `size_position()` 与 `main()` 入口把 `max_pos_pct` 按 `PARAMS["max_pos_pct"]`（30%）硬顶封顶，传 100 不会再算出 34.49% 仓位（传入超限时 warnings 说明）；② `risk_mode` 仅接受 `fixed`/`dynamic`，拼写错误直接报错，不再静默走 dynamic；③ `hold_days` 显式传 `null` 不崩溃，按未传自动算；④ `swing_t` 过户费默认值 0.0 → 0.00001（与 `input-schema.md` 一致），正 T 资金提醒改用实际 `t_shares`。
