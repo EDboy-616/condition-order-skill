@@ -140,8 +140,8 @@ python scripts/precheck.py --data-dir 数据/sh600887 --equity 500000 --max-pos-
 - **`warn`（退出码 0）→ 继续算**：提醒写进底稿 / 参数包。
 - **`pass`（退出码 0）→ 继续算**。
 
-四条硬拦：G1 `ST` / `*ST` / `退`；G2 北交所（暂不支持）；G3 停牌 / 无行情 / 日线不足 22 根；G4 20 日日均成交额 < `max(2000 万, 权益×单票上限 ÷ 0.5%)`（50 万账户、单票 30% = 3000 万门槛）。
-软提醒：ATR>6%、箱体<3.1×ATR、一字板、异常缩量、长历史<120 根、缺 60 分钟线、日线未更新。
+五条硬拦：G1 `ST` / `*ST` / `退`；G2 北交所（暂不支持）；G3 停牌 / 无行情 / 日线不足 22 根；G4 20 日日均成交额 < `max(2000 万, 权益×单票上限 ÷ 0.5%)`（50 万账户、单票 30% = 3000 万门槛）；G5 收盘价 < 1 元（面值退市红线，ETF 不适用）。
+软提醒：ATR>6%、箱体<3.1×ATR、一字板、异常缩量、长历史<120 根（已向同波动档先验收缩）、缺 60 分钟线、日线未更新、近 20 日涨跌停（W8）、收盘价<2 元（W9 低价股）。
 口径见 `references/precheck.md`；结果落 `数据/<code>/precheck.json`。
 
 ### 3. 计算
@@ -464,7 +464,7 @@ python scripts/calc_params.py /path/to/cond_input.json
 - `references/param-tuning.md`：调参手册（佣金、最低佣金、价差门槛、做 T 比例、每笔交易口径）
 - `references/input-schema.md`：输入 JSON 字段
 - `references/a-share-rules.md`：T+1、价格笼子、涨跌停、除权、ETF 差异
-- `references/precheck.md`：第一步准入体检（硬拦 G1–G4：ST/北交所/停牌/流动性；软提醒 W1–W7；三态输出与话术）
+- `references/precheck.md`：第一步准入体检（硬拦 G1–G5：ST/北交所/停牌/流动性/1 元面值线；软提醒 W1–W9；三态输出与话术）
 - `references/dynamic-params.md`：动态参数（按层推进）——第 1 层止损宽度：公式、MAE20/ATR 口径、数据窗口、算例、验收口径
 - `scripts/precheck.py`：准入体检脚本（取数之后、算参数之前；写 `precheck.json`，退出码 2 = 不做）
 - `references/agent-adapters.md`：跨 agent 安装路径、工具名映射、无 MCP 降级、验证清单

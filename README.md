@@ -176,7 +176,7 @@ python scripts/install.py --agent workbuddy --dry-run
 | [SKILL.md](SKILL.md) | 主流程与输出模板 |
 | [calc_params.py](scripts/calc_params.py) | 确定性参数计算器 |
 | [fetch_data.py](scripts/fetch_data.py) | 取数脚本：主力腾讯前复权日线 / 60 分钟 + 新浪报价 + 交易日历（纯标准库）；腾讯失败自动切 baostock 备用 |
-| [precheck.py](scripts/precheck.py) · [precheck.md](references/precheck.md) | 第一步准入体检：ST / 北交所 / 停牌 / 流动性 四条硬拦（G1–G4）+ 7 条软提醒（W1–W7），写 `precheck.json`，退出码 2 = 不做 |
+| [precheck.py](scripts/precheck.py) · [precheck.md](references/precheck.md) | 第一步准入体检：ST / 北交所 / 停牌 / 流动性 / 1 元面值线 五条硬拦（G1–G5）+ 9 条软提醒（W1–W9），写 `precheck.json`，退出码 2 = 不做 |
 | [dynamic-params.md](references/dynamic-params.md) | 动态参数（按层推进）+ 动态回看窗口 + 次新股先验收缩（`PARAMS` 参数总表 `dyn-1`）——第 1 层止损宽度：`d = q60(该股所选历史窗 MAE20÷ATR14)`，止损 = 触发价 − d×ATR14（clamp 1.2–3.0） |
 | [install.py](scripts/install.py) | 一键安装到各 agent skills 目录 |
 | [broker-matrix.md](references/broker-matrix.md) | 券商条件单能力矩阵、一创智富通字段映射 |

@@ -10,8 +10,9 @@
 写 precheck.json，并在 stdout 打摘要。
 退出码：0 = pass / warn（可继续算）；2 = reject（不做，不进 calc_params）。
 
-硬拦 G1–G4：ST/*ST/退、北交所、停牌/无行情/日线不足 22 根、流动性不足。
-软提醒 W1–W6：ATR>6%、箱体<3.1×ATR、一字板、异常缩量、长历史<120 根、缺 60 分钟线。
+硬拦 G1–G5：ST/*ST/退、北交所、停牌/无行情/日线不足 22 根、流动性不足、收盘价 < 1 元（面值退市红线）。
+软提醒 W1–W9：ATR>6%、箱体<3.1×ATR、一字板、异常缩量、长历史<120 根、缺 60 分钟线、日线未更新、
+近 20 日涨跌停、收盘价 < 2 元（低价股）。
 口径详见 references/precheck.md。
 """
 import argparse
@@ -34,6 +35,9 @@ ATR_WARN_PCT = 6.0
 BOX_TIGHT_ATR = 3.1  # 22 日箱体等分位校准（原 20 日窗口 3.0）
 SHRINK_RATIO = 0.30
 ATR_WINDOW = 22                 # 与 calc_params 的 daily 窗口一致
+PRICE_FLOOR = 1.0               # 面值退市红线：收盘价 < 1 元不做（连续 20 个交易日 < 1 元终止上市）
+LOW_PRICE_WARN = 2.0            # 低价股提醒：收盘价 < 2 元
+LIMIT_LOOKBACK = 20             # 近期涨跌停提醒回看交易日数
 
 
 def load_json(path, default=None):
@@ -71,6 +75,11 @@ def fmt_money(v):
     if v >= 1e4:
         return "%.0f 万" % (v / 1e4)
     return "%.0f 元" % v
+
+
+def limit_pct(code):
+    """涨跌停近似判定线：创业板/科创板 20%，主板 10%。"""
+    return 0.195 if board_of(code) in ("创业板", "科创板") else 0.095
 
 
 def volume_to_shares(code, volume):
@@ -123,6 +132,7 @@ def main():
     intraday = bool(qdate and qtime and qtime < "15:00:00" and qdate == as_of
                     and daily and daily[-1].get("date") == qdate)
     bars = daily[:-1] if intraday else daily
+    last_close = float(bars[-1]["close"]) if bars else float(quote.get("last") or 0)
 
     checks = []
     # ---- G1 风险警示股（ETF 不适用）----
@@ -169,6 +179,17 @@ def main():
         fmt_money(adv20), "≥" if g4_ok else "<", fmt_money(threshold))
     checks.append({"id": "G4", "ok": g4_ok, "msg": g4_msg})
 
+    # ---- G5 面值退市红线：收盘价 < 1 元（ETF 不适用）----
+    if is_etf:
+        checks.append({"id": "G5", "ok": True, "msg": "ETF，不适用 1 元面值退市线"})
+    elif last_close <= 0:
+        checks.append({"id": "G5", "ok": True, "msg": "无有效收盘价，1 元线检查跳过"})
+    elif last_close < PRICE_FLOOR:
+        checks.append({"id": "G5", "ok": False,
+                       "msg": "收盘价 %.2f 元 < 1 元（连续 20 个交易日收盘 < 1 元将被终止上市）" % last_close})
+    else:
+        checks.append({"id": "G5", "ok": True, "msg": "收盘价 %.2f 元 ≥ 1 元" % last_close})
+
     fails = [c for c in checks if not c["ok"]]
     warnings = []
 
@@ -176,10 +197,10 @@ def main():
         status = "reject"
         reason = fails[0]["msg"]
     else:
-        # ---- 软提醒（不拦）：W1 波动 / W2 箱体 / W3 一字板 / W4 缩量 / W5 长历史 / W6 60 分钟 ----
+        # ---- 软提醒（不拦）：W1 波动 / W2 箱体 / W3 一字板 / W4 缩量 / W5 长历史 / W6 60 分钟 /
+        #      W7 数据未更新 / W8 近 20 日涨跌停 / W9 低价股 ----
         bars22 = bars[-ATR_WINDOW:]
         atr = calc_atr(bars22) if len(bars22) >= 15 else None
-        last_close = float(bars[-1]["close"]) if bars else 0.0
         atr_pct = (atr / last_close * 100) if (atr and last_close) else None
         if atr_pct is not None and atr_pct > ATR_WARN_PCT:
             warnings.append({"id": "W1",
@@ -198,7 +219,7 @@ def main():
             pc = float(bars[-2]["close"])
             flat = abs(float(b["high"]) - float(b["low"])) < 1e-6 and \
                 abs(float(b["close"]) - float(b["open"])) < 1e-6
-            lim = 0.195 if board_of(code) in ("创业板", "科创板") else 0.095
+            lim = limit_pct(code)
             if flat and pc > 0 and abs(float(b["close"]) / pc - 1) >= lim:
                 limit_dir = "涨停" if float(b["close"]) > pc else "跌停"
                 warnings.append({"id": "W3",
@@ -211,7 +232,7 @@ def main():
                                      fmt_money(last_amt), SHRINK_RATIO * 100)})
         if len(bars) < LONG_BARS:
             warnings.append({"id": "W5",
-                             "msg": "长历史仅 %d 根（< %d），达成率/有效期只能用短样本" % (
+                             "msg": "长历史仅 %d 根（< %d）：止损/止盈/有效期已向全 A 同波动档先验收缩，样本少、置信度偏低" % (
                                  len(bars), LONG_BARS)})
         if len(m60) < 10:
             warnings.append({"id": "W6", "msg": "60 分钟线不足 10 根，未纳入分钟级结构位"})
@@ -219,6 +240,29 @@ def main():
             warnings.append({"id": "W7",
                              "msg": "日线最后一天 %s 早于最近交易日 %s（数据未更新）" % (
                                  bars[-1]["date"], latest_td)})
+        # W8：近 20 个交易日出现涨跌停（含非一字板）→ 封板日可能挂不进/卖不出
+        if len(bars) >= 2:
+            lim = limit_pct(code)
+            hits = []
+            for i in range(max(1, len(bars) - LIMIT_LOOKBACK), len(bars)):
+                pc = float(bars[i - 1]["close"])
+                c = float(bars[i]["close"])
+                if pc > 0 and c > 0:
+                    r = c / pc - 1.0
+                    if r >= lim:
+                        hits.append((bars[i]["date"], "涨停"))
+                    elif r <= -lim:
+                        hits.append((bars[i]["date"], "跌停"))
+            if hits:
+                hdate, hkind = hits[-1]
+                warnings.append({"id": "W8",
+                                 "msg": "近 %d 个交易日出现 %d 次涨跌停（最近 %s %s），封板日条件单可能挂不进/卖不出" % (
+                                     LIMIT_LOOKBACK, len(hits), hdate, hkind)})
+        # W9：低价股（收盘价 < 2 元）
+        if (not is_etf) and 0 < last_close < LOW_PRICE_WARN:
+            warnings.append({"id": "W9",
+                             "msg": "收盘价 %.2f 元 < 2 元（低价股）：每跳 1 分钱约 %.1f%%，且离 1 元退市线近" % (
+                                 last_close, 0.01 / last_close * 100)})
         status = "warn" if warnings else "pass"
         reason = ""
 
@@ -242,7 +286,8 @@ def main():
         print(json.dumps(out, ensure_ascii=False, indent=1))
     else:
         print("[precheck] %s %s · %s · %s" % (name or "(未命名)", code, status,
-                                               reason or checks[-1]["msg"]))
+                                               reason or "20 日日均成交额 %s（门槛 %s）" % (
+                                                   fmt_money(adv20), fmt_money(threshold))))
         for w in warnings:
             print("  [warn] %s" % w["msg"])
     sys.exit(2 if status == "reject" else 0)
