@@ -47,7 +47,7 @@
 | shares | protect / swing_t 必填 | 持仓股数 |
 | hold_days | 否 | 不填则按第 3 层 `dynamic_hold()` 自动算（见 SKILL 第2节）；填了则强制使用 |
 | daily_long | 否 | 长历史日线（120 根），用于 MA60 等结构；有效期回退旧公式时才用 |
-| daily_hist | 否 | 长历史日线（近 3 年 ≈750 根），用于**止损宽度 / 止盈目标 / 有效期**（见 references/dynamic-params.md）；不传时退回 daily_long |
+| daily_hist | 否 | 长历史日线（近 5 年，最多 1250 根；建议传 daily_full 全量），用于**止损宽度 / 止盈目标 / 有效期**；脚本 `dynamic_hist_window()` 自动选窗（250/500/750/1000/1250 逐档，加长一档变化 ≤15% 即停），结果写 `metrics.hist_window_bars / hist_stable / hist_stability_pct`；不传时退回 daily_long |
 | stop_q | 否 | 止损宽度的分位，默认 60（单位 %） |
 | tp_q | 否 | 止盈目标的分位（MFE60 分位），默认 50（单位 %）；与 stop_q 共用 daily_hist |
 | hold_q | 否 | 有效期的分位（到达 m50 目标的天数分位），默认 50（中位） |

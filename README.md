@@ -152,7 +152,7 @@ python scripts/install.py --agent workbuddy --dry-run
 > [!NOTE]
 > 数据源：`python scripts/fetch_data.py --code sh600887 --as-of YYYY-MM-DD` 一键取数——**主力**为腾讯前复权日线 + 60 分钟 + 新浪实时报价（免费、免注册、纯标准库）；**备用**为 baostock（自动兜底）、eltdx、akshare 腾讯/新浪函数、东财 push2 快照；**东财 push2his K 线已被限流，不作主源**。分级与实测记录见 `references/pack-data-pipeline.md` 第二节。前复权（`qfq`）日线 22 根 + 长历史 120 根 + 60 分钟线，**禁止 hfq**，盘中取 23 根并剔除未收盘那根。
 >
-> 有效期（2026-12-30 第 3 层）：在 `daily_hist` 末 750 根里统计「从任意起点走到 m50 目标」所需交易日的中位数（只取 60 日内摸到的起点），再加 5 个交易日等待触发缓冲，clamp [10, 60]，最后按真实交易日历换算到期日；样本 <30 退回旧公式。
+> 有效期（2026-12-30 第 3 层）：在动态选出的历史窗里（`dynamic_hist_window()`：250→1250 根逐档，加长一档变化 ≤15% 即停；`daily_hist` 传近 5 年全量）统计「从任意起点走到 m50 目标」所需交易日的中位数（只取 60 日内摸到的起点），再加 5 个交易日等待触发缓冲，clamp [10, 60]，最后按真实交易日历换算到期日；样本 <30 退回旧公式。
 >
 > 仓位（2026-12-30 第 4 层）：风险预算随赔率浮动 `2×risk_pct×(1−1/rr)`（默认 risk_pct 1.5 → 0.5%–2.5%），单票上限 20%→30%；初筛 G4 的流动性门槛按 30% 计算（50 万账户 2000 万→3000 万）。所有价格只取计算器输出，不手工改数。
 
@@ -177,7 +177,7 @@ python scripts/install.py --agent workbuddy --dry-run
 | [calc_params.py](scripts/calc_params.py) | 确定性参数计算器 |
 | [fetch_data.py](scripts/fetch_data.py) | 取数脚本：主力腾讯前复权日线 / 60 分钟 + 新浪报价 + 交易日历（纯标准库）；腾讯失败自动切 baostock 备用 |
 | [precheck.py](scripts/precheck.py) · [precheck.md](references/precheck.md) | 第一步准入体检：ST / 北交所 / 停牌 / 流动性 四条硬拦（G1–G4）+ 7 条软提醒（W1–W7），写 `precheck.json`，退出码 2 = 不做 |
-| [dynamic-params.md](references/dynamic-params.md) | 动态参数（按层推进）——第 1 层止损宽度：`d = q60(该股过去 3 年 MAE20÷ATR14)`，止损 = 触发价 − d×ATR14（clamp 1.2–3.0） |
+| [dynamic-params.md](references/dynamic-params.md) | 动态参数（按层推进）+ 动态回看窗口（`PARAMS` 参数总表 `dyn-0`）——第 1 层止损宽度：`d = q60(该股所选历史窗 MAE20÷ATR14)`，止损 = 触发价 − d×ATR14（clamp 1.2–3.0） |
 | [install.py](scripts/install.py) | 一键安装到各 agent skills 目录 |
 | [broker-matrix.md](references/broker-matrix.md) | 券商条件单能力矩阵、一创智富通字段映射 |
 | [agent-adapters.md](references/agent-adapters.md) | 跨 agent 安装、工具名映射、无 MCP 降级 |
