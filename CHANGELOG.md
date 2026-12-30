@@ -1,5 +1,14 @@
 # 更新记录
 
+## dyn-1：次新股向全 A 同波动档先验收缩（2026-12-30，workdev）
+
+- 触发：可用历史 < `hist_min_bars`（250 根，不足 1 年）的次新股，原来只给 warning「走回退口径」；现在向 **全 A 同波动档（ATR14% 中位五等分档）先验** 收缩。
+- 先验来自本地全 A 数据（5,062 只 × 4 年日线，`kline.jsonl.gz`）：`PARAMS` 新增 `prior_atr_cuts / prior_d / prior_m50 / prior_hold / prior_k=120`，`PARAMS_VERSION` dyn-0 → **dyn-1**；先验表见 `references/dynamic-params.md`。
+- 收缩：`w = n/(n+120)`，`估计 = w×自身 + (1−w)×同档先验`；自身算不出时用先验。新增 `prior_shrink()`，`dynamic_stop / dynamic_take_profit / dynamic_hold` 支持传 `prior`；输出 `metrics.hist_prior_bucket / hist_prior_weight_pct`。
+- 验证：强一股份 sh688809（242 根，B4）d 1.84→1.96×ATR、m50 31.3%→28.5%、hold 30→26 日；摩尔线程 sh688795（260 根 ≥250）不触发、输出不变；正常票（新洁能 pullback/breakout）除新增两个 None 字段外逐字节一致。
+- 次新股回测（2 只）：强一 103.39→98.88（变差），摩尔线程 93.66→101.59（变好）——样本太小只看方向。
+- 自检：先验取自 2023–2026 全 A 数据（覆盖回测区间），回测早期日期有轻微 look-ahead；实盘 as-of 无影响；`prior_k` 为初定值，尚无样本外验证。
+
 ## dyn-0 抽测验收：动态窗 vs 固定 750（2026-12-30，workdev）
 
 小样本抽测（不跑全 A）：随机抽票先过 precheck 再回测，同输入双口径对比 `dyn-0 动态窗` 与 `固定 750`。

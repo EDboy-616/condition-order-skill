@@ -112,7 +112,7 @@ data_trade_calendar(start, end, trading_only=true)  → 交易日历，end 至�
 
 > `swing_t` 做 T 仍用旧的 `auto_hold_days()`（走完价差所需时间，clamp [3, 15]）。
 
-120 根长历史塞进 `daily_long`，交易日历日期数组塞进 `trade_days`。**止损宽度 / 止盈目标 / 有效期共用 `daily_hist`：传 `daily_full` 全量（近 5 年，最多 1250 根）**——脚本 `dynamic_hist_window()` 逐档试窗（250→500→750→1000→1250 根；加长一档后 d 与 m50 的相对变化都 ≤15% 就停、用这一档；到顶还在变就用最长窗并 warning），三层共用这一个窗。结果见 `metrics.hist_window_bars / hist_available_bars / hist_stable / hist_stability_pct`；不足 250 根不选窗、走原回退口径。脚本输出 `hold_days`、`hold_basis`（说明依据）、`expire_date`、`review_date`；止损宽度输出 `metrics.stop_atr_mult`（ATR 倍数）、`metrics.stop_samples` 与 `plan.stop_basis`；止盈输出 `plan.tp_basis`、`metrics.tp_mfe_pct` / `tp_samples`。
+120 根长历史塞进 `daily_long`，交易日历日期数组塞进 `trade_days`。**止损宽度 / 止盈目标 / 有效期共用 `daily_hist`：传 `daily_full` 全量（近 5 年，最多 1250 根）**——脚本 `dynamic_hist_window()` 逐档试窗（250→500→750→1000→1250 根；加长一档后 d 与 m50 的相对变化都 ≤15% 就停、用这一档；到顶还在变就用最长窗并 warning），三层共用这一个窗。结果见 `metrics.hist_window_bars / hist_available_bars / hist_stable / hist_stability_pct`；不足 250 根不选窗，改走**次新股先验收缩**（`prior_shrink()`：向全 A 同波动档 ATR14% 五等分档的 d / m50 / 有效期先验收缩，`w=n/(n+120)`；见 `metrics.hist_prior_bucket / hist_prior_weight_pct`）。脚本输出 `hold_days`、`hold_basis`（说明依据）、`expire_date`、`review_date`；止损宽度输出 `metrics.stop_atr_mult`（ATR 倍数）、`metrics.stop_samples` 与 `plan.stop_basis`；止盈输出 `plan.tp_basis`、`metrics.tp_mfe_pct` / `tp_samples`。
 
 **所有日期一律取脚本输出，不许手推**——手推会把周末算进去，已出过两次错。
 
