@@ -43,7 +43,7 @@ PRICE_TICK = 0.01
 
 # ── 参数总表（可调常数只在这里改；改完记 CHANGELOG）────────────────────
 # 每次改动 PARAMS 的数值/含义：PARAMS_VERSION +1，并在 CHANGELOG 写一行原因与验收结果。
-PARAMS_VERSION = "dyn-1"
+PARAMS_VERSION = "dyn-2"
 PARAMS = {
     # 结构
     "struct_win": 22,            # 结构窗口（交易日）
@@ -66,8 +66,9 @@ PARAMS = {
     "tp_q": 50.0,
     "tp_horizon": 60,
     # 第 3 层 · 有效期
+    # 2026-12-30 第 3 层复核：hold_wait 5→3（小幅缩短有效期，三样本合并略优、不显著）
     "hold_q": 50.0,
-    "hold_wait": 5,
+    "hold_wait": 3,
     "hold_lo": 10,
     "hold_hi": 60,
     # 第 4 层 · 仓位
@@ -263,7 +264,7 @@ def days_to_hit_quantile(hist_bars, target_pct, q=PARAMS["hold_q"], horizon=PARA
 
 
 def dynamic_hold(hist_bars, m50, q=PARAMS["hold_q"], wait=PARAMS["hold_wait"], lo=PARAMS["hold_lo"], hi=PARAMS["hold_hi"], prior=None):
-    """第 3 层·有效期 = 该股到达 m50 目标的中位天数 + 等待触发的缓冲（默认 5 日）。
+    """第 3 层·有效期 = 该股到达 m50 目标的中位天数 + 等待触发的缓冲（默认 3 日）。
 
     返回 (hold_days, basis, target_days, n_hits, n_starts)；数据不足时 hold_days=None。
     传 prior（次新股先验收缩结果）时直接用收缩后的目标天数。

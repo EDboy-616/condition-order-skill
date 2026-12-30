@@ -107,7 +107,7 @@ data_trade_calendar(start, end, trading_only=true)  → 交易日历，end 至�
 
 1. 目标 = 第 2 层止盈用的 `m50`（该股所选历史窗内 MFE60 的 50 分位，见下）
 2. 在选出的历史窗里，统计「从任意起点收盘价出发、首次摸到 +m50」所需交易日的中位数（只统计 60 日内摸到的起点，约一半；样本 <30 退回旧公式）
-3. **有效期 = 中位天数 + 5 个交易日等待触发缓冲**，clamp 到 [10, 60] 个交易日
+3. **有效期 = 中位天数 + 3 个交易日等待触发缓冲**，clamp 到 [10, 60] 个交易日
 4. 输出 `hold_days` / `hold_basis` / `expire_date` / `review_date`；另记 `metrics.hold_target_days` / `metrics.hold_samples`
 
 > `swing_t` 做 T 仍用旧的 `auto_hold_days()`（走完价差所需时间，clamp [3, 15]）。
@@ -328,7 +328,7 @@ python scripts/calc_params.py /path/to/cond_input.json
 - **止损宽度（第 1 层，`dynamic_stop()`）**：`d = quantile_60(该股所选历史窗 MAE20 ÷ ATR14)`（clamp 1.2–3.0；历史不足 120 根退回 1.5×ATR），**止损 = 触发价 − d × ATR14**；支撑位 / 箱体下沿 / 60 日高只做触发价锚，不再当止损价。
 - **止盈目标（第 2 层，`dynamic_take_profit()`）**：`m50 = quantile_50(该股所选历史窗 MFE60)`（MFE60 = 未来 60 日内最高价 ÷ 当日收盘 − 1，只取完整 60 日窗口），**止盈 = 触发价 × (1 + m50)**。不再用 3R、不用 high60/high22 压力位封顶、不设 20% 上限；`tp_q` 可改，默认 50。
 - **筛选**：两套都算 → 赔率 = (止盈 − 触发) ÷ (触发 − 止损) **> 1** 且触发价离现价不超过 8%（更远的突破单有效期内多半摸不到，机会成本大）且脚本未提示「建议放弃 / 不成立」即可执行 → 两套都过时取赔率高的一套，只呈现这一套；都不满足 → 观察版。
-- **有效期（第 3 层，`dynamic_hold()`）**：`hold_days = 到达 m50 目标的中位天数 + 5 个交易日等待触发缓冲`（该股所选历史窗、60 日内摸到目标的起点里取中位；clamp 10–60）。到期日 14:50 仍持仓 → 主动平仓（回测只有日线，用到期日收盘价近似）；下一期只能从到期日收盘再开始（一期一卡）。
+- **有效期（第 3 层，`dynamic_hold()`）**：`hold_days = 到达 m50 目标的中位天数 + 3 个交易日等待触发缓冲`（该股所选历史窗、60 日内摸到目标的起点里取中位；clamp 10–60）。到期日 14:50 仍持仓 → 主动平仓（回测只有日线，用到期日收盘价近似）；下一期只能从到期日收盘再开始（一期一卡）。
 - **仓位（第 4 层，`dynamic_risk_budget()`）**：`风险预算% = clamp(2×risk_pct×(1−1/赔率), 0.5%, 2.5%)`（默认 risk_pct 1.5 → 赔率 2 给 1.5%、3→2.0%、4→2.25%）；`仓位% = min(30%, 风险预算 ÷ 止损幅度%)`；股数向下取整 100 股。`risk_mode=fixed` 退回固定 `risk_pct`。
 - 口径说明：q50 目标下全 A 检验口径「先到止盈 46.5% / 先到止损 48.0%」≈ 一半一半，所以赔率 > 1 时粗估期望为正；这是粗筛，不是收益预测。详见 `references/dynamic-params.md`。
 
@@ -392,7 +392,7 @@ python scripts/calc_params.py /path/to/cond_input.json
 - **止盈目标（第 2 层动态参数，2026-12-30）**：`m50 = quantile_50(该股所选历史窗 MFE60)`（MFE60 = 第 i 天收盘起未来 60 日内最高价相对 i 日收盘的最大涨幅，只取完整窗口），**止盈 = 触发价 × (1 + m50)**；历史不足退回 2R；不再用 3R / 压力位封顶，不设 20% 上限。输入 `tp_q` 可改分位（默认 50）。详见 `references/dynamic-params.md`。
 - 仓位（第 4 层动态参数，2026-12-30）：`rr = (止盈−触发)÷(触发−止损)`，`风险预算% = clamp(2×risk_pct×(1−1/rr), 0.5%, 2.5%)`（默认 risk_pct=1.5 → 赔率 2 给 1.5%、3 给 2.0%、4 给 2.25%）；仓位% = min(30%, 风险预算 ÷ 止损幅度%)，股数向下取整 100 股。输入 `risk_mode=fixed` 时退回固定 `risk_pct`。详见 `references/dynamic-params.md`。
 - 持仓保护：1ATR 后止损上移至成本；2ATR 后改 last − 1.5×ATR 跟随，取消固定止盈。
-- 有效期（第 3 层动态参数，2026-12-30）：**不写死**。`hold_days = 到达 m50 目标的中位天数 + 5 日等待触发缓冲`，clamp [10, 60]；`m50` = 该股所选历史窗 MFE60 的 50 分位（与第 2 层止盈同一个数）；只在 60 日内摸到目标的历史起点里取中位。样本 <30 退回旧 `auto_hold_days()`。输出 `hold_days` + `hold_basis` + `expire_date` + `review_date`，另记 `metrics.hold_target_days` / `hold_samples`。详见 `references/dynamic-params.md`。
+- 有效期（第 3 层动态参数，2026-12-30，dyn-2）：**不写死**。`hold_days = 到达 m50 目标的中位天数 + 3 日等待触发缓冲`，clamp [10, 60]；`m50` = 该股所选历史窗 MFE60 的 50 分位（与第 2 层止盈同一个数）；只在 60 日内摸到目标的历史起点里取中位。样本 <30 退回旧 `auto_hold_days()`。输出 `hold_days` + `hold_basis` + `expire_date` + `review_date`，另记 `metrics.hold_target_days` / `hold_samples`。详见 `references/dynamic-params.md`。
 
 `swing_t` 规则：
 

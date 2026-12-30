@@ -147,7 +147,7 @@ python scripts/install.py --agent workbuddy --dry-run
 | 赔率下限 | 1.0（q50 动态止盈下 赔率>1 即可执行；≤1 观察） |
 | 佣金 | 万 1，最低 5 元/笔（监管硬性） |
 | 印花税 / 过户费 | 0.05%（仅卖出） / 0.001%（双向） |
-| 有效期 | 该股到达 m50 目标的中位天数 + 5 个交易日等待缓冲，clamp 到 10–60 个交易日；到期作废、重发新期 |
+| 有效期 | 该股到达 m50 目标的中位天数 + 3 个交易日等待缓冲，clamp 到 10–60 个交易日；到期作废、重发新期 |
 
 > [!NOTE]
 > 数据源：`python scripts/fetch_data.py --code sh600887 --as-of YYYY-MM-DD` 一键取数——**主力**为腾讯前复权日线 + 60 分钟 + 新浪实时报价（免费、免注册、纯标准库）；**备用**为 baostock（自动兜底）、eltdx、akshare 腾讯/新浪函数、东财 push2 快照；**东财 push2his K 线已被限流，不作主源**。分级与实测记录见 `references/pack-data-pipeline.md` 第二节。前复权（`qfq`）日线 22 根 + 长历史 120 根 + 60 分钟线，**禁止 hfq**，盘中取 23 根并剔除未收盘那根。
@@ -177,7 +177,7 @@ python scripts/install.py --agent workbuddy --dry-run
 | [calc_params.py](scripts/calc_params.py) | 确定性参数计算器 |
 | [fetch_data.py](scripts/fetch_data.py) | 取数脚本：主力腾讯前复权日线 / 60 分钟 + 新浪报价 + 交易日历（纯标准库）；腾讯失败自动切 baostock 备用 |
 | [precheck.py](scripts/precheck.py) · [precheck.md](references/precheck.md) | 第一步准入体检：ST / 北交所 / 停牌 / 流动性 / 1 元面值线 五条硬拦（G1–G5）+ 9 条软提醒（W1–W9），写 `precheck.json`，退出码 2 = 不做 |
-| [dynamic-params.md](references/dynamic-params.md) | 动态参数（按层推进）+ 动态回看窗口 + 次新股先验收缩（`PARAMS` 参数总表 `dyn-1`）——第 1 层止损宽度：`d = q60(该股所选历史窗 MAE20÷ATR14)`，止损 = 触发价 − d×ATR14（clamp 1.2–3.0） |
+| [dynamic-params.md](references/dynamic-params.md) | 动态参数（按层推进）+ 动态回看窗口 + 次新股先验收缩（`PARAMS` 参数总表 `dyn-2`）——第 1 层止损宽度：`d = q60(该股所选历史窗 MAE20÷ATR14)`，止损 = 触发价 − d×ATR14（clamp 1.2–3.0）；第 3 层有效期：到达 m50 中位天数 + 3 日等待，clamp 10–60 |
 | [install.py](scripts/install.py) | 一键安装到各 agent skills 目录 |
 | [broker-matrix.md](references/broker-matrix.md) | 券商条件单能力矩阵、一创智富通字段映射 |
 | [agent-adapters.md](references/agent-adapters.md) | 跨 agent 安装、工具名映射、无 MCP 降级 |
