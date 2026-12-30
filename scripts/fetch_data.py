@@ -109,7 +109,7 @@ def tencent_daily(code, beg, end):
     return [d[k] for k in sorted(d)]
 
 
-def tencent_m60(code):
+def tencent_m60(code, as_of=None):
     url = "https://ifzq.gtimg.cn/appstock/app/kline/mkline?param=%s,m60,,320" % code
     j = json.loads(_get(url).decode("utf-8"))
     node = (j.get("data") or {}).get(code) or {}
@@ -120,6 +120,9 @@ def tencent_m60(code):
         out.append({"date": "%s-%s-%s %s:%s" % (t[0:4], t[4:6], t[6:8], t[8:10], t[10:12]),
                     "open": float(r[1]), "close": float(r[2]), "high": float(r[3]),
                     "low": float(r[4]), "volume": float(r[5]) if len(r) > 5 else 0.0})
+    if as_of is not None:
+        cutoff = as_of.isoformat()
+        out = [x for x in out if x["date"][:10] <= cutoff]
     return out
 
 
@@ -220,19 +223,20 @@ def baostock_daily(code, beg, end):
         bs.logout()
 
 
-def baostock_m60(code):
+def baostock_m60(code, as_of=None):
     bs = _try_baostock()
     if bs is None:
         return None
     bcode = ("sh." if code.startswith("sh") else "sz." if code.startswith("sz") else "bj.") + code[2:]
+    end = as_of or date.today()
+    start = end - timedelta(days=45)
     lg = bs.login()
     if lg.error_code != "0":
         return None
     try:
-        start = (date.today() - timedelta(days=45)).isoformat()
         rs = bs.query_history_k_data_plus(
-            bcode, "date,time,open,high,low,close,volume", start_date=start,
-            end_date=date.today().isoformat(), frequency="60", adjustflag="2")
+            bcode, "date,time,open,high,low,close,volume", start_date=start.isoformat(),
+            end_date=end.isoformat(), frequency="60", adjustflag="2")
         out = []
         while rs.error_code == "0" and rs.next():
             r = rs.get_row_data()
@@ -240,6 +244,9 @@ def baostock_m60(code):
             out.append({"date": "%s-%s-%s %s:%s" % (t[0:4], t[4:6], t[6:8], t[8:10], t[10:12]),
                         "open": float(r[2]), "high": float(r[3]), "low": float(r[4]),
                         "close": float(r[5]), "volume": float(r[6])})
+        if as_of is not None:
+            cutoff = as_of.isoformat()
+            out = [x for x in out if x["date"][:10] <= cutoff]
         return out[-320:] or None
     finally:
         bs.logout()
@@ -284,7 +291,10 @@ def main():
     as_of = date.fromisoformat(args.as_of)
     out = Path(args.out_dir) if args.out_dir else Path("数据") / code
     out.mkdir(parents=True, exist_ok=True)
-    beg = as_of.replace(year=as_of.year - args.years)
+    try:
+        beg = as_of.replace(year=as_of.year - args.years)
+    except ValueError:  # 2 月 29 日往前推遇到非闰年
+        beg = as_of.replace(year=as_of.year - args.years, month=2, day=28)
 
     meta = {"code": code, "as_of": as_of.isoformat(), "fetched_at": datetime.now().isoformat(timespec="seconds")}
 
@@ -296,22 +306,26 @@ def main():
         print("  [warn] 腾讯日线失败: %s → 试 baostock 备用" % e, file=sys.stderr)
         daily = baostock_daily(code, beg, as_of) or []
         meta["daily"] = {"source": "baostock", "rows": len(daily)}
+    daily = [x for x in daily if x["date"] <= as_of.isoformat()]
     if len(daily) < 22:
         print(json.dumps({"error": "日线不足 22 根（%d），不具备计算条件" % len(daily)}, ensure_ascii=False))
         sys.exit(1)
 
     # 2) 60 分钟
     try:
-        m60 = tencent_m60(code)
+        m60 = tencent_m60(code, as_of)
         meta["m60"] = {"source": "tencent mkline", "rows": len(m60)}
     except Exception as e:      # noqa
         print("  [warn] 腾讯 60 分钟失败: %s → 试 baostock 备用" % e, file=sys.stderr)
-        m60 = baostock_m60(code) or []
+        m60 = baostock_m60(code, as_of) or []
         meta["m60"] = {"source": "baostock", "rows": len(m60)}
 
     # 3) 报价
     try:
         quote = fetch_quote(code)
+        qd = str(quote.get("date") or "")
+        if qd and qd > as_of.isoformat():
+            raise RuntimeError("报价日期 %s 晚于 as_of %s（历史回填不使用未来行情）" % (qd, as_of.isoformat()))
         meta["quote"] = {"source": quote.get("source")}
     except Exception as e:      # noqa
         print("  [warn] 实时报价全失败: %s → 用日线最后收盘兜底" % e, file=sys.stderr)

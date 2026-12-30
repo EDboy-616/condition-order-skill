@@ -17,8 +17,10 @@
                 dynamic（可选，按赔率动态：2×risk_pct×(1−1/rr)，限制 0.5%–1.5%）
     daily       日线数组，时间升序，至少 22 根，字段 date/open/high/low/close
     m60         60分钟线数组，时间升序，至少 40 根（breakout/pullback 建议提供）
-    daily_long  长历史日线数组（建议 120 根），用于 MA60/60日高低点与有效期实证；
-                缺省时 60 日结构不可用，会输出"压力位判断缺失"警告
+    daily_long  长历史日线（建议 ≥120 根），用于 MA60/60 日高低点与结构；
+                若没传 daily_hist，则同时作为动态参数的历史来源
+    daily_hist  动态参数历史日线（建议传全量约 1250 根 / 5 年，至少 250 根才能正常选窗）；
+                止损宽度 / 止盈目标 / 有效期共用，脚本自动选窗（250→1250）
     quote       {last, prev_close}（可选，缺省取 daily 最后一根 close）
     entry       protect / swing_t 模式必填：持仓成本价
     shares      protect / swing_t 模式必填：持仓股数
@@ -596,7 +598,9 @@ def dynamic_risk_budget(risk_pct, rr, lo=PARAMS["risk_budget_lo"], hi=PARAMS["ri
 
 def size_position(equity, risk_pct, max_pos_pct, order_price, stop, lot=100):
     # 单笔风险硬上限：无论上游传多少，预算不得超过 PARAMS["risk_budget_hi"]（默认 1.5%）
-    risk_pct = min(float(risk_pct), float(PARAMS["risk_budget_hi"]))
+    risk_pct = max(0.0, min(float(risk_pct), float(PARAMS["risk_budget_hi"])))
+    # 单票上限硬顶：无论上游传多少，不得超过 PARAMS["max_pos_pct"]（默认 30%）
+    max_pos_pct = max(0.0, min(float(max_pos_pct), float(PARAMS["max_pos_pct"])))
     risk_amount = equity * risk_pct / 100.0
     per_share = order_price - stop
     if per_share <= 0:
@@ -660,10 +664,14 @@ def main():
     code = need(d, "code", "股票代码")
     mode = need(d, "mode", "breakout / pullback / protect")
     equity = float(need(d, "equity", "账户权益"))
-    risk_pct = float(d.get("risk_pct", PARAMS["risk_pct"]))
-    max_pos_pct = float(d.get("max_pos_pct", PARAMS["max_pos_pct"]))
-    risk_mode = str(d.get("risk_mode", PARAMS["risk_mode"])).lower()
-    hold_days = int(d.get("hold_days", 10))
+    risk_pct = float(d.get("risk_pct") if d.get("risk_pct") is not None else PARAMS["risk_pct"])
+    max_pos_raw = float(d.get("max_pos_pct") if d.get("max_pos_pct") is not None else PARAMS["max_pos_pct"])
+    max_pos_pct = max(0.0, min(max_pos_raw, float(PARAMS["max_pos_pct"])))
+    risk_mode = str(d.get("risk_mode") or PARAMS["risk_mode"]).lower()
+    if risk_mode not in ("fixed", "dynamic"):
+        fail("risk_mode 仅支持 fixed / dynamic，收到: %s" % risk_mode)
+    hold_days_in = d.get("hold_days")
+    hold_days = int(hold_days_in) if hold_days_in is not None else 10
     trade_days = d.get("trade_days") or []
     daily = normalize_bars(need(d, "daily", "日线数组"))
     m60 = normalize_bars(d["m60"]) if d.get("m60") else []
@@ -708,6 +716,9 @@ def main():
     s = build_common(daily, m60, atr, last, long_bars=daily_long or None)
 
     warnings = []
+    if max_pos_raw > float(PARAMS["max_pos_pct"]) + 1e-9:
+        warnings.append("单票仓位上限传入 %.1f%% 超过硬上限，已按 %.0f%% 封顶"
+                        % (max_pos_raw, PARAMS["max_pos_pct"]))
     if hist_info:
         if hist_info.get("note"):
             if prior_info is not None:
@@ -921,7 +932,7 @@ def main():
         spread = round(sell_px - buy_px, 2)
 
         # 做 T 有效期：走完一个价差所需时间，上限 15 天
-        hold_source = "manual" if "hold_days" in d else "auto"
+        hold_source = "manual" if d.get("hold_days") is not None else "auto"
         hit_rate = None
         if hold_source == "manual":
             t_hold = int(d["hold_days"])
@@ -955,7 +966,7 @@ def main():
             comm = float(d.get("commission_rate", 0.0001))
             min_comm = float(d.get("min_commission", 5.0))
             stamp = float(d.get("stamp_rate", 0.0005))
-            transfer = float(d.get("transfer_rate", 0.0))
+            transfer = float(d.get("transfer_rate", 0.00001))
             c_buy = max(buy_amt * comm, min_comm)
             c_sell = max(sell_amt * comm, min_comm)
             fee_total = round(c_buy + c_sell
@@ -1012,7 +1023,7 @@ def main():
         if rounds and rounds > 20:
             warnings.append("按当前价差需连续 %d 次全对才能把成本摊至现价，"
                             "实际成功率远低于此，不能作为解套方案向客户承诺" % rounds)
-        if t_ratio * pos_shares * buy_px > equity:
+        if t_shares * buy_px > equity:
             warnings.append("正 T 买入段需可用资金约 %.0f 元，超过账户权益，需核实现金余额"
                             % (t_shares * buy_px))
 
@@ -1098,7 +1109,7 @@ def main():
     # 第 3 层·有效期（2026-12-30）：该股到达 m50 目标的中位天数 + 等触发缓冲。
     # 显式给了 hold_days 才用手动值；长历史不够（次新股）退回旧 auto_hold_days。
     hold_basis = None
-    hold_source = "manual" if "hold_days" in d else "auto"
+    hold_source = "manual" if d.get("hold_days") is not None else "auto"
     if hold_source == "auto" and mode in ("pullback", "breakout"):
         hd, hold_basis, hold_target_days, hold_samples, _ns = dynamic_hold(
             daily_hist, tp_mfe, hold_q, hold_wait, prior=prior_info)

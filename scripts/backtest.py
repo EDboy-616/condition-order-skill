@@ -272,12 +272,16 @@ def stats(rows, equity):
     pnls = [r["pnl"] for r in filled]
     rs = [r["R"] for r in filled if isinstance(r["R"], (int, float))]
     total = r2(sum(pnls)) if pnls else 0.0
+    med = None
+    if pnls:
+        sp = sorted(pnls)
+        med = r2(sp[done // 2]) if done % 2 else r2((sp[done // 2 - 1] + sp[done // 2]) / 2.0)
     return {
         "counts": cnt,
         "成交笔数": done,
         "胜率%": round(wins / done * 100, 1) if done else None,
         "平均盈亏元": r2(total / done) if done else None,
-        "盈亏中位数元": r2(sorted(pnls)[done // 2]) if done else None,
+        "盈亏中位数元": med,
         "累计盈亏元": total,
         "累计收益率%": round(total / equity * 100, 2) if equity else None,
         "平均R": round(sum(rs) / len(rs), 2) if rs else None,
@@ -308,7 +312,9 @@ def hold_bin(hd):
         return "6-10日"
     if hd <= 20:
         return "11-20日"
-    return "21-30日"
+    if hd <= 30:
+        return "21-30日"
+    return "31-60日"
 
 
 # ---------------------------------------------------------------- 报告
@@ -370,7 +376,7 @@ def write_report(res, out_dir, tag):
     A("## 按有效期分组（按选中期的 hold_days 分档）")
     A("| 有效期 | 期数 | 成交 | 胜率 | 平均盈亏 | 累计盈亏 |")
     A("|---|---|---|---|---|---|")
-    for k in ("≤5日", "6-10日", "11-20日", "21-30日"):
+    for k in ("≤5日", "6-10日", "11-20日", "21-30日", "31-60日"):
         v = res["by_hold"].get(k)
         if not v:
             continue
@@ -452,8 +458,12 @@ def main():
     name = d.get("name", code)
     equity = float(d.get("equity", 500000))
     risk_pct = float(d.get("risk_pct", 1.5))
-    max_pos_pct = float(d.get("max_pos_pct", 30))
-    risk_mode = str(d.get("risk_mode", "fixed")).lower()
+    max_pos_pct = max(0.0, min(float(d.get("max_pos_pct", 30)), float(CP.PARAMS["max_pos_pct"])))
+    risk_mode = str(d.get("risk_mode") or "fixed").lower()
+    if risk_mode not in ("fixed", "dynamic"):
+        print(json.dumps({"error": "risk_mode 仅支持 fixed / dynamic，收到: %s" % risk_mode},
+                         ensure_ascii=False))
+        sys.exit(1)
     bars = load_bars(d["daily"])
     use_proxy = d.get("m60_proxy", True)
     dates = [b["date"] for b in bars]

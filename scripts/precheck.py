@@ -69,6 +69,12 @@ def board_of(code):
     return "主板"
 
 
+def is_etf_code(code):
+    """按代码前缀识别 ETF：沪市 51/52/56/58，深市 159。
+    实时报价失败、名称为空时也要能走 ETF 口径（否则会被误判成个股）。"""
+    return code.startswith(("sh51", "sh52", "sh56", "sh58", "sz159"))
+
+
 def fmt_money(v):
     if v >= 1e8:
         return "%.2f 亿" % (v / 1e8)
@@ -123,7 +129,8 @@ def main():
     code = normalize_code(args.code or meta.get("code") or ddir.name)
     as_of = args.as_of or meta.get("as_of") or date.today().isoformat()
     name = str(quote.get("name") or meta.get("name") or "")
-    is_etf = "ETF" in name.upper()
+    max_pos_pct = max(0.0, min(float(args.max_pos_pct), DEFAULT_MAX_POS_PCT))
+    is_etf = ("ETF" in name.upper()) or is_etf_code(code)
 
     # 盘中（15:00 前）daily_full 最后一根是当日未收盘 K：与 calc_params 的 drop_incomplete 同理，
     # 先剔掉再用（否则 adv20 会把半天成交量当一天、ATR/箱体也被未收盘振幅带偏）。
@@ -171,7 +178,7 @@ def main():
     if last20:
         adv20 = sum(volume_to_shares(code, b.get("volume")) * float(b.get("close") or 0)
                     for b in last20) / len(last20)
-    order_cap = args.equity * args.max_pos_pct / 100.0
+    order_cap = args.equity * max_pos_pct / 100.0
     floor = LIQ_FLOOR_ETF if is_etf else LIQ_FLOOR_STOCK
     threshold = max(floor, order_cap / LIQ_RATIO)
     g4_ok = adv20 >= threshold and adv20 > 0
@@ -275,7 +282,7 @@ def main():
         "adv20": round(adv20, 2),
         "threshold": round(threshold, 2),
         "equity": args.equity,
-        "max_pos_pct": args.max_pos_pct,
+        "max_pos_pct": max_pos_pct,
         "checks": checks,
         "warnings": warnings,
         "reason": reason,

@@ -1,5 +1,14 @@
 # 更新记录
 
+## 代码审计 bug 修复（2026-12-30，workdev，不改四层参数）
+
+- `scripts/calc_params.py`：① `size_position()` 与 `main()` 入口把 `max_pos_pct` 按 `PARAMS["max_pos_pct"]`（30%）硬顶封顶，传 100 不会再算出 34.49% 仓位（传入超限时 warnings 说明）；② `risk_mode` 仅接受 `fixed`/`dynamic`，拼写错误直接报错，不再静默走 dynamic；③ `hold_days` 显式传 `null` 不崩溃，按未传自动算；④ `swing_t` 过户费默认值 0.0 → 0.00001（与 `input-schema.md` 一致），正 T 资金提醒改用实际 `t_shares`。
+- `scripts/precheck.py`：① 无名称时按代码前缀识别 ETF（sh51/52/56/58、sz159），报价失败时不再误按个股口径做 G5/G4；② `max_pos_pct` 同样按 30% 硬顶，G4 门槛不因传入超限而虚高。
+- `scripts/backtest.py`：① `max_pos_pct` 30% 硬顶 + `risk_mode` 校验；② 有效期分组补 `31-60日`（原先 >30 日误标成 `21-30日`）；③ 偶数样本中位数改为中间两数均值。
+- `scripts/fetch_data.py`：`--as-of` 历史回填时不再混入未来数据——60 分钟线按 as_of 截断（腾讯/baostock 均处理）、日线按 as_of 截断、实时报价日期晚于 as_of 时丢弃并回退到日线收盘；同时修复 2 月 29 日往前推年的 `replace` 报错。
+- 文档同步：`calc_params.py` 头部字段说明（`daily_hist` 250–1250）、`references/pack-data-pipeline.md`（daily_hist 750→1250、过去 3 年→最多 5 年动态窗）、`references/backtest-method.md`（分组加 31-60 日、样本期表述）、`references/input-schema.md`（max_pos_pct 硬顶说明）。
+- 影响评估：不修改第 1–4 层任何参数公式；默认路径（risk_mode=fixed、risk_pct=1.5、max_pos_pct=30）输出不变；既有 `fresh3` 验收数字已复跑核对一致（见下条）。未 push。
+
 ## 全套 dyn-3 全新随机验收 + 展示/参数包文案同步（2026-12-30，workdev）
 
 - 只验收不改参：用全新随机种子 `18450417` 抽 60 只（过滤后 58 只，2024–2026），走正式默认路径（`risk_mode=fixed,risk_pct=1.5,max_pos_pct=30`），严格一期一卡单账户串行回测。
