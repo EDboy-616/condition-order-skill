@@ -17,9 +17,11 @@ input.json 字段（只需日线，按 input-schema.md 的 K 线格式）:
   - 本期有效期 = hold_days 个交易日：触发窗口 i+1 … i+hold_days−1（到期日当天不再
     接新买：A 股 T+1，最后一天买进当天卖不掉，就做不到「下一期开始前一定空仓」）；
     盘中最低价 <= 触发价视为触发并按委托价成交（跳空按更低价）。
-  - 成交次日起（T+1）监控出场，最晚看到到期日（i+hold_days）收盘：
+  - 成交次日起（T+1）监控出场，最晚看到到期日（i+hold_days）：
     开盘跳空越过止损/止盈按开盘价成交；同日两个价都摸到按「先止损」算。
-  - 到期日收盘仍持仓 → 按收盘价平仓。下一期只能从到期日收盘再出，
+  - 到期日仍持仓 → 当日 14:50 主动平仓（回测只有日线，14:50 价用到期日收盘价近似；
+    日线分不出上下午，到期日盘中止盈止损仍按全天最高/最低判断，属已知近似）。
+    记「到期平仓」。下一期只能从到期日收盘再出，
     期间无论止盈、止损还是未触发，都不再开新期（期与期不重叠）。
   - 没有可执行方案（观察）→ 空仓，5 个交易日后复核（与复核日同节奏）。
   - 全程扣佣金（万 1，最低 5 元）、过户费 0.001%（双向）、印花税 0.05%（卖出）。
@@ -46,6 +48,8 @@ COMM = 0.0001
 MIN_COMM = 5.0
 STAMP = 0.0005
 TRANSFER = 0.00001
+# 到期平仓时刻：到期日 14:50 主动平仓；回测只有日线，价格用到期日收盘价近似
+EXPIRY_FLAT_TIME = "14:50"
 
 RULES = [
     ("pullback", "pullback"),
@@ -180,7 +184,8 @@ def simulate(bars, i, out):
     """以第 i 根（信号日收盘）为起点回放「一期」。返回 dict 或 None（尾部不足一整期）。
 
     一期一卡：触发窗口 i+1 … end−1（到期日当天不再接新买）；出场窗口 = 成交次日 … end；
-    end 收盘仍持仓 → 到期平仓。end = i + hold_days 即到期日，下一期只能从 end 收盘再出。
+    到期日 14:50 仍未出场 → 主动平仓（日线用 end 收盘价近似）。end = i + hold_days 即到期日，
+    下一期只能从 end 收盘再出。
     """
     plan = out["plan"]
     hd = int(plan["hold_days"])
@@ -198,7 +203,7 @@ def simulate(bars, i, out):
         "pos_pct": out.get("metrics", {}).get("position_pct"),
         "fill_date": "", "fill_px": "", "exit_date": "", "exit_px": "",
         "outcome": "", "fees": 0.0, "pnl": 0.0, "R": "", "exit_idx": None,
-        "fill_idx": None,
+        "fill_idx": None, "exit_time": "",
     }
     fill_idx = None
     fill_px = None
@@ -239,7 +244,9 @@ def simulate(bars, i, out):
             outcome, exit_px, exit_idx = "止盈", tp, d
             break
     if outcome is None:
+        # 到期日 14:50 主动平仓（日线无分钟价，用当日收盘价近似）
         outcome, exit_px, exit_idx = "到期平仓", bars[end]["close"], end
+        rec["exit_time"] = EXPIRY_FLAT_TIME
     fee_b = leg_fee(fill_px, shares, False)
     fee_s = leg_fee(exit_px, shares, True)
     fees = r2(fee_b + fee_s)
@@ -379,9 +386,11 @@ def write_report(res, out_dir, tag):
     A("- 一期一卡、单账户串行：第 i 天收盘出卡（只用 ≤i 的数据），次日（i+1）起进入有效期监控，"
       "到第 hold_days 个交易日（到期日）收盘本期结束；下一次出卡只能在到期日收盘。")
     A("- 触发窗口 = i+1 … 到期日前一交易日（到期日当天不再接新买：A 股 T+1，最后一天买进当天卖不掉，"
-      "就做不到「下一期开始前一定空仓」）；出场窗口 = 成交次日起 … 到期日收盘。")
-    A("- 期满未出场 → 按到期日收盘价平仓（到期平仓）；每期最多一笔，期与期天然不重叠。")
-    A("- 观察（四套都没过）→ 空仓，5 个交易日后复核（与复核日同节奏）。")
+      "就做不到「下一期开始前一定空仓」）；出场窗口 = 成交次日起 … 到期日。")
+    A("- 期满未出场 → 到期日 14:50 主动平仓（到期平仓）；回测只有日线，14:50 价用到期日收盘价近似；"
+      "到期日盘中止盈/止损仍按日线最高/最低判断（分不清 14:50 前后），属已知近似。"
+      "每期最多一笔，期与期天然不重叠。")
+    A("- 观察（两套都没过）→ 空仓，5 个交易日后复核（与复核日同节奏）。")
     A("- 成交假设：定价买入为限价单，盘中触及触发价即按委托价成交（跳空按开盘价）；"
       "止损/止盈跳空按开盘价；同日都摸到按先止损。未模拟涨跌停、停牌、一字板买不进卖不出。")
     A("- 触发只认连续竞价 09:30–11:30、13:00–14:57；日线回放无法分辨盘中时点，属近似。")
@@ -399,7 +408,7 @@ def write_report(res, out_dir, tag):
     # 明细 CSV
     cols = ["signal_date", "rule", "trigger", "order_price", "stop", "take_profit",
             "shares", "hold_days", "pos_pct", "fill_date", "fill_px", "exit_date",
-            "exit_px", "outcome", "fees", "pnl", "R"]
+            "exit_time", "exit_px", "outcome", "fees", "pnl", "R"]
     with open(base + "_明细.csv", "w", encoding="utf-8-sig", newline="") as f:
         w = csv.DictWriter(f, fieldnames=cols, extrasaction="ignore")
         w.writeheader()
@@ -542,6 +551,8 @@ def main():
         "settings": {"equity": equity, "risk_pct": risk_pct,
                      "max_pos_pct": max_pos_pct, "risk_mode": risk_mode,
                      "m60_proxy": use_proxy,
+                     "expiry_flat_time": EXPIRY_FLAT_TIME,
+                     "expiry_price_proxy": "close",
                      "one_card_per_period": True, "observe_step": OBSERVE_STEP},
         "summary": summary,
         "per_rule": per_rule,
