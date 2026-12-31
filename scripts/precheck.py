@@ -239,7 +239,7 @@ def main():
                                      fmt_money(last_amt), SHRINK_RATIO * 100)})
         if len(bars) < LONG_BARS:
             warnings.append({"id": "W5",
-                             "msg": "长历史仅 %d 根（< %d）：止损/止盈/有效期已向全 A 同波动档先验收缩，样本少、置信度偏低" % (
+                             "msg": "长历史仅 %d 根（< %d）：动态参数可用历史较短、样本少，参数置信度偏低" % (
                                  len(bars), LONG_BARS)})
         if len(m60) < 10:
             warnings.append({"id": "W6", "msg": "60 分钟线不足 10 根，未纳入分钟级结构位"})

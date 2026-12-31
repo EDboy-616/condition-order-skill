@@ -17,6 +17,7 @@
 """
 
 from bisect import bisect_left, bisect_right
+import math
 import statistics
 
 PRICE_TICK = 0.01
@@ -401,6 +402,59 @@ def compress_path_for_expect(fill_pos, exp_pos, op_price, stop_price, cal_bars, 
     return int(b_best) - op_c, ret_nonwin, False
 
 
+class BalanceCurveATR:
+    """按 ATR 倍数（无量纲）比较的临界止盈曲线（修正历史 ATR 与当前 ATR 尺度混用 bug）。
+
+    每条已成交历史路径 j 的临界止盈高度先除以【该历史起点当时的 ATR_u】得到 delta_atr_j，
+    对候选止盈 ATR 倍数 w_atr：该路径止盈 ⟺ w_atr <= delta_atr_j。
+    这样不同年份、不同股价水平的历史起点都在各自的波动率尺度上比较，与当前出卡乘 ATR_now 完全同构。
+    """
+
+    def __init__(self, items):
+        # items: list of (delta_atr, sl_beyond)
+        self.n = len(items)
+        pairs = sorted((float(a), 1 if b else 0) for a, b in items)
+        self.deltas = [p[0] for p in pairs]
+        self.prefix_sl = [0] * (self.n + 1)
+        for k in range(self.n):
+            self.prefix_sl[k + 1] = self.prefix_sl[k] + pairs[k][1]
+
+    def counts_atr(self, w_atr):
+        if self.n == 0:
+            return 0, 0, 0
+        idx = bisect_left(self.deltas, float(w_atr))
+        n_tp = self.n - idx
+        n_sl = self.prefix_sl[idx]
+        n_exp = idx - n_sl
+        return n_tp, n_sl, n_exp
+
+
+def solve_w_atr_for_target_tp(curve_atr, target_tp, w_min_atr, w_max_atr):
+    """在 ATR 倍数空间求满足 n_tp >= ceil(target_tp*n) 的最大止盈 ATR 倍数 w_atr。"""
+    n = curve_atr.n
+    if n == 0:
+        return None, {"root_exists": False}
+    need_tp = int(math.ceil(float(target_tp) * n - 1e-9))
+    tp0, _, _ = curve_atr.counts_atr(w_min_atr)
+    if tp0 < need_tp:
+        return None, {"root_exists": False, "n": n, "tp_at_wmin": tp0, "need_tp": need_tp}
+    # 二分浮点（精度 1e-6 ATR 足够，最后按报价分取整）
+    lo_w, hi_w = float(w_min_atr), float(w_max_atr)
+    for _ in range(28):
+        mid_w = (lo_w + hi_w) / 2.0
+        tp_m, _, _ = curve_atr.counts_atr(mid_w)
+        if tp_m >= need_tp:
+            lo_w = mid_w
+        else:
+            hi_w = mid_w
+    # 向下微收 1e-6 确保单调临界不被浮点尾差推翻
+    w_star = max(float(w_min_atr), lo_w - 1e-6)
+    ntp, nsl, nexp = curve_atr.counts_atr(w_star)
+    info = {"root_exists": True, "n": n, "n_tp": ntp, "n_sl": nsl, "n_exp": nexp,
+            "p_tp": ntp / n, "p_sl": nsl / n, "p_exp": nexp / n}
+    return w_star, info
+
+
 class BalanceCurve:
     """对固定 h 与固定 L(h) 构建的已成交样本临界止盈查询器（O(log N) 精确查询，与暴力逐日模拟严格等价）。
 
@@ -442,6 +496,38 @@ class BalanceCurve:
         tp, sl, exp = self.counts(w_dist)
         n = self.n or 1
         return tp / n, sl / n, exp / n
+
+
+def solve_w_for_target_tp(curve, target_tp, w_min, w_max_abs):
+    """目标止盈兑现率约束下的最大止盈距离反解（O(log N)，精确整数分档位）。
+
+    curve: BalanceCurve（counts(w) 给出精确 n_tp, n_sl, n_exp，n_tp 随 w 单调不增）。
+    求满足 n_tp >= ceil(target_tp * n) 的最大止盈距离 w（元，0.01 整数倍）；
+    若连最小止盈距离 w_min 都达不到目标止盈笔数，返回 (None, info)。
+    """
+    n = curve.n
+    if n == 0:
+        return None, {"root_exists": False}
+    need_tp = int(math.ceil(float(target_tp) * n - 1e-9))
+    w_min_c = max(1, int(round(float(w_min) * 100.0)))
+    tp0, _, _ = curve.counts(w_min_c / 100.0)
+    if tp0 < need_tp:
+        return None, {"root_exists": False, "n": n, "tp_at_wmin": tp0, "need_tp": need_tp}
+
+    lo_c = w_min_c
+    hi_c = max(lo_c, int(round(float(w_max_abs) * 100.0)))
+    while lo_c < hi_c:
+        mid_c = (lo_c + hi_c + 1) // 2
+        tp_m, _, _ = curve.counts(mid_c / 100.0)
+        if tp_m >= need_tp:
+            lo_c = mid_c
+        else:
+            hi_c = mid_c - 1
+    w_star = round(lo_c / 100.0, 2)
+    ntp, nsl, nexp = curve.counts(w_star)
+    info = {"root_exists": True, "n": n, "n_tp": ntp, "n_sl": nsl, "n_exp": nexp,
+            "p_tp": ntp / n, "p_sl": nsl / n, "p_exp": nexp / n}
+    return w_star, info
 
 
 def solve_balance_w(curve, w_min, w_max=None):

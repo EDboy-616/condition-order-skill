@@ -39,7 +39,7 @@
 | equity | 是 | 账户总权益（元），用于风险反算 |
 | risk_pct | 否 | 单笔风险预算 %，默认 1.5；第 4 层固定模式按 1.5% 封顶（传入更高也不突破单笔风险 1.5% 硬上限） |
 | max_pos_pct | 否 | 单票仓位上限，默认 30（%）；第 4 层硬上限 30%，传入更高也按 30% 封顶并在 warnings 提示 |
-| risk_mode | 否 | `fixed`（默认，固定用 `risk_pct`，仍受 1.5% 硬上限封顶）或 `dynamic`（可选，按赔率动态 `2×risk_pct×(1−1/rr)`，限制 0.5%–1.5%） |
+| risk_mode | 否 | `fixed`（默认，固定用 `risk_pct` 并受 1.5% 硬上限封顶）；`balance_scale`（dyn-6 可选：在上限内按平衡赔率随 `delta` 间距浮动于 0.5%～1.5%）；`dynamic`（旧凯利可选式，同受 1.5% 封顶） |
 | daily | 是 | 日线，≥22 根（22 个交易日窗口） |
 | m60 | 否 | 60 分钟线，约 90 根；≥10 根才纳入摆动点识别，swing_t 需 ≥15 根算 ATR |
 | quote.last | 否 | 缺省取日线最后一根收盘价 |
@@ -48,9 +48,9 @@
 | hold_days | 否 | 不填则按第 3 层 `dynamic_hold()` 自动算（见 SKILL 第2节）；填了则强制使用 |
 | daily_long | 否 | 长历史日线（120 根），用于 MA60 等结构；有效期回退旧公式时才用 |
 | daily_hist | 否 | 长历史日线（近 5 年，最多 1250 根；建议传 daily_full 全量），用于**止损宽度 / 止盈目标 / 有效期**；脚本 `dynamic_hist_window()` 自动选窗（250/500/750/1000/1250 逐档，加长一档变化 ≤15% 即停），结果写 `metrics.hist_window_bars / hist_stable / hist_stability_pct`；不传时退回 daily_long |
-| stop_q | 否 | 止损宽度的分位，默认 60（单位 %） |
-| tp_q | 否 | 止盈目标的分位（MFE`tp_horizon` 分位，`tp_horizon` 默认 55），默认 **55**（dyn-5，单位 %）；选窗与 `tp_q` 已解耦 |
-| hold_q | 否 | 有效期的分位（dyn-5 `hold_mode="atr_band"` 下为波段到达天数分位），默认 **40** |
+| stop_q / tp_q / hold_q | 否 | **仅 `pricing_model="quantile"`（旧分位基线对照）使用**；现行 dyn-6 默认 `pricing_model="balance_path"`，止损/止盈/有效期由路径重演内生计算，传这三个分位不改变 dyn-6 出卡 |
+| hold_days | 否 | 建仓手动覆盖有效期（仍受 5～15 产品护栏收敛）；不传则由 dyn-6 自动算 |
+| tp_target_prob / rr_req | 否 | 一般不改（改 `PARAMS` 总表）：目标止盈兑现率（默认 0.35）与最低赔率门槛（默认 1.2） |
 | hold_wait | 否 | 有效期的「等待触发」缓冲天数，默认 **1**（总有效期 clamp [5, 15]） |
 | trade_days | 否 | 交易日历日期数组（升序，≥45 个自然日），用于算 expire_date / review_date |
 | t_ratio | 否 | swing_t 做 T 股数占底仓比例，默认 0.4 |
@@ -64,7 +64,7 @@
 ## 输出字段
 - `plan`：trigger / order_price / shares / stop / take_profit / hold_days
 - `plan` 止损宽度相关：`stop_basis`（如「MAE20/ATR 60分位 2.10×ATR（样本 715）」）
-- `plan` 止盈目标相关（第 2 层，2026-12-30）：`tp_basis`（如「MFE60 50分位 28.1%（样本 690）」）；止盈 = 触发价 × (1 + MFE60 分位)，不再用 3R / 压力位封顶
+- `plan` 止盈相关：dyn-6 下 `tp_basis` 说明目标止盈兑现率下路径重演反解的止盈倍数与历史占比，`tp = 委托价 + W`（固定基准价）
 - `plan` 仓位相关（第 4 层，2026-12-30 复核）：`risk_basis`（如「固定风险预算 1.50%（risk_mode=fixed；单笔风险硬上限 1.50%）」）
 - `plan` 有效期相关（第 3 层，2026-12-30）：`hold_days`（交易日数 = 到达 m50 的中位天数 + hold_wait，clamp [10, 60]）/ `hold_basis`（如「到达 m50 中位 29 日 + 等待 3 日（样本 346/690）」）/ `hold_source`（auto 或 manual）/ `expire_date`（到期日）/ `expire_is_estimate`（日历不足时为 true）/ `review_date`（第 5 个交易日）
 - `metrics`：atr14、atr_pct、vol5_ratio、risk_amount、risk_budget_pct（第 4 层风险预算 %）、risk_pct_actual（实际单笔风险 %）、risk_reward、position_pct、stop_atr_mult、stop_samples、tp_mfe_pct（MFE60 分位 %）、tp_samples、hold_target_days（到达 m50 的中位天数）、hold_samples、locked_profit（保护模式）
