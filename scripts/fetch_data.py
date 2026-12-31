@@ -351,10 +351,15 @@ def main():
                  "date": daily[-1]["date"], "time": "15:00:00", "source": "daily_close"}
         meta["quote"] = {"source": "daily_close"}
 
-    # 4) 交易日历
+    # 4) 交易日历（腾讯指数不可用时用标的日线历史真实交易日兜底，避免历史交易日为空导致到期日错算）
     hist = tencent_index_days(date(as_of.year - 2, 1, 1), as_of)
+    if len(hist) < 30:
+        hist = sorted({x["date"] for x in daily if x["date"] <= as_of.isoformat()})
+        td_src = "标的日线真实交易日兜底 + cn_holidays.json"
+    else:
+        td_src = "tencent index + cn_holidays.json"
     trade_days, warn = build_trade_days(as_of, hist)
-    meta["trade_days"] = {"source": "tencent index + cn_holidays.json", "rows": len(trade_days), "warn": warn}
+    meta["trade_days"] = {"source": td_src, "rows": len(trade_days), "warn": warn}
 
     # 写盘
     (out / "daily_full.json").write_text(json.dumps(daily, ensure_ascii=False), encoding="utf-8")
