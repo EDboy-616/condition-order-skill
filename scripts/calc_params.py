@@ -27,9 +27,9 @@
     hold_days   条件单有效期（交易日）：建仓（pullback/breakout）不填则由第 3 层动态计算，
                 显式传入才用手动天数；protect / swing_t 默认 10
     stop_q      止损宽度分位（MAE20/ATR14，%），默认 60
-    tp_q        止盈目标分位（MFE60，%），默认 55
-    hold_q      有效期天数分位（到达止盈目标所需天数，%），默认 30
-    hold_wait   有效期等待触发缓冲（交易日），默认 2（总有效期 clamp [10, 60]）
+    tp_q        止盈目标分位（MFE{tp_horizon}，tp_horizon 默认 55），默认 55
+    hold_q      有效期分位（dyn-5 atr_band 波段到达天数分位），默认 40
+    hold_wait   有效期等待触发缓冲（交易日），默认 1（总有效期 clamp [5, 15]）
 
     swing_t 专用可选字段:
     t_ratio         做T股数占底仓比例，默认 0.4
@@ -252,7 +252,7 @@ def dynamic_take_profit(trigger, r_unit, hist_bars, q, warnings, prior=None):
     if m is None:
         warnings.append("长历史不足（止盈窗口样本 <50），止盈目标退回 2R")
         return price_of(trigger + 2.0 * r_unit), None, n_tp, "长历史不足，退回 2R"
-    basis = "MFE60 %.0f分位 %.1f%%（样本 %d）" % (q, m * 100, n_tp)
+    basis = "MFE%d %.0f分位 %.1f%%（样本 %d）" % (int(PARAMS.get("tp_horizon", 60)), q, m * 100, n_tp)
     return price_of(trigger * (1.0 + m)), m, n_tp, basis
 
 
