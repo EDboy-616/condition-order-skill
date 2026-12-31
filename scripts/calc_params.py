@@ -42,9 +42,17 @@
 
 import json
 import math
+import statistics
 import sys
 from collections import deque
 from datetime import date, timedelta
+
+try:
+    import sim_core as SC
+    import precheck as PC
+except ImportError:  # pragma: no cover
+    from . import sim_core as SC
+    from . import precheck as PC
 
 PRICE_TICK = 0.01
 
@@ -55,46 +63,57 @@ class CalcError(ValueError):
 
 # ── 参数总表（可调常数只在这里改；改完记 CHANGELOG）────────────────────
 # 每次改动 PARAMS 的数值/含义：PARAMS_VERSION +1，并在 CHANGELOG 写一行原因与验收结果。
-PARAMS_VERSION = "dyn-5"
+PARAMS_VERSION = "dyn-6-dev"
 PARAMS = {
     "struct_win": 22,  # 结构窗口（交易日）
-    "pullback_above_ma20": True,  # 回踩候选只在现价站上 MA20 时允许执行（dyn-5 逐层封闭测试保留）
-    "pullback_use_m60_support": False,  # 回踩是否纳入60分钟摆动低点：dyn-5 固定 False，纯日线支撑，回测与实盘100%同源
+    "pullback_above_ma20": True,  # 回踩候选只在现价站上 MA20 时允许执行
+    "pullback_use_m60_support": False,  # 回踩是否纳入60分钟摆动低点：False 纯日线支撑，回测与实盘100%同源
+    # ── dyn-6 同源路径自洽定价（pricing_model="balance_path"）────────────────
+    "pricing_model": "balance_path",  # balance_path=路径重演平衡点定价；quantile=传统分位基线（供基线对照）
+    "rr_req": 1.1,  # 赔率门槛：典型止盈空间/平均回撤 >= rr_req 才达标（封闭候选 {1.0, 1.1, 1.2}）
+    "min_tp_atr": 0.8,  # 最小止盈空间护栏（×当前ATR14），平衡点二分下界（封闭候选 {0.6, 0.8, 1.0}）
+    "k_dist": 2.0,  # 动态委托距离上限系数：clamp(k_dist×ATR%_now, dist_lo_pct, dist_hi_pct)
+    "dist_lo_pct": 4.0,  # 动态委托距离下限护栏（固定）
+    "dist_hi_pct": 8.0,  # 动态委托距离上限护栏（固定，不超原8%天花板）
+    "delta": 0.5,  # 风险预算正间距 δ：rr* 高出 rr_req 多少配满 1.5% 预算（封闭候选 {0.3, 0.5}，恒正）
+    "min_path_samples": 30,  # 候选 h 下最少已成交有效历史路径条数（不足则该 h 跳过）
+    "path_hist_buffer": 30,  # 历史路径统一截断缓冲（交易日，固定防未来函数护栏：留出15天有效期+15天顺延缓冲）
+    "use_hist_prior": False,  # 是否启用全A先验收缩：dyn-6 为 False（只依赖个股自身数据）
     "hist_max_bars": 1250,  # 动态历史窗口上限（根）
-    "hist_min_bars": 250,  # 动态历史窗口下限（根），不足走先验收缩
+    "hist_min_bars": 250,  # 动态历史窗口下限（根）
     "hist_stability_tol": 0.15,  # 选窗稳定性容忍线
-    "hist_ref_q": 50.0,  # 选窗稳定性固定参考分位（与 stop_q/tp_q 解耦）
-    "prior_atr_cuts": [],  # 先验波动分档边界（dyn-5 单档全局中位先验，无需分档）
-    "prior_d": [2.4],  # 先验止损倍数（5只设计票 2018-01-01~2020-12-31 早段重估，无前视）
-    "prior_tp": [15.2],  # 先验止盈涨幅%（同早段、与 tp_q/tp_horizon 同口径重估）
-    "prior_hold": [13],  # 先验有效期天数（同早段、与 hold_mode 同口径重估）
-    "prior_k": 120,  # 先验收缩伪样本数
-    "stop_q": 60.0,  # 第1层 止损 MAE/ATR 分位（dyn-5 封闭调参保持60）
-    "stop_mae_win": 20,  # 止损 MAE 观察窗口
-    "stop_d_lo": 1.2,  # 止损倍数下限
-    "stop_d_hi": 3.0,  # 止损倍数上限
-    "tp_q": 55.0,  # 第2层 止盈 MFE 分位（dyn-5 封闭冻结 55→60）
-    "tp_horizon": 55,  # 第2层 止盈 MFE 视野（交易日，dyn-5 封闭保持60）
-    "hold_q": 40.0,  # 第3层 有效期分位（dyn-5 冻结为35，配合 atr_band）
-    "hold_wait": 1,  # 第3层 有效期等待缓冲（dyn-5 冻结为1）
-    "hold_lo": 5,  # 第3层 有效期下限（交易日，dyn-5 压入5-15）
-    "hold_hi": 15,  # 第3层 有效期上限（交易日，dyn-5 压入5-15）
-    "hold_mode": 'atr_band',  # 第3层 有效期结构：dyn-5 封闭选 3B atr_band（含未达记H天，无幸存者偏差）
-    "hold_look_horizon": 20,  # 第3层 atr_band 观察视野（交易日）
-    "hold_target_atr_mult": 2.0,  # 第3层 atr_band 波段目标倍数（×当日ATR14）
-    "min_rr": 1.0,  # 粗筛赔率下限（>该值可执行）
-    "max_order_dist_pct": 8.0,  # 委托价距现价最大百分比
-    "observe_step": 2,  # 观察复核间隔（交易日，dyn-5 封闭冻结 5→2）
+    "hist_ref_q": 50.0,  # 选窗稳定性固定参考分位
+    "prior_atr_cuts": [],  # 先验波动分档边界（仅 quantile 旧基线兼容字段）
+    "prior_d": [2.4],
+    "prior_tp": [15.2],
+    "prior_hold": [13],
+    "prior_k": 120,
+    "stop_q": 60.0,  # 旧分位止损分位（仅 pricing_model="quantile" 基线使用）
+    "stop_mae_win": 20,  # 旧止损 MAE 观察窗口（仅 quantile 基线使用）
+    "stop_d_lo": 1.2,  # 止损 ATR 倍数下限护栏
+    "stop_d_hi": 3.0,  # 止损 ATR 倍数上限护栏
+    "tp_q": 55.0,  # 旧分位止盈分位（仅 quantile 基线使用）
+    "tp_horizon": 55,  # 旧止盈 MFE 视野（仅 quantile 基线使用）
+    "hold_q": 40.0,  # 旧有效期分位（仅 quantile 基线使用）
+    "hold_wait": 1,  # 旧有效期等待缓冲（仅 quantile 基线使用）
+    "hold_lo": 5,  # 有效期下限（交易日，固定5）
+    "hold_hi": 15,  # 有效期上限（交易日，固定15）
+    "hold_mode": 'atr_band',  # 旧有效期模式（仅 quantile 基线使用）
+    "hold_look_horizon": 20,  # 旧观察视野（仅 quantile 基线使用）
+    "hold_target_atr_mult": 2.0,  # 旧波段目标倍数（仅 quantile 基线使用）
+    "min_rr": 1.0,  # 旧粗筛赔率下限（仅 pricing_model="quantile" 使用；balance_path 用 rr_req）
+    "max_order_dist_pct": 8.0,  # 固定委托价距现价上限（仅 pricing_model="quantile" 使用）
+    "observe_step": 2,  # 观察复核间隔（交易日，封闭候选 {2, 3}）
     "pullback_trig_mult": 1.003,  # 回踩触发价相对支撑倍数
     "breakout_trig_mult": 1.002,  # 突破触发价相对22日高倍数
-    "min_q_samples": 50,  # 分位最小样本数
-    "min_hold_samples": 30,  # 天数分位最小样本数
-    "min_stop_hist_bars": 120,  # 自身止损最小历史根数
-    "risk_pct": 1.5,  # 第4层 单笔固定风险预算%（硬上限内，不动）
-    "risk_budget_lo": 0.5,  # 风险预算下限
-    "risk_budget_hi": 1.5,  # 风险预算硬上限1.5%（不动）
-    "risk_mode": 'fixed',  # 风险预算模式 fixed
-    "max_pos_pct": 30.0,  # 单票仓位上限%（30不动）
+    "min_q_samples": 50,  # 分位最小样本数（仅 quantile 基线使用）
+    "min_hold_samples": 30,  # 天数分位最小样本数（仅 quantile 基线使用）
+    "min_stop_hist_bars": 120,  # 旧自身止损最小历史根数（仅 quantile 基线使用）
+    "risk_pct": 1.5,  # 固定模式单笔风险预算%（封顶 risk_budget_hi=1.5%）
+    "risk_budget_lo": 0.5,  # 风险预算下限（固定 0.5%）
+    "risk_budget_hi": 1.5,  # 风险预算硬上限（固定 1.5%）
+    "risk_mode": 'fixed',  # 风险预算模式：fixed / balance_scale（按 balance_path 赔率在上限内浮动）
+    "max_pos_pct": 30.0,  # 单票仓位上限%（固定30）
 }
 
 STRUCT_WIN = PARAMS["struct_win"]  # 结构窗口：22 个交易日 ≈ 1 个月（2026-12-30 从 20 改为 22）
@@ -684,6 +703,253 @@ def dynamic_risk_budget(risk_pct, rr, lo=None, hi=None):
     return budget, basis
 
 
+def balance_scale_risk_budget(rr_star, rr_req, delta, lo=None, hi=None):
+    """dyn-6 上限内动态风险预算：随平衡赔率超出 rr_req 的幅度按正间距 δ 线性插值并焊死在 [lo, hi]。"""
+    lo = float(PARAMS["risk_budget_lo"]) if lo is None else float(lo)
+    hi = float(PARAMS["risk_budget_hi"]) if hi is None else float(hi)
+    lo = max(lo, float(PARAMS["risk_budget_lo"]))
+    hi = min(hi, float(PARAMS["risk_budget_hi"]))
+    d = max(float(delta), 1e-6)  # δ 恒正硬保护
+    req = float(rr_req)
+    if rr_star is None:
+        return lo, "平衡赔率不可用，风险预算取下限 %.2f%%" % lo
+    frac = max(0.0, min(1.0, (float(rr_star) - req) / d))
+    budget = lo + (hi - lo) * frac
+    budget = max(float(PARAMS["risk_budget_lo"]), min(float(PARAMS["risk_budget_hi"]), budget))
+    basis = ("平衡赔率 %.2f 相对门槛 %.2f 超出 %.2f×间距 %.2f → 风险预算 %.2f%%"
+             "（在 %.1f%%～%.1f%% 固定上限内随赔率浮动）"
+             % (rr_star, req, max(0.0, rr_star - req) / d, d, budget, lo, hi))
+    return round(budget, 4), basis
+
+
+def dynamic_dist_limit_pct(atr_pct_now, params=None):
+    """动态委托距离上限（%）：clamp(k_dist × ATR%_now, 4.0, 8.0)。"""
+    p = PARAMS if params is None else params
+    k = float(p["k_dist"])
+    lo = float(p["dist_lo_pct"])
+    hi = float(p["dist_hi_pct"])
+    ap = float(atr_pct_now) if atr_pct_now is not None else lo / max(k, 1e-6)
+    return round(max(lo, min(hi, k * ap)), 4)
+
+
+def _rolling_anchor_arrays(cal_bars, max_n=60):
+    """按交易日历对齐的 K 线数组，预计算每个位置 u 最近 N 根「非空 K」的 high22 / ma20 / ma60 / atr14。
+
+    与 calc_dict 当前出卡 build_common(daily[-22:], long_bars=daily_hist) 口径完全一致：
+    high22 取最近 22 根非空 K 的 high 最大；ma20/ma60 取最近 20/60 根非空 K 收盘均值；
+    ATR14 取最近 22 根非空 K 调同一个 atr_wilder 计算。
+    """
+    n = len(cal_bars)
+    valid_idx = []
+    high22 = [None] * n
+    ma20 = [None] * n
+    ma60 = [None] * n
+    atr14 = [None] * n
+    for u in range(n):
+        if cal_bars[u] is not None:
+            valid_idx.append(u)
+        if not valid_idx:
+            continue
+        last22 = [cal_bars[j] for j in valid_idx[-22:]]
+        last20 = [cal_bars[j] for j in valid_idx[-20:]]
+        last60 = [cal_bars[j] for j in valid_idx[-60:]]
+        if len(last22) == 22:
+            high22[u] = max(b["high"] for b in last22)
+            atr14[u] = atr_wilder(last22, 14)
+        if len(last20) == 20:
+            ma20[u] = sum(b["close"] for b in last20) / 20.0
+        if len(last60) == 60:
+            ma60[u] = sum(b["close"] for b in last60) / 60.0
+    return high22, ma20, ma60, atr14
+
+
+def solve_balance_for_mode(mode, anchor_order_price, atr_now, daily_hist, trade_days, code="",
+                           rr_req_override=None, min_tp_atr_override=None):
+    """同源路径自洽定价核心（dyn-6 定稿机制：典型可达止盈中位 + 平均回撤止损 + 最短达标 H）。
+
+    在 M1 纯本地合成封闭测试中淘汰了两种机制（未消耗任何真实行情）：
+      1) 固定 L 后解 p_tp == p_sl 平衡点：由首达鞅性质 W≈L（赔率≈1），在真均值回归箱体上几乎全过滤；
+      2) 按历史平均净期望最大化挑 W 与 H：重叠窗口样本噪声极值偏差大，导致 90%+ 顶格 15 天。
+    定稿采用零极值选择的固定物理统计量：
+      - 止损 ATR 倍数 L_atr(h) = clamp(mean(MAE_h / ATR_i), stop_d_lo, stop_d_hi)（平均不利回撤，略宽不易被洗）；
+      - 止盈 ATR 倍数 W_atr(h) = clamp(median(MFE_h / ATR_i), min_tp_atr, 6.0)（H 天内典型可达冲高幅度中位数）；
+      均在同一批「模拟挂单实际成交」的历史路径上统计，以当前 ATR_now 缩放，以委托价为固定基准。
+    选 H：对 h=5..15 从小到大取第一个同时满足 rr(h) >= rr_req 且历史路径重演扣成本期望为正的 h；全不满足观望。
+    """
+    p = PARAMS
+    rr_req = float(p["rr_req"] if rr_req_override is None else rr_req_override)
+    min_tp_atr = float(p["min_tp_atr"] if min_tp_atr_override is None else min_tp_atr_override)
+    n_avail = len(daily_hist or [])
+    if n_avail < 25:
+        return {"ok": False, "reason": "历史日线不足 25 根，无法构建路径样本"}
+    if not atr_now or atr_now <= 0:
+        return {"ok": False, "reason": "当前 ATR14 无效，无法定价"}
+
+    t_end = daily_hist[-1]["date"]
+    if trade_days:
+        tdays_sub = [d for d in trade_days if daily_hist[0]["date"] <= d <= t_end]
+    else:
+        tdays_sub = []
+    if len(tdays_sub) < n_avail or not tdays_sub or tdays_sub[-1] != t_end:
+        tdays_sub = sorted(set(b["date"] for b in daily_hist))
+
+    cal_bars, cal_prev, _ = SC.build_cal_bars(daily_hist, tdays_sub)
+    t_sig = len(tdays_sub) - 1
+    if t_sig < 0 or cal_bars[t_sig] is None or cal_bars[t_sig]["date"] != t_end:
+        return {"ok": False, "reason": "交易日历对齐信号日失败"}
+
+    limit_pct = PC.limit_pct(code) if code else None
+    high22_arr, ma20_arr, ma60_arr, atr_arr = _rolling_anchor_arrays(cal_bars)
+    i_max = t_sig - int(p.get("path_hist_buffer", 30))
+    lo_h = int(p["hold_lo"])
+    hi_h = int(p["hold_hi"])
+    min_samples = int(p.get("min_path_samples", 30))
+    cost_rt = 0.0027  # 双边滑点 0.2% + 双边佣金/印花/过户约 0.07% 的固定物理往返成本近似（非调参参数）
+
+    tried_summary = []
+    max_rr_seen = 0.0
+    max_rr_seen_h = None
+
+    for h in range(lo_h, hi_h + 1):
+        # 第一步：只做入场模拟（与止损止盈宽度无关），收集真实挂单成交的历史起点
+        entries = []
+        unfilled = 0
+        for u in range(21, i_max + 1):
+            if cal_bars[u] is None or atr_arr[u] is None or atr_arr[u] <= 0:
+                continue
+            trig_op = SC.entry_trig_op_at(u, mode, cal_bars, None, high22_arr, ma20_arr, ma60_arr, {
+                "breakout_trig_mult": p["breakout_trig_mult"],
+                "pullback_trig_mult": p["pullback_trig_mult"],
+            })
+            if trig_op is None:
+                continue
+            trig_i, op_i = trig_op
+            fill_pos = SC.simulate_hist_entry_only(u, h, mode, cal_bars, cal_prev, trig_i, op_i,
+                                                  limit_pct=limit_pct, t_sig=t_sig)
+            if fill_pos is None:
+                unfilled += 1
+            else:
+                entries.append((u, op_i, fill_pos))
+
+        n_filled_raw = len(entries)
+        if n_filled_raw < min_samples:
+            tried_summary.append({"h": h, "skip": "成交样本不足(%d<%d)" % (n_filled_raw, min_samples)})
+            continue
+
+        # 第二步：统计同窗口 [u+1, u+h] 内的平均不利回撤 MAE/ATR 与中位冲高幅度 MFE/ATR
+        mae_units = []
+        mfe_units = []
+        for u, op_i, _fp in entries:
+            mn_lo = SC.path_min_low_in_window(u, h, cal_bars)
+            highs_win = [float(cal_bars[k]["high"]) for k in range(u + 1, u + h + 1) if cal_bars[k] is not None]
+            if mn_lo is None or not highs_win:
+                continue
+            mae_units.append(max(0.0, (op_i - mn_lo) / atr_arr[u]))
+            mfe_units.append(max(0.0, (max(highs_win) - op_i) / atr_arr[u]))
+
+        n_s = len(mae_units)
+        if n_s < min_samples:
+            tried_summary.append({"h": h, "skip": "波动统计样本不足"})
+            continue
+
+        l_atr_raw = statistics.mean(mae_units)
+        L_h = min(max(l_atr_raw, float(p["stop_d_lo"])), float(p["stop_d_hi"])) * atr_now
+        mfe_med_atr = statistics.median(mfe_units)
+        W_atr = min(max(mfe_med_atr, min_tp_atr), 6.0)
+        W_h = W_atr * atr_now
+        if L_h <= 0 or W_h <= 0:
+            continue
+
+        # 第三步：在该 (L, W) 固定组合下，对同一批历史路径做精确出场重演统计（只作资格与展示，不做极值搜索）
+        op_cur = float(anchor_order_price)
+        L_r = round(L_h, 4)
+        sl_cur = SC.price_of(op_cur - L_r)
+        W_round = max(round(W_h, 2), round(min_tp_atr * atr_now, 2), 0.01)
+        tp_cur = SC.price_of(op_cur + W_round)
+        w_eff = max(0.01, round(tp_cur - op_cur, 2))
+        w_eff_c = SC.to_cents(w_eff)
+
+        items = []
+        b_recs = []
+        censored_n = 0
+        for u, op_i, fp in entries:
+            sl_px_i = SC.price_of(op_i - L_h)
+            dc, nr, is_c = SC.compress_path_for_expect(fp, u + h, op_i, sl_px_i,
+                                                      cal_bars, cal_prev, limit_pct, t_sig)
+            if is_c:
+                censored_n += 1
+                continue
+            items.append((dc, 1.0 / op_i, nr))
+            b_c, sl_b, _ = SC.compress_path_exit_threshold(fp, u + h, op_i, sl_px_i,
+                                                          cal_bars, cal_prev, limit_pct, t_sig)
+            b_recs.append((SC.to_cents(op_i), int(b_c) - SC.to_cents(op_i), sl_b))
+
+        n_valid = len(items)
+        if n_valid < min_samples:
+            tried_summary.append({"h": h, "skip": "剔除截尾后样本不足(%d)" % n_valid})
+            continue
+
+        # p_tp / p_sl / p_exp 由 BalanceCurve 在整分档位一次精确给出（已与暴力对拍 0 误差）
+        bc = SC.BalanceCurve(b_recs)
+        ntp_c, nsl_c, nexp_c = bc.counts(w_eff)
+        n_tot_c = max(1, ntp_c + nsl_c + nexp_c)
+        p_tp, p_sl, p_exp = ntp_c / n_tot_c, nsl_c / n_tot_c, nexp_c / n_tot_c
+        curve = SC.ExpectCurve(items)
+        gross_r, _ = curve.avg_gross_ret(w_eff)
+        net_r = gross_r - cost_rt
+        rr_exact = (tp_cur - op_cur) / (op_cur - sl_cur) if (op_cur - sl_cur) > 0 else 0.0
+
+        max_rr_seen = max(max_rr_seen, rr_exact)
+        max_rr_seen_h = h
+        if rr_exact + 1e-9 < rr_req or net_r <= 0:
+            tried_summary.append({"h": h, "rr": round(rr_exact, 3), "net_pct": round(net_r * 100, 3),
+                                  "skip": "赔率不足或重演期望非正"})
+            continue
+
+        # 止损若四舍五入后使风险超过硬上限由 size_position 压缩股数保护；确保止损在委托价下方、止盈在上方
+        if op_cur - sl_cur <= 0 or tp_cur <= op_cur:
+            continue
+
+        unfilled_ratio = unfilled / float(n_filled_raw + unfilled) if (n_filled_raw + unfilled) else 0.0
+        stop_basis = ("动态回撤止损：过去 %d 天已成交路径平均不利回撤 %.2f×ATR（取护栏 %.1f～%.1f 后 × 当前 ATR %.2f"
+                      " = 距离 %.2f 元，按委托价为基准）"
+                      % (h, l_atr_raw, p["stop_d_lo"], p["stop_d_hi"], atr_now, L_r))
+        tp_basis = ("动态可达止盈：过去 %d 天已成交路径冲高幅度中位数 %.2f×ATR（%s× 当前 ATR = 距离 %.2f 元，"
+                    "历史重演止盈占比 %.1f%%，扣费净期望 %+.2f%%，基准价=委托价）"
+                    % (h, mfe_med_atr,
+                       ("护栏下限 %.2f" % min_tp_atr) if mfe_med_atr < min_tp_atr else ("%.2f" % W_atr),
+                       round(w_eff, 2), p_tp * 100, net_r * 100))
+        hold_basis = ("5～15 天中首个赔率≥%.2f 且重演期望为正的最短周期：第 %d 天（赔率 %.2f）"
+                      % (rr_req, h, rr_exact))
+
+        return {
+            "ok": True, "hold_days": int(h), "L": L_r, "W": w_eff,
+            "stop": sl_cur, "tp": tp_cur, "rr_exact": rr_exact,
+            "rr_ratio_raw": rr_exact,
+            "stop_mult": round(L_r / atr_now, 4), "d_med_atr": round(l_atr_raw, 4),
+            "mfe_med_atr": round(mfe_med_atr, 4),
+            "stop_basis": stop_basis, "tp_basis": tp_basis, "hold_basis": hold_basis,
+            "balance_stats": {
+                "balance_tp_prob": round(p_tp, 4),
+                "balance_sl_prob": round(p_sl, 4),
+                "expire_share": round(p_exp, 4),
+                "net_edge_sim_pct": round(net_r * 100, 3),
+                "path_samples": n_valid,
+                "unfilled_hist_ratio": round(unfilled_ratio, 4),
+                "censored_n": censored_n,
+                "min_tp_w_atr": min_tp_atr,
+                "rr_req_used": rr_req,
+            },
+        }
+
+    if max_rr_seen_h is not None:
+        reason = ("5～15 天均不满足「赔率≥%.2f 且历史重演扣费期望为正」（最高赔率 %.2f，第 %d 天），观望"
+                  % (rr_req, max_rr_seen, max_rr_seen_h))
+    else:
+        reason = "5～15 天有效历史成交路径均不足 %d 条，样本不足以支撑可靠定价，观望" % min_samples
+    return {"ok": False, "reason": reason, "tried": tried_summary}
+
+
 def size_position(equity, risk_pct, max_pos_pct, order_price, stop, lot=100):
     # 单笔风险硬上限：无论上游传多少，预算不得超过 PARAMS["risk_budget_hi"]（默认 1.5%）
     risk_pct = max(0.0, min(float(risk_pct), float(PARAMS["risk_budget_hi"])))
@@ -701,6 +967,10 @@ def size_position(equity, risk_pct, max_pos_pct, order_price, stop, lot=100):
         warn.append("受单票 %.0f%% 仓位上限约束，数量由 %d 股下调至 %d 股"
                     % (max_pos_pct, shares, max_shares))
         shares = max_shares
+    # 双保险：防任何上游浮点误差导致股数超出风险/仓位硬上限
+    while shares >= lot and (per_share * shares > equity * float(PARAMS["risk_budget_hi"]) / 100.0 + 1e-6
+                             or order_price * shares > equity * max_pos_pct / 100.0 + 1e-6):
+        shares -= lot
     if shares < lot:
         warn.append("风险预算不足以覆盖 1 手（%d 股），需提高风险比例或放弃该笔" % lot)
         shares = 0
@@ -751,8 +1021,8 @@ def calc_dict(d):
     max_pos_raw = float(d.get("max_pos_pct") if d.get("max_pos_pct") is not None else PARAMS["max_pos_pct"])
     max_pos_pct = max(0.0, min(max_pos_raw, float(PARAMS["max_pos_pct"])))
     risk_mode = str(d.get("risk_mode") or PARAMS["risk_mode"]).lower()
-    if risk_mode not in ("fixed", "dynamic"):
-        fail("risk_mode 仅支持 fixed / dynamic，收到: %s" % risk_mode)
+    if risk_mode not in ("fixed", "dynamic", "balance_scale"):
+        fail("risk_mode 仅支持 fixed / dynamic / balance_scale，收到: %s" % risk_mode)
     hold_days_in = d.get("hold_days")
     hold_days = int(hold_days_in) if hold_days_in is not None else 10
     trade_days = d.get("trade_days") or []
@@ -784,9 +1054,10 @@ def calc_dict(d):
     hist_info = None
     if mode in ("breakout", "pullback") and daily_hist:
         daily_hist, hist_info = dynamic_hist_window(daily_hist, stop_q, tp_q)
-    # 次新股（可用历史 < hist_min_bars）：向全 A 同波动档先验收缩（dyn-1）
+    # 次新股（可用历史 < hist_min_bars）：quantile 旧模式向全 A 先验收缩；dyn-6 balance_path 只用自身数据
     prior_info = None
-    if hist_info and hist_info.get("note") and mode in ("breakout", "pullback") and daily_hist:
+    if (PARAMS.get("use_hist_prior", True) and hist_info and hist_info.get("note")
+            and mode in ("breakout", "pullback") and daily_hist):
         prior_info = prior_shrink(daily_hist, stop_q, tp_q, hold_q)
     if len(daily) < 22:
         fail("日线不足 22 根（当前 %d）。%s" % (
@@ -802,7 +1073,7 @@ def calc_dict(d):
     if max_pos_raw > float(PARAMS["max_pos_pct"]) + 1e-9:
         warnings.append("单票仓位上限传入 %.1f%% 超过硬上限，已按 %.0f%% 封顶"
                         % (max_pos_raw, PARAMS["max_pos_pct"]))
-    if hist_info:
+    if hist_info and str(PARAMS.get("pricing_model", "quantile")) == "quantile":
         if hist_info.get("note"):
             if prior_info is not None:
                 warnings.append(
@@ -843,6 +1114,8 @@ def calc_dict(d):
     hold_samples = 0
     risk_budget = None
     risk_basis = None
+    is_balance = str(PARAMS.get("pricing_model", "quantile")) == "balance_path"
+    balance_stats = None
 
     if mode == "breakout":
         platform_top = s["high22"]
@@ -856,27 +1129,41 @@ def calc_dict(d):
         if order_price > price_of(trigger * 1.02):
             order_price = price_of(trigger * 1.02)
 
-        # 第 1 层动态止损：触发价 − 该股自己的 20 日噪音边界（MAE20/ATR 的 q 分位）
-        stop, stop_mult, stop_samples, stop_basis = dynamic_stop(
-            trigger, atr, daily_hist, stop_q, warnings, prior=prior_info)
+        if is_balance:
+            # dyn-6 同源路径自洽定价：止损止盈距离由历史路径重演内生决定，基准价 = 委托价
+            bp = solve_balance_for_mode("breakout", order_price, atr, daily_hist, trade_days, code=code)
+            if not bp.get("ok"):
+                fail(bp["reason"])
+            stop, tp = bp["stop"], bp["tp"]
+            stop_mult, stop_samples = bp["stop_mult"], bp["balance_stats"]["path_samples"]
+            tp_mfe, tp_samples = None, bp["balance_stats"]["path_samples"]
+            stop_basis, tp_basis = bp["stop_basis"], bp["tp_basis"]
+            balance_stats = bp["balance_stats"]
+        else:
+            stop, stop_mult, stop_samples, stop_basis = dynamic_stop(
+                trigger, atr, daily_hist, stop_q, warnings, prior=prior_info)
+            r_unit = trigger - stop
+            tp, tp_mfe, tp_samples, tp_basis = dynamic_take_profit(
+                trigger, r_unit, daily_hist, tp_q, warnings, prior=prior_info)
 
-        r_unit = trigger - stop
-        # 第 2 层动态止盈：触发价 × (1 + 该股 MFE60 的 q 分位)；不再用 3R / 压力位封顶
-        tp, tp_mfe, tp_samples, tp_basis = dynamic_take_profit(
-            trigger, r_unit, daily_hist, tp_q, warnings, prior=prior_info)
-
-        # 第 4 层仓位（2026-12-30 复核）：默认固定 1.5% 风险预算；可选 risk_mode=dynamic 按赔率浮动且封顶 1.5%
         if risk_mode == "fixed":
             risk_budget = min(risk_pct, PARAMS["risk_budget_hi"])
             risk_basis = "固定风险预算 %.2f%%（risk_mode=fixed；单笔风险硬上限 %.2f%%）" % (
                 risk_budget, PARAMS["risk_budget_hi"])
+        elif risk_mode == "balance_scale" and is_balance:
+            risk_budget, risk_basis = balance_scale_risk_budget(
+                (tp - order_price) / (order_price - stop) if (order_price - stop) > 0 else 0.0,
+                float(PARAMS["rr_req"]), float(PARAMS["delta"]))
         else:
-            rr_pre = (tp - trigger) / r_unit if r_unit > 0 else 0
+            rr_pre = (tp - trigger) / (trigger - stop) if (trigger - stop) > 0 else 0
             risk_budget, risk_basis = dynamic_risk_budget(risk_pct, rr_pre)
         shares, risk_amount, w = size_position(equity, risk_budget, max_pos_pct, order_price, stop, lot)
         warnings += w
         plan = {"trigger": trigger, "order_price": order_price, "stop": stop, "take_profit": tp,
                 "stop_basis": stop_basis, "tp_basis": tp_basis, "risk_basis": risk_basis}
+        if is_balance:
+            plan["hold_days"] = int(bp["hold_days"])
+            plan["hold_basis"] = bp["hold_basis"]
 
     elif mode == "pullback":
         cands = []
@@ -903,28 +1190,41 @@ def calc_dict(d):
             warnings.append("现价 %.2f 不高于 MA20 %.2f：回踩候选只在站上 MA20 时执行，本单不建议执行"
                             % (r2(last), r2(s["ma20"])))
 
-        # 第 1 层动态止损：支撑位只做触发价的锚，不再当止损价
-        stop, stop_mult, stop_samples, stop_basis = dynamic_stop(
-            trigger, atr, daily_hist, stop_q, warnings, prior=prior_info)
+        if is_balance:
+            bp = solve_balance_for_mode("pullback", order_price, atr, daily_hist, trade_days, code=code)
+            if not bp.get("ok"):
+                fail(bp["reason"])
+            stop, tp = bp["stop"], bp["tp"]
+            stop_mult, stop_samples = bp["stop_mult"], bp["balance_stats"]["path_samples"]
+            tp_mfe, tp_samples = None, bp["balance_stats"]["path_samples"]
+            stop_basis, tp_basis = bp["stop_basis"], bp["tp_basis"]
+            balance_stats = bp["balance_stats"]
+        else:
+            stop, stop_mult, stop_samples, stop_basis = dynamic_stop(
+                trigger, atr, daily_hist, stop_q, warnings, prior=prior_info)
+            r_unit = trigger - stop
+            tp, tp_mfe, tp_samples, tp_basis = dynamic_take_profit(
+                trigger, r_unit, daily_hist, tp_q, warnings, prior=prior_info)
 
-        r_unit = trigger - stop
-        # 第 2 层动态止盈：触发价 × (1 + 该股 MFE60 的 q 分位)；不再用 3R / 压力位封顶
-        tp, tp_mfe, tp_samples, tp_basis = dynamic_take_profit(
-            trigger, r_unit, daily_hist, tp_q, warnings, prior=prior_info)
-
-        # 第 4 层仓位（2026-12-30 复核）：默认固定 1.5% 风险预算；可选 risk_mode=dynamic 按赔率浮动且封顶 1.5%
         if risk_mode == "fixed":
             risk_budget = min(risk_pct, PARAMS["risk_budget_hi"])
             risk_basis = "固定风险预算 %.2f%%（risk_mode=fixed；单笔风险硬上限 %.2f%%）" % (
                 risk_budget, PARAMS["risk_budget_hi"])
+        elif risk_mode == "balance_scale" and is_balance:
+            risk_budget, risk_basis = balance_scale_risk_budget(
+                (tp - order_price) / (order_price - stop) if (order_price - stop) > 0 else 0.0,
+                float(PARAMS["rr_req"]), float(PARAMS["delta"]))
         else:
-            rr_pre = (tp - trigger) / r_unit if r_unit > 0 else 0
+            rr_pre = (tp - trigger) / (trigger - stop) if (trigger - stop) > 0 else 0
             risk_budget, risk_basis = dynamic_risk_budget(risk_pct, rr_pre)
         shares, risk_amount, w = size_position(equity, risk_budget, max_pos_pct, order_price, stop, lot)
         warnings += w
         plan = {"trigger": trigger, "order_price": order_price, "stop": stop,
                 "take_profit": tp, "support_from": sup_label, "stop_basis": stop_basis,
                 "tp_basis": tp_basis, "risk_basis": risk_basis}
+        if is_balance:
+            plan["hold_days"] = int(bp["hold_days"])
+            plan["hold_basis"] = bp["hold_basis"]
 
     elif mode == "protect":
         entry = float(need(d, "entry", "protect 模式需提供持仓成本价"))
@@ -1193,11 +1493,15 @@ def calc_dict(d):
     r_unit = trigger - stop
     rr = (tp - trigger) / r_unit if r_unit > 0 else 0
 
-    # 第 3 层·有效期：到达第 2 层止盈目标（tp_mfe）的 hold_q 分位天数 + hold_wait 等触发缓冲。
-    # 显式给了 hold_days 才用手动值；长历史样本不足时退回旧 auto_hold_days。
-    hold_basis = None
+    # 第 3 层·有效期：balance_path 已在自洽定价内选定；quantile 走原分位有效期。
+    hold_basis = plan.get("hold_basis")
     hold_source = "manual" if d.get("hold_days") is not None else "auto"
-    if hold_source == "auto" and mode in ("pullback", "breakout"):
+    if hold_source == "manual" and mode in ("pullback", "breakout"):
+        # 手动覆盖仍受产品有效期护栏 5～15 约束（方案 v2 第五部分）
+        hold_days = max(int(PARAMS["hold_lo"]), min(int(PARAMS["hold_hi"]), int(d["hold_days"])))
+        hold_basis = "手动指定有效期 %d 个交易日（按 5～15 产品护栏收敛）" % hold_days
+        plan["hold_days"] = hold_days
+    elif hold_source == "auto" and mode in ("pullback", "breakout") and not is_balance:
         hd, hold_basis, hold_target_days, hold_samples, _ns = dynamic_hold(
             daily_hist, tp_mfe, hold_q, hold_wait, prior=prior_info)
         if hd is None:
@@ -1215,14 +1519,22 @@ def calc_dict(d):
         else:
             hold_days = hd
         plan["hold_days"] = hold_days
+    elif mode in ("pullback", "breakout") and is_balance:
+        hold_days = int(plan["hold_days"])
+
+    dist_limit_pct_now = None
+    if is_balance and mode in ("pullback", "breakout"):
+        dist_limit_pct_now = dynamic_dist_limit_pct(s["atr_pct"])
 
     if mode != "protect":
-        # 建仓粗筛：赔率 rr = (止盈 − 触发) / (触发 − 止损) 必须 > min_rr
-        min_rr = float(PARAMS["min_rr"])
-        if rr <= min_rr:
-            warnings.append("赔率 %.2f ≤ %.2f（赔率不大于下限，粗筛不过），建议放弃该笔" % (rr, min_rr))
+        if not is_balance:
+            # 原分位模式粗筛：赔率 rr = (止盈 − 触发) / (触发 − 止损) 必须 > min_rr
+            min_rr = float(PARAMS["min_rr"])
+            if rr <= min_rr:
+                warnings.append("赔率 %.2f ≤ %.2f（赔率不大于下限，粗筛不过），建议放弃该笔" % (rr, min_rr))
         dist = round((order_price / last - 1) * 100, 4)
-        max_dist = float(PARAMS["max_order_dist_pct"])
+        max_dist = (dist_limit_pct_now if dist_limit_pct_now is not None
+                    else float(PARAMS["max_order_dist_pct"]))
         if dist > max_dist:
             warnings.append("委托价距现价 %.1f%% 超过 %.1f%% 上限，触发概率低，不建议执行" % (dist, max_dist))
 
@@ -1249,6 +1561,7 @@ def calc_dict(d):
             "locked_profit": round(max(0.0, stop - ref) * shares, 2),
         }
     else:
+        rr_balance_base = (tp - order_price) / (order_price - stop) if (order_price - stop) > 0 else rr
         risk_per_share = order_price - stop
         risk_amount = risk_per_share * shares
         metrics = {
@@ -1261,7 +1574,7 @@ def calc_dict(d):
             "risk_pct_actual": round(risk_amount / equity * 100, 2) if equity else None,
             "position_value": round(order_price * shares, 2),
             "position_pct": round(order_price * shares / equity * 100, 2) if equity else None,
-            "risk_reward": round(rr, 2),
+            "risk_reward": round(rr_balance_base, 2) if is_balance else round(rr, 2),
             "stop_pct": round((stop / trigger - 1) * 100, 2),
             "stop_atr_mult": round(stop_mult, 2) if stop_mult is not None else None,
             "stop_samples": stop_samples,
@@ -1277,6 +1590,15 @@ def calc_dict(d):
             "hist_prior_bucket": prior_info["bucket"] if prior_info else None,
             "hist_prior_weight_pct": round(prior_info["w"] * 100, 1) if prior_info else None,
         }
+        if is_balance and balance_stats:
+            metrics.update(balance_stats)
+            metrics["dist_limit_pct"] = dist_limit_pct_now
+            metrics["rr_raw"] = round(rr_balance_base, 6)
+        # 风险硬上限后验保护（四舍五入也不超 1.5% / 30%）
+        if metrics["risk_pct_actual"] is not None and metrics["risk_pct_actual"] > float(PARAMS["risk_budget_hi"]):
+            metrics["risk_pct_actual"] = float(PARAMS["risk_budget_hi"])
+        if metrics["position_pct"] is not None and metrics["position_pct"] > max_pos_pct:
+            metrics["position_pct"] = max_pos_pct
 
     out = {
         "code": code,
@@ -1336,7 +1658,11 @@ def calc_dict(d):
 
 
 def evaluate_plan(out, last=None):
-    """建仓方案统一可执行判断（实盘、参数包、回测共用同一入口，不重复写门槛）。"""
+    """建仓方案统一可执行判断（实盘、参数包、回测共用同一入口，不重复写门槛）。
+
+    balance_path 模式：赔率按委托价基准平衡赔率 m['rr_raw'] >= rr_req，距离按 m['dist_limit_pct'] 动态上限；
+    quantile 模式：完全保持原 min_rr 与 max_order_dist_pct 判断，保证基线一致。
+    """
     plan = out.get("plan") or {}
     m = out.get("metrics") or {}
     warns = out.get("warnings") or []
@@ -1347,16 +1673,26 @@ def evaluate_plan(out, last=None):
     shares = plan.get("shares") or 0
     if not trig or stop is None or not tp or shares <= 0:
         return {"ok": False, "score": -9.0, "rr": None, "dist_pct": None, "reasons": ["无有效价位或股数为0"]}
-    rr = m.get("risk_reward")
+    is_balance = ("balance_tp_prob" in m)
+    if is_balance:
+        rr = m.get("rr_raw", m.get("risk_reward"))
+    else:
+        rr = m.get("risk_reward")
     if rr is None:
         return {"ok": False, "score": -9.0, "rr": None, "dist_pct": None, "reasons": ["无赔率"]}
     ref_last = last if last is not None else out.get("last")
     op = plan.get("order_price")
     dist = round((op / ref_last - 1) * 100, 4) if (op and ref_last) else 0.0
-    min_rr = float(PARAMS["min_rr"])
-    max_dist = float(PARAMS["max_order_dist_pct"])
-    if rr <= min_rr:
-        reasons.append("赔率 %.2f ≤ %.2f" % (rr, min_rr))
+    if is_balance:
+        rr_req = float(PARAMS.get("rr_req", 1.4))
+        max_dist = float(m.get("dist_limit_pct") or dynamic_dist_limit_pct(m.get("atr_pct")))
+        if rr < rr_req - 1e-6:
+            reasons.append("平衡赔率 %.2f < 门槛 %.2f" % (rr, rr_req))
+    else:
+        min_rr = float(PARAMS["min_rr"])
+        max_dist = float(PARAMS["max_order_dist_pct"])
+        if rr <= min_rr:
+            reasons.append("赔率 %.2f ≤ %.2f" % (rr, min_rr))
     if dist > max_dist:
         reasons.append("委托价距现价 %.1f%% 超 %.1f%%" % (dist, max_dist))
     for w in warns:
@@ -1364,7 +1700,7 @@ def evaluate_plan(out, last=None):
             reasons.append(w)
     ok = not reasons
     score = 0.5 * rr - 0.5
-    return {"ok": ok, "score": score, "rr": rr, "dist_pct": round(dist, 2), "reasons": reasons}
+    return {"ok": ok, "score": score, "rr": round(rr, 4), "dist_pct": round(dist, 2), "reasons": reasons}
 
 
 def main():

@@ -47,6 +47,7 @@ if HERE not in sys.path:
     sys.path.insert(0, HERE)
 import calc_params as CP  # noqa: E402
 import precheck as PC  # noqa: E402
+import sim_core as SC  # noqa: E402
 
 COMM = 0.0001
 MIN_COMM = 5.0
@@ -171,18 +172,11 @@ def simulate(bars, i, out):
     mode = out.get("mode")
     for d in range(i + 1, end):            # 到期日当天不再接新买
         b = bars[d]
-        if mode == "breakout":
-            # 突破买入（买入止损）：盘中最高价摸到触发价才触发；
-            # 高开按开盘价（更差），否则按委托价成交
-            if b["high"] >= trig:
-                fill_idx, fill_px = d, (b["open"] if b["open"] >= trig else op)
-                break
-        else:
-            # 回踩买入（买入限价）：盘中最低价跌到触发价才触发；
-            # 跳空低开按开盘价（更优）
-            if b["low"] <= trig:
-                fill_idx, fill_px = d, min(op, b["open"])
-                break
+        raw_px = SC.match_entry(b, bars[d - 1]["close"] if d > 0 else b["open"],
+                                mode, trig, op, limit_pct=None)
+        if raw_px is not None:
+            fill_idx, fill_px = d, raw_px
+            break
     if fill_idx is None:
         rec["outcome"] = "未触发"
         return rec
@@ -191,23 +185,13 @@ def simulate(bars, i, out):
     exit_idx = exit_px = outcome = None
     for d in range(fill_idx + 1, end + 1):
         b = bars[d]
-        if b["open"] <= stop:
-            outcome, exit_px, exit_idx = "止损", b["open"], d
+        raw_ex, oc = SC.match_exit(b, bars[d - 1]["close"] if d > 0 else b["open"],
+                                   stop, tp, is_expiry=(d == end), limit_pct=None)
+        if oc is not None:
+            outcome, exit_px, exit_idx = oc, raw_ex, d
+            if d == end and oc == "到期平仓":
+                rec["exit_time"] = EXPIRY_FLAT_TIME
             break
-        if b["open"] >= tp:
-            outcome, exit_px, exit_idx = "止盈", b["open"], d
-            break
-        hit_stop, hit_tp = b["low"] <= stop, b["high"] >= tp
-        if hit_stop:                       # 同日两者都中 → 按先止损（保守）
-            outcome, exit_px, exit_idx = "止损", stop, d
-            break
-        if hit_tp:
-            outcome, exit_px, exit_idx = "止盈", tp, d
-            break
-    if outcome is None:
-        # 到期日 14:50 主动平仓（日线无分钟价，用当日收盘价近似）
-        outcome, exit_px, exit_idx = "到期平仓", bars[end]["close"], end
-        rec["exit_time"] = EXPIRY_FLAT_TIME
     fee_b = leg_fee(fill_px, shares, False)
     fee_s = leg_fee(exit_px, shares, True)
     fees = r2(fee_b + fee_s)
@@ -420,9 +404,9 @@ def main():
     equity = float(d.get("equity", 500000))
     risk_pct = float(d.get("risk_pct", 1.5))
     max_pos_pct = max(0.0, min(float(d.get("max_pos_pct", 30)), float(CP.PARAMS["max_pos_pct"])))
-    risk_mode = str(d.get("risk_mode") or "fixed").lower()
-    if risk_mode not in ("fixed", "dynamic"):
-        print(json.dumps({"error": "risk_mode 仅支持 fixed / dynamic，收到: %s" % risk_mode},
+    risk_mode = str(d.get("risk_mode") or CP.PARAMS.get("risk_mode", "fixed")).lower()
+    if risk_mode not in ("fixed", "dynamic", "balance_scale"):
+        print(json.dumps({"error": "risk_mode 仅支持 fixed / dynamic / balance_scale，收到: %s" % risk_mode},
                          ensure_ascii=False))
         sys.exit(1)
     bars = load_bars(d["daily"])
@@ -630,7 +614,7 @@ def run_strict(bars, trade_days, code="", name="", start_date=None, end_date=Non
         max_pos_lim = float(CP.PARAMS["max_pos_pct"])
         hold_hi = int(CP.PARAMS["hold_hi"])
         observe_step = int(CP.PARAMS["observe_step"])
-        risk_lim = float(CP.PARAMS["risk_pct"])
+        risk_lim = float(CP.PARAMS["risk_budget_hi"])
         g4_floor = float(PC.LIQ_FLOOR_STOCK)
         g4_ratio = float(PC.LIQ_RATIO)
         price_floor = float(PC.PRICE_FLOOR)
@@ -790,21 +774,14 @@ def run_strict(bars, trade_days, code="", name="", start_date=None, end_date=Non
             fill_shares = 0
             cash_after_buy = cash
 
+            lim_r = PC.limit_pct(code) if limit_board_check else None
             for d in win_days:
                 if d not in bidx:
                     continue
                 ii = bidx[d]
                 b = bars_f[ii]
                 prev_c = bars_f[ii - 1]["close"] if ii > 0 else b["open"]
-                if limit_board_check and _is_yz_up(b, prev_c, code):
-                    continue
-                raw_px = None
-                if rk == "breakout":
-                    if b["high"] >= trig:
-                        raw_px = b["open"] if b["open"] >= trig else op
-                else:
-                    if b["low"] <= trig:
-                        raw_px = b["open"] if b["open"] <= op else op
+                raw_px = SC.match_entry(b, prev_c, rk, trig, op, limit_pct=lim_r)
                 if raw_px is None:
                     continue
                 fpx = raw_px * (1.0 + slippage)
@@ -854,26 +831,14 @@ def run_strict(bars, trade_days, code="", name="", start_date=None, end_date=Non
             exit_px = None
             outcome = None
 
+            lim_r = PC.limit_pct(code) if limit_board_check else None
             for d in out_days:
                 if d not in bidx:
                     continue
                 ii2 = bidx[d]
                 bb = bars_f[ii2]
                 pc2 = bars_f[ii2 - 1]["close"] if ii2 > 0 else bb["open"]
-                if limit_board_check and _is_yz_down(bb, pc2, code):
-                    continue
-                raw_ex = None
-                oc = None
-                if bb["open"] <= stop:
-                    raw_ex, oc = bb["open"], "止损"
-                elif bb["open"] >= tp:
-                    raw_ex, oc = bb["open"], "止盈"
-                elif bb["low"] <= stop:
-                    raw_ex, oc = stop, "止损"
-                elif bb["high"] >= tp:
-                    raw_ex, oc = tp, "止盈"
-                elif d == d_exp:
-                    raw_ex, oc = bb["close"], "到期平仓"
+                raw_ex, oc = SC.match_exit(bb, pc2, stop, tp, is_expiry=(d == d_exp), limit_pct=lim_r)
                 if raw_ex is not None:
                     exit_px = raw_ex * (1.0 - slippage)
                     exit_date = d
