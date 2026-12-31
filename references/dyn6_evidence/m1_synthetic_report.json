@@ -1,0 +1,129 @@
+{
+  "all_pass": true,
+  "passed": 20,
+  "total": 20,
+  "elapsed_sec": 26.94,
+  "results": [
+    {
+      "name": "T1 快速压缩曲线 vs 暴力逐日模拟 100% 等价",
+      "pass": true,
+      "detail": "对拍组数=8400, 不一致=0"
+    },
+    {
+      "name": "T2a 多走势下所有出卡有效期严格落在 5～15 且止盈>委托>止损",
+      "pass": true,
+      "detail": "样本出卡数=26, H分布={5: 4, 6: 6, 7: 4, 8: 4, 9: 2, 10: 3, 12: 2, 13: 1}"
+    },
+    {
+      "name": "T2b 有效期不极端扎堆端点（顶15<50%、顶5<60%）",
+      "pass": true,
+      "detail": "顶15占比=0.0%, 顶5占比=15.4%"
+    },
+    {
+      "name": "T2c 极端阴跌环境下不轻易下可执行多单（≤2/10 触发）",
+      "pass": true,
+      "detail": "阴跌可执行出卡数=0/10"
+    },
+    {
+      "name": "T3a 篡改信号日 T 之后的行情，出卡 JSON 逐字节不变",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "T3b 极端连续跌停顺延时路径终点绝不越过信号日 t_sig",
+      "pass": true,
+      "detail": "越界次数=0"
+    },
+    {
+      "name": "T3c 顺延超过 t_sig 无法卖出的路径被精确判为截尾丢弃",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "T3d run_strict 引擎未来函数与持仓重叠违规均为 0",
+      "pass": true,
+      "detail": {
+        "la": 0,
+        "hold_ov": 0
+      }
+    },
+    {
+      "name": "T4a 同日双触/跳空优先级/到期日先止盈止损规则完全正确",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "T4b 跳空成交后止盈止损仍按固定绝对价而非成交价漂移",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "T4c 未成交挂单独立统计不计入止盈止损分母",
+      "pass": true,
+      "detail": {
+        "balance_tp_prob": 0.3786,
+        "balance_sl_prob": 0.3301,
+        "expire_share": 0.2913,
+        "L_atr_used": 1.232,
+        "W_atr_used": 0.914,
+        "path_samples": 103,
+        "unfilled_hist_ratio": 0.5095,
+        "censored_n": 0,
+        "tp_target_prob_used": 0.35,
+        "rr_req_used": 0.5
+      }
+    },
+    {
+      "name": "T5a 20000 组恶意超限输入下风险≤1.5%、仓位≤30%、100股整数倍",
+      "pass": true,
+      "detail": {
+        "over_risk": 0,
+        "over_pos": 0,
+        "bad_lot": 0
+      }
+    },
+    {
+      "name": "T5b 上限内动态预算 δ 恒正保护、范围恒在 [0.5%,1.5%] 且单调不减",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "T6a 极短历史（45根）样本不足正确观望不崩溃",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "T6b calc_dict 调用前后 PARAMS 全局表零污染残留",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "T6c 手动指定 hold_days 也被收敛在产品 5～15 护栏内",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "T6d CLI 输出与 calc_dict 内存直调 JSON 完全一致",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "T6e 多进程并行与单进程 run_strict 结果完全一致（无串扰）",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "T7a 撮合共用函数重构后 quantile 基线 run_strict 结果逐字节一致",
+      "pass": true,
+      "detail": {
+        "ret": -1.7192,
+        "fills": 7
+      }
+    },
+    {
+      "name": "T8 旧 CLI simulate 共用撮合后与原版结果 100% 一致",
+      "pass": true,
+      "detail": "对拍期数=170, 不一致=0"
+    }
+  ]
+}
