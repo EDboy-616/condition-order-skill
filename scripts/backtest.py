@@ -31,18 +31,22 @@ input.json 字段（只需日线，按 input-schema.md 的 K 线格式）:
 """
 
 import argparse
+import contextlib
 import csv
 import io
 import json
 import os
 import sys
 import tempfile
+import multiprocessing
+from bisect import bisect_left, bisect_right
 from datetime import date
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 if HERE not in sys.path:
     sys.path.insert(0, HERE)
 import calc_params as CP  # noqa: E402
+import precheck as PC  # noqa: E402
 
 COMM = 0.0001
 MIN_COMM = 5.0
@@ -106,34 +110,11 @@ def synth_m60(bars, days=20, per_day=4):
 
 
 def call_calc(payload):
-    """进程内调用 calc_params.main()，捕获 JSON 或 SystemExit 错误。"""
-    with tempfile.NamedTemporaryFile("w", suffix=".json", delete=False,
-                                     encoding="utf-8") as f:
-        json.dump(payload, f, ensure_ascii=False)
-        path = f.name
-    old_argv, old_stdout = sys.argv, sys.stdout
-    buf = io.StringIO()
+    """进程内直调 calc_params.calc_dict（与命令行同一实现，无子进程开销）。"""
     try:
-        sys.argv = ["calc_params.py", path]
-        sys.stdout = buf
-        try:
-            CP.main()
-        except SystemExit:
-            pass
-        finally:
-            sys.argv, sys.stdout = old_argv, old_stdout
-        txt = buf.getvalue().strip()
-        if not txt:
-            raise ValueError("calc_params 无输出")
-        obj = json.loads(txt)
-        if "error" in obj:
-            raise ValueError(obj["error"])
-        return obj
-    finally:
-        try:
-            os.unlink(path)
-        except OSError:
-            pass
+        return CP.calc_dict(payload)
+    except CP.CalcError as e:
+        raise ValueError(str(e))
 
 
 # ---------------------------------------------------------------- 方案有效性
@@ -145,29 +126,9 @@ def target_rate(daily_long_bars, target_pct):
 
 
 def evaluate(out, daily_long, last):
-    """建仓方案的「可执行」粗筛。
-
-    条件：赔率 rr > 1、委托价距现价 ≤ 8%，且 warnings 不含「建议放弃 / 不建议执行 / 不成立」。
-    返回 (ok, score, note)；score = 0.5×rr − 0.5 只是赔率的单调映射，仅用于两套都过门时排序
-    （等价于选赔率更高的一套），不代表真实期望收益或胜率，也不假设止盈胜率为 50%。
-    """
-    plan, m = out["plan"], out["metrics"]
-    warns = out.get("warnings") or []
-    hard_bad = any(("建议放弃" in w) or ("不建议执行" in w) or ("不成立" in w)
-                   for w in warns)
-    trig, stop, tp = plan.get("trigger"), plan.get("stop"), plan.get("take_profit")
-    shares = plan.get("shares") or 0
-    if not trig or stop is None or not tp or shares <= 0:
-        return False, None, "无有效价位或股数为0"
-    rr = m.get("risk_reward")
-    if rr is None:
-        return False, None, "无赔率"
-    op = plan.get("order_price")
-    dist = (op / last - 1) * 100 if (op and last) else 0.0
-    # 委托价离现价太远（>8%，主要是突破单离得远）→ 有效期内多半摸不到，机会成本大，不算可执行
-    ok = rr > 1.0 and dist <= 8.0 and not hard_bad
-    ev = 0.5 * rr - 0.5
-    return ok, ev, "tp_q%g" % float(CP.PARAMS["tp_q"])
+    """建仓方案可执行粗筛（直接委托 calc_params.evaluate_plan 单源判断）。"""
+    ev = CP.evaluate_plan(out, last)
+    return ev["ok"], ev["score"], "tp_q%g" % float(CP.PARAMS["tp_q"])
 
 
 # ---------------------------------------------------------------- 单笔回放
@@ -588,6 +549,499 @@ def main():
         "summary": summary,
         "equity_final": final, "max_drawdown_pct": mdd,
     }, ensure_ascii=False, indent=2))
+
+
+
+
+# ================================================================ 严格回测引擎（dyn-5 定稿口径）
+
+@contextlib.contextmanager
+def temp_params(overrides=None):
+    """临时覆盖 CP.PARAMS（单进程内串行使用；多进程隔离时各子进程独立），退出恢复原表。"""
+    old = dict(CP.PARAMS)
+    old_sw = CP.STRUCT_WIN
+    try:
+        if overrides:
+            for k, v in overrides.items():
+                if k not in CP.PARAMS:
+                    raise KeyError("未知参数: %s" % k)
+                CP.PARAMS[k] = v
+            CP.STRUCT_WIN = int(CP.PARAMS["struct_win"])
+        yield
+    finally:
+        CP.PARAMS.clear()
+        CP.PARAMS.update(old)
+        CP.STRUCT_WIN = old_sw
+
+
+def leg_fee_exact(px, shares, is_sell):
+    amt = px * shares
+    return max(amt * COMM, MIN_COMM) + amt * TRANSFER + (amt * STAMP if is_sell else 0.0)
+
+
+def _is_yz_up(b, prev_close, code):
+    return (b["high"] == b["low"] and prev_close > 0
+            and (b["close"] / prev_close - 1.0) >= PC.limit_pct(code))
+
+
+def _is_yz_down(b, prev_close, code):
+    return (b["high"] == b["low"] and prev_close > 0
+            and (b["close"] / prev_close - 1.0) <= -PC.limit_pct(code))
+
+
+def run_strict(bars, trade_days, code="", name="", start_date=None, end_date=None,
+               param_overrides=None, init_equity=500000.0, slippage=0.001,
+               liq_check=True, limit_board_check=True):
+    """严格单账户单票串行回测（dyn-5 定稿口径）：
+
+    - 信号日只用 <= 信号日 K 线（断言 bars[:i+1]）；真实现金账户复利（初始 50 万，精确费用）；
+    - 一期一卡：信号日 cur_date 收盘出卡，到期日 d_exp 按真实交易日历 shift(cur_date, hold_days)；
+      触发窗口 cur_date < d < d_exp，出场窗口 fill_date < d <= d_exp（T+1）；d_exp 未平仓按收盘平；
+      下一张卡只在到期日收盘（或观察后 observe_step 个交易日收盘）出，且绝不早于实际平仓日；
+    - 段末封口：d_exp > end_date 整期丢弃；停牌/一字跌停顺延平仓若实际平仓日 > end_date 也整期丢弃；
+    - 买卖各收 0.1% 滑点（可调）；一字涨停不可买、一字跌停不可卖（按 precheck.limit_pct）；
+    - 逐日可交易性：当日有 K 线、close >= 1.0、20 日日均成交额达 G4 门槛（未过视同观察）；
+    - 最大回撤按每个交易日收盘账户总权益（现金 + 持仓市值）逐日盯市计算（正数幅度 %）；
+      年均成交笔数 = 成交笔数 / (段内交易日数 / 244.0)。
+    """
+    with temp_params(param_overrides):
+        if not bars:
+            return None
+        lim_d = end_date if end_date else bars[-1]["date"]
+        bars_f = sorted([b for b in bars if b["date"] <= lim_d], key=lambda x: x["date"])
+        if len(bars_f) < 25:
+            return None
+        bdates = [b["date"] for b in bars_f]
+        bidx = {d: k for k, d in enumerate(bdates)}
+        tdays = sorted(set(trade_days))
+        end_date = lim_d
+        start_date = start_date or tdays[0]
+        seg_days = [d for d in tdays if start_date <= d <= end_date]
+        T_seg = len(seg_days)
+        if T_seg < 20:
+            return None
+        years = T_seg / 244.0
+
+        def shift_td(d, n):
+            p = bisect_right(tdays, d) + n - 1
+            return tdays[p] if 0 <= p < len(tdays) else None
+
+        max_pos_lim = float(CP.PARAMS["max_pos_pct"])
+        hold_hi = int(CP.PARAMS["hold_hi"])
+        observe_step = int(CP.PARAMS["observe_step"])
+        risk_lim = float(CP.PARAMS["risk_pct"])
+        g4_floor = float(PC.LIQ_FLOOR_STOCK)
+        g4_ratio = float(PC.LIQ_RATIO)
+        price_floor = float(PC.PRICE_FLOOR)
+
+        cash = float(init_equity)
+        daily_eq_map = {}
+        trades = []
+        period_count = 0
+        fill_count = 0
+        observe_count = 0
+        tail_skips = 0
+        outcomes = {"止盈": 0, "止损": 0, "到期平仓": 0, "未触发": 0}
+        plan_holds_all = []
+        plan_holds_filled = []
+        actual_hold_tdays = []
+        all_plan_risk_pcts = []
+        all_plan_pos_pcts = []
+        filled_pos_pcts = []
+        hold_eq_hi = 0
+        hold_eq_15 = 0
+        t_obs = 0
+        t_unfilled_wait = 0
+        t_trig_wait = 0
+        t_holding = 0
+        t_idle_after_exit = 0
+        lookahead_checked = 0
+        lookahead_violations = 0
+        new_period_holding_violations = 0
+
+        def count_seg_td(d_excl, d_incl):
+            s0 = bisect_right(seg_days, d_excl)
+            s1 = bisect_right(seg_days, d_incl)
+            return max(0, s1 - s0)
+
+        def next_bar_date_on_or_after(d):
+            p = bisect_left(bdates, d)
+            if p < len(bdates) and bdates[p] <= end_date:
+                return bdates[p]
+            return None
+
+        # 找首个信号日
+        cur_date = None
+        for k, d in enumerate(bdates):
+            if d >= start_date and k >= 21:
+                cur_date = d
+                break
+        if cur_date is None or cur_date > end_date:
+            cur_date = None
+
+        while cur_date is not None and cur_date <= end_date:
+            i = bidx[cur_date]
+            daily_hist = bars_f[:i + 1]
+            daily_win = bars_f[max(0, i - 21):i + 1]
+            last = bars_f[i]["close"]
+
+            # 无未来函数自检
+            lookahead_checked += 1
+            if (daily_hist[-1]["date"] != cur_date
+                    or any(b["date"] > cur_date for b in daily_hist)
+                    or any(b["date"] > cur_date for b in daily_win)):
+                lookahead_violations += 1
+
+            # 逐日可交易性门槛（未过视同观察）
+            tradable = (len(daily_hist) >= 22 and last >= price_floor)
+            if tradable and liq_check:
+                last20 = bars_f[max(0, i - 19):i + 1]
+                amts = []
+                for b in last20:
+                    if b.get("amount") is not None:
+                        amts.append(float(b["amount"]))
+                    else:
+                        amts.append(float(b["volume"]) * 100.0 * b["close"])
+                adv20 = sum(amts) / len(amts)
+                g4_thr = max(g4_floor, cash * (max_pos_lim / 100.0) / g4_ratio)
+                if adv20 < g4_thr:
+                    tradable = False
+
+            if not tradable:
+                observe_count += 1
+                d_next_cal = shift_td(cur_date, observe_step)
+                right_end = d_next_cal if (d_next_cal is not None and d_next_cal < end_date) else end_date
+                t_obs += count_seg_td(cur_date, right_end)
+                s0, s1 = bisect_right(seg_days, cur_date), bisect_right(seg_days, right_end)
+                for k in range(s0, s1):
+                    daily_eq_map[seg_days[k]] = cash
+                cur_date = next_bar_date_on_or_after(d_next_cal) if d_next_cal else None
+                continue
+
+            equity_now = float(cash)
+            base_payload = {
+                "code": code, "name": name, "equity": round(equity_now, 2),
+                "risk_pct": risk_lim,
+                "max_pos_pct": max_pos_lim,
+                "risk_mode": CP.PARAMS["risk_mode"],
+                "quote": {"last": last},
+                "daily": {"nodes": list(reversed(daily_win))},
+                "daily_long": {"nodes": list(reversed(daily_hist))},
+                "daily_hist": {"nodes": list(reversed(daily_hist))},
+                "trade_days": tdays,
+                "m60": {"nodes": list(reversed(synth_m60(daily_hist)))},
+            }
+            cands_exec = []
+            for rk, mode in RULES:
+                p = dict(base_payload)
+                p["mode"] = mode
+                try:
+                    out = call_calc(p)
+                except ValueError:
+                    continue
+                out["_rule"] = rk
+                ev = CP.evaluate_plan(out, last)
+                if ev["ok"]:
+                    cands_exec.append((ev["score"], rk, out))
+
+            if not cands_exec:
+                observe_count += 1
+                d_next_cal = shift_td(cur_date, observe_step)
+                right_end = d_next_cal if (d_next_cal is not None and d_next_cal < end_date) else end_date
+                t_obs += count_seg_td(cur_date, right_end)
+                s0, s1 = bisect_right(seg_days, cur_date), bisect_right(seg_days, right_end)
+                for k in range(s0, s1):
+                    daily_eq_map[seg_days[k]] = cash
+                cur_date = next_bar_date_on_or_after(d_next_cal) if d_next_cal else None
+                continue
+
+            cands_exec.sort(key=lambda x: x[0], reverse=True)
+            _, rk, out = cands_exec[0]
+            plan = out["plan"]
+            hd = int(plan["hold_days"])
+            trig = float(plan["trigger"])
+            op = float(plan["order_price"])
+            stop = float(plan["stop"])
+            tp = float(plan["take_profit"])
+            plan_sh = int(plan.get("shares") or 0)
+
+            d_exp = shift_td(cur_date, hd)
+            if d_exp is None or d_exp > end_date:
+                tail_skips += 1
+                s0, s1 = bisect_right(seg_days, cur_date), bisect_right(seg_days, end_date)
+                for k in range(s0, s1):
+                    daily_eq_map[seg_days[k]] = cash
+                cur_date = None
+                break
+
+            next_cur_raw = next_bar_date_on_or_after(d_exp)
+            s0 = bisect_right(seg_days, cur_date)
+            s1 = bisect_left(seg_days, d_exp)
+            win_days = seg_days[s0:s1]
+
+            filled = False
+            fill_date = None
+            fill_px = None
+            buy_cost = None
+            fill_shares = 0
+            cash_after_buy = cash
+
+            for d in win_days:
+                if d not in bidx:
+                    continue
+                ii = bidx[d]
+                b = bars_f[ii]
+                prev_c = bars_f[ii - 1]["close"] if ii > 0 else b["open"]
+                if limit_board_check and _is_yz_up(b, prev_c, code):
+                    continue
+                raw_px = None
+                if rk == "breakout":
+                    if b["high"] >= trig:
+                        raw_px = b["open"] if b["open"] >= trig else op
+                else:
+                    if b["low"] <= trig:
+                        raw_px = b["open"] if b["open"] <= op else op
+                if raw_px is None:
+                    continue
+                fpx = raw_px * (1.0 + slippage)
+                sh = min(plan_sh, int((cash / (fpx * 1.0012)) // 100) * 100)
+                while sh >= 100:
+                    cost = fpx * sh + leg_fee_exact(fpx, sh, False)
+                    if cost <= cash + 1e-6:
+                        break
+                    sh -= 100
+                if sh < 100:
+                    continue
+                filled = True
+                fill_date = d
+                fill_px = fpx
+                buy_cost = cost
+                fill_shares = sh
+                cash_after_buy = cash - cost
+                break
+
+            period_count += 1
+            plan_holds_all.append(hd)
+            if hd >= hold_hi:
+                hold_eq_hi += 1
+            if hd == 15:
+                hold_eq_15 += 1
+            if equity_now > 0 and plan_sh > 0:
+                all_plan_risk_pcts.append((op - stop) * plan_sh / equity_now * 100.0)
+                all_plan_pos_pcts.append(op * plan_sh / equity_now * 100.0)
+
+            if not filled:
+                outcomes["未触发"] += 1
+                right_end = next_cur_raw if next_cur_raw is not None else end_date
+                t_unfilled_wait += count_seg_td(cur_date, right_end)
+                s_r0, s_r1 = bisect_right(seg_days, cur_date), bisect_right(seg_days, right_end)
+                for k in range(s_r0, s_r1):
+                    daily_eq_map[seg_days[k]] = cash
+                cur_date = next_cur_raw
+                continue
+
+            # 出场窗口：fill_date < d <= d_exp
+            o0 = bisect_right(seg_days, fill_date)
+            o1 = bisect_right(seg_days, d_exp)
+            out_days = seg_days[o0:o1]
+            exit_date = None
+            exit_px = None
+            outcome = None
+
+            for d in out_days:
+                if d not in bidx:
+                    continue
+                ii2 = bidx[d]
+                bb = bars_f[ii2]
+                pc2 = bars_f[ii2 - 1]["close"] if ii2 > 0 else bb["open"]
+                if limit_board_check and _is_yz_down(bb, pc2, code):
+                    continue
+                raw_ex = None
+                oc = None
+                if bb["open"] <= stop:
+                    raw_ex, oc = bb["open"], "止损"
+                elif bb["open"] >= tp:
+                    raw_ex, oc = bb["open"], "止盈"
+                elif bb["low"] <= stop:
+                    raw_ex, oc = stop, "止损"
+                elif bb["high"] >= tp:
+                    raw_ex, oc = tp, "止盈"
+                elif d == d_exp:
+                    raw_ex, oc = bb["close"], "到期平仓"
+                if raw_ex is not None:
+                    exit_px = raw_ex * (1.0 - slippage)
+                    exit_date = d
+                    outcome = oc
+                    break
+
+            if exit_date is None:
+                q = bisect_right(bdates, d_exp)
+                while q < len(bdates):
+                    dd = bdates[q]
+                    bb = bars_f[q]
+                    pc2 = bars_f[q - 1]["close"] if q > 0 else bb["open"]
+                    if not (limit_board_check and _is_yz_down(bb, pc2, code)):
+                        exit_px = bb["close"] * (1.0 - slippage)
+                        exit_date = dd
+                        outcome = "到期平仓"
+                        break
+                    q += 1
+
+            if exit_date is None or exit_date > end_date:
+                period_count -= 1
+                plan_holds_all.pop()
+                if hd >= hold_hi:
+                    hold_eq_hi -= 1
+                if hd == 15:
+                    hold_eq_15 -= 1
+                # 回滚本笔刚累计的计划风险记录（与 period_count 对齐）
+                if all_plan_risk_pcts:
+                    all_plan_risk_pcts.pop()
+                    all_plan_pos_pcts.pop()
+                tail_skips += 1
+                s_r0, s_r1 = bisect_right(seg_days, cur_date), bisect_right(seg_days, end_date)
+                for k in range(s_r0, s_r1):
+                    daily_eq_map[seg_days[k]] = equity_now
+                cur_date = None
+                break
+
+            fee_sell = leg_fee_exact(exit_px, fill_shares, True)
+            proceeds = exit_px * fill_shares - fee_sell
+            pnl = proceeds - buy_cost
+            cash_new = cash_after_buy + proceeds
+            outcomes[outcome] += 1
+            fill_count += 1
+            plan_holds_filled.append(hd)
+            held_td = bisect_right(tdays, exit_date) - bisect_right(tdays, fill_date)
+            actual_hold_tdays.append(held_td)
+
+            filled_pos_pct = buy_cost / equity_now * 100.0 if equity_now > 0 else 0.0
+            filled_pos_pcts.append(filled_pos_pct)
+            plan_risk_fill_pct = (op - stop) * fill_shares / equity_now * 100.0 if equity_now > 0 else 0.0
+
+            # 下一出卡日绝不早于实际平仓日（保证新周期开始 100% 空仓）
+            next_cur = next_cur_raw
+            if next_cur is None or next_cur < exit_date:
+                next_cur = exit_date if exit_date <= end_date else None
+            right_end = next_cur if next_cur is not None else end_date
+            r_end = bisect_right(seg_days, right_end)
+
+            f_idx = bisect_left(seg_days, fill_date)
+            e_idx = bisect_left(seg_days, exit_date)
+            # 1) cur_date < d < fill_date：等触发
+            end1 = min(f_idx, r_end)
+            for k in range(s0, end1):
+                daily_eq_map[seg_days[k]] = equity_now
+            t_trig_wait += max(0, end1 - s0)
+            # 2) fill_date <= d < exit_date：持仓收盘盯市
+            start2 = max(s0, f_idx)
+            end2 = min(e_idx, r_end)
+            for k in range(start2, end2):
+                d = seg_days[k]
+                px_c = bars_f[bidx[d]]["close"] if d in bidx else bars_f[bisect_right(bdates, d) - 1]["close"]
+                daily_eq_map[d] = cash_after_buy + fill_shares * px_c
+            t_holding += max(0, end2 - start2)
+            # 3) exit_date <= d <= right_end：已平仓，空仓现金
+            start3 = max(s0, e_idx)
+            for k in range(start3, r_end):
+                daily_eq_map[seg_days[k]] = cash_new
+            t_idle_after_exit += max(0, r_end - start3)
+
+            cash = cash_new
+            trades.append({
+                "signal_date": cur_date, "fill_date": fill_date, "exit_date": exit_date,
+                "rule": rk, "pnl": round(pnl, 2), "ret_pct": pnl / buy_cost * 100.0 if buy_cost else 0.0,
+                "outcome": outcome, "hold_days": hd, "held_td": held_td,
+                "shares": fill_shares, "fill_px": round(fill_px, 4), "exit_px": round(exit_px, 4),
+                "plan_risk_pct": round(plan_risk_fill_pct, 4), "pos_cost_pct": round(filled_pos_pct, 4),
+            })
+            cur_date = next_cur
+
+        # 补齐 seg_days 上未覆盖的日期（如段末封口后的尾巴）
+        last_eq = init_equity
+        for d in seg_days:
+            if d in daily_eq_map:
+                last_eq = daily_eq_map[d]
+            else:
+                daily_eq_map[d] = last_eq
+        eq_seq = [daily_eq_map[d] for d in seg_days]
+        peak = eq_seq[0]
+        mdd_pct = 0.0
+        for v in eq_seq:
+            if v > peak:
+                peak = v
+            dd = (peak - v) / peak * 100.0 if peak > 0 else 0.0
+            if dd > mdd_pct:
+                mdd_pct = dd
+
+        total_ret = (eq_seq[-1] / init_equity - 1.0) * 100.0
+        ann_trades = fill_count / years
+        avg_plan_hold = sum(plan_holds_all) / len(plan_holds_all) if plan_holds_all else 0.0
+        avg_plan_hold_f = sum(plan_holds_filled) / len(plan_holds_filled) if plan_holds_filled else 0.0
+        avg_hold_act = sum(actual_hold_tdays) / len(actual_hold_tdays) if actual_hold_tdays else 0.0
+        calmar_like = (total_ret / mdd_pct) if mdd_pct > 1e-9 else (999.0 if total_ret > 0 else 0.0)
+
+        t_sum_used = t_obs + t_unfilled_wait + t_trig_wait + t_holding + t_idle_after_exit
+        over_15 = sum(1 for x in all_plan_risk_pcts if x > risk_lim + 1e-6)
+        over_30 = sum(1 for x in all_plan_pos_pcts if x > max_pos_lim + 1e-6)
+
+        return {
+            "code": code, "name": name, "start_date": start_date, "end_date": end_date,
+            "T_seg": T_seg, "years": round(years, 4),
+            "init_equity": init_equity, "final_equity": round(eq_seq[-1], 2),
+            "total_return_pct": round(total_ret, 4), "mdd_pct": round(mdd_pct, 4),
+            "ret_dd_ratio": round(calmar_like, 4),
+            "n_periods": period_count, "n_fills": fill_count,
+            "hold_eq_hi_n": hold_eq_hi, "hold_eq_15_n": hold_eq_15,
+            "avg_trade_ret_pct": round(sum(t["ret_pct"] for t in trades) / len(trades), 4) if trades else None,
+            "annual_trades": round(ann_trades, 4),
+            "avg_hold_plan_days": round(avg_plan_hold, 3),
+            "avg_hold_plan_days_filled": round(avg_plan_hold_f, 3),
+            "avg_hold_actual_days": round(avg_hold_act, 3),
+            "win_rate_pct": round(outcomes["止盈"] / fill_count * 100.0, 2) if fill_count else None,
+            "outcomes": outcomes,
+            "hold_eq_hi_ratio": round(hold_eq_hi / period_count * 100.0, 2) if period_count else 0.0,
+            "hold_eq_15_ratio": round(hold_eq_15 / period_count * 100.0, 2) if period_count else 0.0,
+            "observe_count": observe_count, "tail_skips": tail_skips,
+            "time_share_pct": {
+                "obs": round(t_obs / max(1, T_seg - 1) * 100.0, 2),
+                "unfilled_wait": round(t_unfilled_wait / max(1, T_seg - 1) * 100.0, 2),
+                "trig_wait": round(t_trig_wait / max(1, T_seg - 1) * 100.0, 2),
+                "holding": round(t_holding / max(1, T_seg - 1) * 100.0, 2),
+                "idle_after_exit": round(t_idle_after_exit / max(1, T_seg - 1) * 100.0, 2),
+                "accounted": round(t_sum_used / max(1, T_seg - 1) * 100.0, 2),
+            },
+            "max_plan_risk_pct": round(max(all_plan_risk_pcts) if all_plan_risk_pcts else 0.0, 4),
+            "over_risk_ratio_pct": round(over_15 / len(all_plan_risk_pcts) * 100.0, 4) if all_plan_risk_pcts else 0.0,
+            "max_plan_pos_pct": round(max(all_plan_pos_pcts + filled_pos_pcts) if (all_plan_pos_pcts or filled_pos_pcts) else 0.0, 4),
+            "over_pos_ratio_pct": round(over_30 / len(all_plan_pos_pcts) * 100.0, 4) if all_plan_pos_pcts else 0.0,
+            "lookahead_checked": lookahead_checked, "lookahead_violations": lookahead_violations,
+            "new_period_holding_violations": new_period_holding_violations,
+            "trades": trades,
+            "daily_eq": [[d, round(daily_eq_map[d], 2)] for d in seg_days],
+        }
+
+
+def _strict_worker(args):
+    (code, name, bars, trade_days, start_date, end_date, param_overrides, kw) = args
+    return run_strict(bars, trade_days, code=code, name=name, start_date=start_date,
+                      end_date=end_date, param_overrides=param_overrides, **kw)
+
+
+def eval_stocks_parallel(items, trade_days, start_date, end_date, param_overrides=None,
+                         workers=8, **kw):
+    """多进程并行跑一组股票（ProcessPool 隔离 PARAMS，安全无全局串扰）。保持输入顺序返回。"""
+    tasks = []
+    for it in items:
+        tasks.append((it["code"], it.get("name", it["code"]), it["bars"], trade_days,
+                      start_date, end_date, param_overrides, kw))
+    if not items:
+        return []
+    if workers <= 1:
+        return [_strict_worker(t) for t in tasks]
+    with multiprocessing.Pool(processes=workers) as pool:
+        out = pool.map(_strict_worker, tasks, chunksize=2)
+    return [r for r in out if r is not None]
 
 
 if __name__ == "__main__":

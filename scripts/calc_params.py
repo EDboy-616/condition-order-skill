@@ -48,6 +48,11 @@ from datetime import date, timedelta
 
 PRICE_TICK = 0.01
 
+
+class CalcError(ValueError):
+    """计算器输入/结构不满足条件（命令行由 main 转为 {"error": msg} + exit 1；内存直调直接抛出）。"""
+
+
 # ── 参数总表（可调常数只在这里改；改完记 CHANGELOG）────────────────────
 # 每次改动 PARAMS 的数值/含义：PARAMS_VERSION +1，并在 CHANGELOG 写一行原因与验收结果。
 PARAMS_VERSION = "dyn-4"
@@ -58,7 +63,18 @@ PARAMS = {
     # 历史回看（根数：250≈1年，750≈3年，1250≈5年）
     "hist_max_bars": 1250,       # 上限：5 年（动态窗口不会超过它）
     "hist_min_bars": 250,        # 下限：1 年（不足则不选窗，走次新股先验收缩）
-    "hist_stability_tol": 0.15,  # 加长一档后 d / m（止损倍数与止盈涨幅）相对变化的容忍线（超过就换更长的窗）
+    "hist_stability_tol": 0.15,  # 加长一档后参考 d / m 相对变化的容忍线（超过就换更长的窗）
+    "hist_ref_q": 50.0,          # 选窗稳定性专用参考分位（与四层实际 stop_q/tp_q 解耦，防止改止盈带动止损跳窗）
+    # 入场/观察/触发结构常数（全部收进总表，筛选只此一处）
+    "min_rr": 1.0,               # 赔率下限（rr 必须 > min_rr）
+    "max_order_dist_pct": 8.0,   # 委托价距现价最大百分比（≤ 该值）
+    "observe_step": 5,           # 观察空仓后多少个交易日复核
+    "pullback_trig_mult": 1.003, # 回踩触发价相对支撑的倍数
+    "breakout_trig_mult": 1.002, # 突破触发价相对 22 日高/现价的倍数
+    "pullback_use_m60_support": True,  # 回踩候选是否纳入 60 分钟摆动低点（dyn-5 将切为 False 保证回测实盘同源）
+    "min_q_samples": 50,         # 止损/止盈分位最小样本数
+    "min_hold_samples": 30,      # 有效期天数分位最小样本数
+    "min_stop_hist_bars": 120,   # 计算自身止损宽度所需最少历史根数
     # 次新股先验（2026-12-30）：全 A 5,062 只 × 4 年本地日线，按 ATR14% 中位五等分档 → 各档中位
     "prior_atr_cuts": [3.18, 3.72, 4.18, 4.71],   # 档位边界（ATR14% 中位，%）
     "prior_d": [2.38, 2.38, 2.36, 2.31, 2.21],     # d 先验（MAE20/ATR 的 q60）
@@ -80,6 +96,10 @@ PARAMS = {
     "hold_wait": 2,
     "hold_lo": 10,
     "hold_hi": 60,
+    # 有效期结构模式：target_mfe（现行到达止盈目标天数分位）| atr_band（3B：固定 ATR 目标波段到达天数，含未到达记 H 天）
+    "hold_mode": "target_mfe",
+    "hold_look_horizon": 30,       # atr_band 模式的观察视野（交易日）
+    "hold_target_atr_mult": 2.0,   # atr_band 模式的参考波段涨幅倍数（× 当日 ATR14）
     # 第 4 层 · 仓位（2026-12-30 复核：默认固定 1.5%，风险预算硬上限 2.5→1.5）
     "risk_pct": 1.5,
     "risk_budget_lo": 0.5,
@@ -96,8 +116,7 @@ def r2(x):
 
 
 def fail(msg):
-    print(json.dumps({"error": msg}, ensure_ascii=False))
-    sys.exit(1)
+    raise CalcError(msg)
 
 
 def need(d, k, ctx):
@@ -120,7 +139,7 @@ def atr_wilder(bars, n=14):
     return atr
 
 
-def stop_width_atr(hist_bars, q=PARAMS["stop_q"], max_bars=PARAMS["hist_max_bars"]):
+def stop_width_atr(hist_bars, q=None, max_bars=None):
     """动态止损宽度（第 1 层）：该股自己的「20 日噪音边界」= 所选历史窗内 MAE20/ATR14 的 q 分位。
 
     MAE20_i = (close_i − min(low[i+1..i+20])) / close_i，再除以当日 ATR14_i；
@@ -129,6 +148,8 @@ def stop_width_atr(hist_bars, q=PARAMS["stop_q"], max_bars=PARAMS["hist_max_bars
     结果按 PARAMS["stop_d_lo"/"stop_d_hi"] 做上下限保护。
     返回 (d_atr, n_samples)：d_atr 是 ATR 倍数；样本 <50 返回 (None, n)。
     """
+    q = float(PARAMS["stop_q"]) if q is None else q
+    max_bars = int(PARAMS["hist_max_bars"]) if max_bars is None else max_bars
     win = int(PARAMS["stop_mae_win"])
     bars = hist_bars[-max_bars:] if hist_bars else []
     n = len(bars)
@@ -154,7 +175,7 @@ def stop_width_atr(hist_bars, q=PARAMS["stop_q"], max_bars=PARAMS["hist_max_bars
             continue
         mn = min(lows[i + 1:i + 1 + win])
         vals.append(max(0.0, (closes[i] - mn) / a))
-    if len(vals) < 50:
+    if len(vals) < int(PARAMS["min_q_samples"]):
         return None, len(vals)
     vals.sort()
     idx = int(round(q / 100.0 * (len(vals) - 1)))
@@ -173,29 +194,34 @@ def dynamic_stop(trigger, atr, hist_bars, q, warnings, prior=None):
         basis = "次新股先验收缩 %.2f×ATR（自身 %s，同档先验 %.2f，权重 %.0f%%）" % (
             d_atr, own, prior["prior_d"], prior["w"] * 100)
         return price_of(trigger - d_atr * atr), d_atr, prior["n_d"], basis
-    if len(hist_bars) < 120:
+    min_hist = int(PARAMS["min_stop_hist_bars"])
+    if len(hist_bars) < min_hist:
         d_atr, n_q = None, 0
     else:
         d_atr, n_q = stop_width_atr(hist_bars, q=q)
     if d_atr is None:
         d_atr = 1.5
-        warnings.append("长历史不足（%d 根 < 120），止损宽度退回 1.5×ATR" % len(hist_bars))
+        warnings.append("长历史不足（%d 根 < %d），止损宽度退回 1.5×ATR" % (len(hist_bars), min_hist))
         basis = "长历史不足，退回 1.5×ATR"
     else:
         basis = "MAE20/ATR %.0f分位 %.2f×ATR（样本 %d）" % (q, d_atr, n_q)
     return price_of(trigger - d_atr * atr), d_atr, n_q, basis
 
 
-def mfe_quantile(hist_bars, q=PARAMS["tp_q"], horizon=PARAMS["tp_horizon"], max_bars=PARAMS["hist_max_bars"]):
+def mfe_quantile(hist_bars, q=None, horizon=None, max_bars=None):
     """止盈目标（第 2 层）：该股自己的「60 日上行空间」= MFE60 的 q 分位。
 
     MFE60_i = max(high[i+1..i+horizon]) / close_i − 1；
     用滑动窗口最大值 O(n)；只取完整窗口（i+horizon ≤ 最后一根，无未来）。
     返回 (m, n_samples)：m 为涨幅小数（0.15 = +15%）；样本 <50 返回 (None, n)。
     """
+    q = float(PARAMS["tp_q"]) if q is None else q
+    horizon = int(PARAMS["tp_horizon"]) if horizon is None else horizon
+    max_bars = int(PARAMS["hist_max_bars"]) if max_bars is None else max_bars
     bars = hist_bars[-max_bars:] if hist_bars else []
     n = len(bars)
-    if n < horizon + 50:
+    min_n = int(PARAMS["min_q_samples"])
+    if n < horizon + min_n:
         return None, max(0, n - horizon)
     highs = [b["high"] for b in bars]
     closes = [b["close"] for b in bars]
@@ -215,7 +241,7 @@ def mfe_quantile(hist_bars, q=PARAMS["tp_q"], horizon=PARAMS["tp_horizon"], max_
     for i in range(n - horizon):
         if closes[i] > 0 and nxt[i] is not None:
             vals.append(nxt[i] / closes[i] - 1.0)
-    if len(vals) < 50:
+    if len(vals) < int(PARAMS["min_q_samples"]):
         return None, len(vals)
     vals.sort()
     idx = int(round(q / 100.0 * (len(vals) - 1)))
@@ -241,15 +267,18 @@ def dynamic_take_profit(trigger, r_unit, hist_bars, q, warnings, prior=None):
     return price_of(trigger * (1.0 + m)), m, n_tp, basis
 
 
-def days_to_hit_quantile(hist_bars, target_pct, q=PARAMS["hold_q"], horizon=PARAMS["tp_horizon"], max_bars=PARAMS["hist_max_bars"]):
+def days_to_hit_quantile(hist_bars, target_pct, q=None, horizon=None, max_bars=None):
     """第 3 层·有效期：该股所选历史窗内「从收盘价出发，首次摸到 +target_pct」所需天数。
 
     只统计 horizon 内摸到 target_pct 的起点（未摸到的起点不计入天数分位）。
     返回 (days, n_hits, n_starts)；样本 <30 返回 (None, n_hits, n_starts)。
     """
+    q = float(PARAMS["hold_q"]) if q is None else q
+    horizon = int(PARAMS["tp_horizon"]) if horizon is None else horizon
+    max_bars = int(PARAMS["hist_max_bars"]) if max_bars is None else max_bars
     bars = hist_bars[-max_bars:] if hist_bars else []
     n = len(bars)
-    if n < horizon + 50 or target_pct is None or target_pct <= 0:
+    if n < horizon + int(PARAMS["min_q_samples"]) or target_pct is None or target_pct <= 0:
         return None, 0, max(0, n - horizon)
     highs = [b["high"] for b in bars]
     closes = [b["close"] for b in bars]
@@ -265,7 +294,7 @@ def days_to_hit_quantile(hist_bars, target_pct, q=PARAMS["hold_q"], horizon=PARA
             if highs[k] >= tgt:
                 days.append(k - i)
                 break
-    if len(days) < 30:
+    if len(days) < int(PARAMS["min_hold_samples"]):
         return None, len(days), starts
     days.sort()
     idx = int(round(q / 100.0 * (len(days) - 1)))
@@ -273,12 +302,66 @@ def days_to_hit_quantile(hist_bars, target_pct, q=PARAMS["hold_q"], horizon=PARA
     return days[idx], len(days), starts
 
 
-def dynamic_hold(hist_bars, target_pct, q=PARAMS["hold_q"], wait=PARAMS["hold_wait"], lo=PARAMS["hold_lo"], hi=PARAMS["hold_hi"], prior=None):
+def days_to_hit_band_quantile(hist_bars, q=None, horizon=None, target_atr_mult=None,
+                              max_bars=None):
+    """第 3 层备选结构（3B·atr_band）：参考 ATR 波段到达天数分位（无幸存者偏差）。
+
+    对每个完整视野起点 i（i+horizon <= 最后一根）：
+      目标价 = close_i + target_atr_mult × ATR14_i；
+      在 i+1..i+horizon 内首次摸到目标价记实际天数 k-i；未摸到统一记为 horizon（观察期末）。
+    全部起点参与排序取 q 分位（未摸到的排在尾端，低分位不被少数慢票拉动，也不剔除未到达样本）。
+    返回 (days, n_hits, n_starts)；样本不足返回 (None, n_hits, n_starts)。
+    """
+    q = float(PARAMS["hold_q"]) if q is None else q
+    max_bars = int(PARAMS["hist_max_bars"]) if max_bars is None else max_bars
+    horizon = int(PARAMS["hold_look_horizon"] if horizon is None else horizon)
+    mult = float(PARAMS["hold_target_atr_mult"] if target_atr_mult is None else target_atr_mult)
+    bars = hist_bars[-max_bars:] if hist_bars else []
+    n = len(bars)
+    if n < horizon + int(PARAMS["min_q_samples"]):
+        return None, 0, max(0, n - horizon)
+    closes = [b["close"] for b in bars]
+    highs = [b["high"] for b in bars]
+    lows = [b["low"] for b in bars]
+    tr = [0.0] * n
+    atr = [0.0] * n
+    for i in range(1, n):
+        tr[i] = max(highs[i] - lows[i], abs(highs[i] - closes[i - 1]), abs(lows[i] - closes[i - 1]))
+        if i == 14:
+            atr[i] = sum(tr[1:15]) / 14.0
+        elif i > 14:
+            atr[i] = (atr[i - 1] * 13.0 + tr[i]) / 14.0
+    days = []
+    n_hits = 0
+    for i in range(15, n - horizon):
+        if atr[i] <= 0:
+            continue
+        tgt = closes[i] + mult * atr[i]
+        hit_d = horizon
+        for k in range(i + 1, i + horizon + 1):
+            if highs[k] >= tgt:
+                hit_d = k - i
+                n_hits += 1
+                break
+        days.append(hit_d)
+    if len(days) < int(PARAMS["min_hold_samples"]):
+        return None, n_hits, len(days)
+    days.sort()
+    idx = int(round(q / 100.0 * (len(days) - 1)))
+    idx = max(0, min(len(days) - 1, idx))
+    return days[idx], n_hits, len(days)
+
+
+def dynamic_hold(hist_bars, target_pct, q=None, wait=None, lo=None, hi=None, prior=None):
     """第 3 层·有效期 = 到达 target_pct（第 2 层止盈涨幅）的 q 分位天数 + 等待缓冲 wait（默认取 PARAMS 的 hold_q / hold_wait）。
 
     返回 (hold_days, basis, target_days, n_hits, n_starts)；数据不足时 hold_days=None。
     传 prior（次新股先验收缩结果）时直接用收缩后的目标天数。
     """
+    q = float(PARAMS["hold_q"]) if q is None else q
+    wait = int(PARAMS["hold_wait"]) if wait is None else wait
+    lo = int(PARAMS["hold_lo"]) if lo is None else lo
+    hi = int(PARAMS["hold_hi"]) if hi is None else hi
     if prior is not None:
         days = prior["hold"]
         h = int(round(days)) + int(wait)
@@ -286,6 +369,16 @@ def dynamic_hold(hist_bars, target_pct, q=PARAMS["hold_q"], wait=PARAMS["hold_wa
         basis = "次新股先验：到达止盈目标约 %.0f 日 + 等待 %d 日（同档先验 %d 日，权重 %.0f%%）" % (
             days, int(wait), prior["prior_hold"], prior["w"] * 100)
         return h, basis, round(days, 1), prior.get("n_hits", 0), prior.get("n_hold", 0)
+    if PARAMS.get("hold_mode", "target_mfe") == "atr_band":
+        days, n_hits, n_starts = days_to_hit_band_quantile(hist_bars, q=q)
+        if days is None:
+            basis = "波段到达天数样本不足（%d），有效期改用旧公式" % n_starts
+            return None, basis, None, n_hits, n_starts
+        h = max(int(lo), min(int(hi), int(round(days)) + int(wait)))
+        basis = "波段到达天数（%g×ATR口径，含未达记%d日）%s %d 日 + 等待 %d 日（样本 %d）" % (
+            float(PARAMS["hold_target_atr_mult"]), int(PARAMS["hold_look_horizon"]),
+            ("中位" if abs(q - 50) < 1e-9 else "%g分位" % q), days, int(wait), n_starts)
+        return h, basis, days, n_hits, n_starts
     days, n_hits, n_starts = days_to_hit_quantile(hist_bars, target_pct, q=q)
     if days is None:
         basis = "到达止盈目标样本不足（%d/%d），有效期改用旧公式" % (n_hits, n_starts)
@@ -298,19 +391,12 @@ def dynamic_hold(hist_bars, target_pct, q=PARAMS["hold_q"], wait=PARAMS["hold_wa
 
 
 def dynamic_hist_window(hist_bars, stop_q=None, tp_q=None):
-    """动态回看窗口（2026-12-30）：三层共用的历史长度不写死，由数据自己定。
+    """动态回看窗口：三层共用历史长度由数据定，但选窗判据与四层实际分位解耦。
 
-    规则：
-      1) 上限 PARAMS["hist_max_bars"]（1250≈5年），下限 PARAMS["hist_min_bars"]（250≈1年）；
-      2) 候选窗从短到长：250、500、750、1000、可用上限（封顶 1250）；
-         每档算一组 d（止损宽度）与 m（止盈空间）；
-         若「再加长一档」后 d 与 m 的相对变化都 ≤ PARAMS["hist_stability_tol"]（默认 15%），
-         就认为这档样本已经够用，选它；
-      3) 一直加长到顶还在变 → 用最长可用窗，stable=False（提示窗口还在漂）。
-    返回 (窗口内的 bars, info)；info 含 available_bars / window_bars / stable / max_diff_pct / tried。
+    规则：候选窗从短到长（步长 250，封顶 hist_max_bars）；每档用固定参考分位 hist_ref_q（默认 50）
+    算参考 d 与 m，「再加长一档」后相对变化都 ≤ hist_stability_tol（15%）即选该档。
+    选窗过程不使用传入的 stop_q / tp_q，保证封闭调参只改单层分位时不会连带改变窗口和另一层数值。
     """
-    stop_q = PARAMS["stop_q"] if stop_q is None else stop_q
-    tp_q = PARAMS["tp_q"] if tp_q is None else tp_q
     hist_bars = hist_bars or []
     n_av = len(hist_bars)
     lo = int(PARAMS["hist_min_bars"])
@@ -329,11 +415,12 @@ def dynamic_hist_window(hist_bars, stop_q=None, tp_q=None):
     if not cands or cands[-1] != capn:
         cands.append(capn)
 
+    ref_q = float(PARAMS["hist_ref_q"])
     est = []
     for w in cands:
         seg = hist_bars[-w:]
-        d, _n_d = stop_width_atr(seg, q=stop_q)
-        m, _n_m = mfe_quantile(seg, q=tp_q)
+        d, _n_d = stop_width_atr(seg, q=ref_q)
+        m, _n_m = mfe_quantile(seg, q=ref_q)
         est.append((d, m) if (d is not None and m is not None) else None)
 
     for i in range(len(cands) - 1):
@@ -412,11 +499,14 @@ def prior_shrink(hist_bars, stop_q=None, tp_q=None, hold_q=None):
     ph = float(PARAMS["prior_hold"][bucket])
     n = len(hist_bars)
     w = n / (n + float(PARAMS["prior_k"]))
-    own_d, nd = stop_width_atr(hist_bars, q=stop_q) if n >= 120 else (None, 0)
+    own_d, nd = stop_width_atr(hist_bars, q=stop_q) if n >= int(PARAMS["min_stop_hist_bars"]) else (None, 0)
     own_m, nm = mfe_quantile(hist_bars, q=tp_q)
     d = pd if own_d is None else w * own_d + (1.0 - w) * pd
     m = pm if own_m is None else w * own_m + (1.0 - w) * pm
-    days, nh, ns = days_to_hit_quantile(hist_bars, m, q=hold_q)
+    if PARAMS.get("hold_mode", "target_mfe") == "atr_band":
+        days, nh, ns = days_to_hit_band_quantile(hist_bars, q=hold_q)
+    else:
+        days, nh, ns = days_to_hit_quantile(hist_bars, m, q=hold_q)
     h = ph if days is None else w * days + (1.0 - w) * ph
     return {"bucket": bucket, "atr_pct": ap, "w": w, "d": d, "tp": m, "hold": h,
             "own_d": own_d, "own_tp": own_m, "own_hold": days,
@@ -585,7 +675,7 @@ def build_common(daily, m60, atr, last, long_bars=None):
     }
 
 
-def dynamic_risk_budget(risk_pct, rr, lo=PARAMS["risk_budget_lo"], hi=PARAMS["risk_budget_hi"]):
+def dynamic_risk_budget(risk_pct, rr, lo=None, hi=None):
     """第 4 层·仓位（可选 dynamic 模式，2026-12-30 复核）：风险预算随赔率浮动，但不得超过硬上限。
 
     rr = (止盈 − 触发) ÷ (触发 − 止损)；默认 risk_pct=1.5、hi=1.5 时：
@@ -594,6 +684,8 @@ def dynamic_risk_budget(risk_pct, rr, lo=PARAMS["risk_budget_lo"], hi=PARAMS["ri
     默认已改为固定 1.5%（见 fixed 分支），dynamic 仅作可选模式且受 1.5% 硬上限约束。
     返回 (风险预算%, 说明文字)。
     """
+    lo = float(PARAMS["risk_budget_lo"]) if lo is None else lo
+    hi = float(PARAMS["risk_budget_hi"]) if hi is None else hi
     if rr is None or rr <= 0:
         return lo, "赔率不可用，风险预算取下限 %.1f%%" % lo
     raw = 2.0 * risk_pct * (1.0 - 1.0 / rr)
@@ -662,12 +754,7 @@ def vol_ratio(bars, n=5):
     return bars[-1].get("volume", 0) / avg
 
 
-def main():
-    if len(sys.argv) < 2:
-        fail("用法: python calc_params.py input.json")
-    with open(sys.argv[1], "r", encoding="utf-8") as f:
-        d = json.load(f)
-
+def calc_dict(d):
     code = need(d, "code", "股票代码")
     mode = need(d, "mode", "breakout / pullback / protect")
     equity = float(need(d, "equity", "账户权益"))
@@ -773,7 +860,7 @@ def main():
         if last > platform_top * 1.02:
             warnings.append("现价已高于 22 日高点 2%% 以上，此处追突破性价比低，建议改回踩模式")
         base = max(platform_top, last)
-        trigger = price_of(base * 1.002)
+        trigger = price_of(base * float(PARAMS["breakout_trig_mult"]))
         if trigger - base < PRICE_TICK:
             trigger = price_of(base + PRICE_TICK)
         order_price = price_of(trigger * 1.003)
@@ -809,15 +896,16 @@ def main():
                 cands.append((label, price_of(val)))
         if s["high22"] < last * 0.999 and s["high22"] > last * 0.9:
             cands.append(("前高转支撑", price_of(s["high22"])))
-        for v in s["m60_swing_lows"]:
-            if v < last * 0.999:
-                cands.append(("60分钟前低", price_of(v)))
+        if PARAMS.get("pullback_use_m60_support", True):
+            for v in s["m60_swing_lows"]:
+                if v < last * 0.999:
+                    cands.append(("60分钟前低", price_of(v)))
         if not cands:
             fail("现价下方未找到有效支撑位，不具备回踩接货条件（建议观望）")
 
         cands.sort(key=lambda x: x[1], reverse=True)
         sup_label, support = cands[0]
-        trigger = price_of(support * 1.003)
+        trigger = price_of(support * float(PARAMS["pullback_trig_mult"]))
         if trigger >= last:
             trigger = price_of(last * 0.998)
         order_price = price_of(trigger)
@@ -1103,8 +1191,7 @@ def main():
                 "除权除息：持仓期间如发生分红送转，成本价与边界需按除权价重设",
             ],
         }
-        print(json.dumps(out, ensure_ascii=False, indent=2))
-        return
+        return out
 
     else:
         fail("mode 仅支持 breakout / pullback / protect / swing_t，收到: %s" % mode)
@@ -1128,23 +1215,27 @@ def main():
             warnings.append(hold_basis)
             tgt_pct = abs(tp - last) / last * 100 if tp else (s["atr_pct"] or 3) * 2
             hd2, basis2, _hit = auto_hold_days(tgt_pct, s["atr_pct"], daily_long, "up", 10, 60)
+            lo_h = int(PARAMS["hold_lo"])
+            hi_h = int(PARAMS["hold_hi"])
             if hd2:
-                hold_days = hd2
+                hold_days = max(lo_h, min(hi_h, hd2))
                 hold_basis = basis2
             else:
-                hold_days = 20
+                hold_days = max(lo_h, min(hi_h, 20))
                 hold_basis = "长历史不足，默认 20 日"
         else:
             hold_days = hd
         plan["hold_days"] = hold_days
 
     if mode != "protect":
-        # 建仓粗筛：赔率 rr = (止盈 − 触发) / (触发 − 止损) 必须 > 1（不假设止盈胜率为 50%）
-        if rr <= 1.0:
-            warnings.append("赔率 %.2f ≤ 1.0（赔率不大于 1，粗筛不过），建议放弃该笔" % rr)
-        dist = (order_price / last - 1) * 100
-        if dist > 8:
-            warnings.append("委托价距现价 %.1f%%，触发概率低且追高风险大，不建议执行" % dist)
+        # 建仓粗筛：赔率 rr = (止盈 − 触发) / (触发 − 止损) 必须 > min_rr
+        min_rr = float(PARAMS["min_rr"])
+        if rr <= min_rr:
+            warnings.append("赔率 %.2f ≤ %.2f（赔率不大于下限，粗筛不过），建议放弃该笔" % (rr, min_rr))
+        dist = round((order_price / last - 1) * 100, 4)
+        max_dist = float(PARAMS["max_order_dist_pct"])
+        if dist > max_dist:
+            warnings.append("委托价距现价 %.1f%% 超过 %.1f%% 上限，触发概率低，不建议执行" % (dist, max_dist))
 
     if mode == "protect":
         ref = plan["entry"]
@@ -1247,6 +1338,55 @@ def main():
             "除权除息：持仓期间如发生分红送转，需按除权价重设条件单",
         ],
     }
+    _ev = evaluate_plan(out, last)
+    out["executable"] = _ev["ok"]
+    out["exec_reasons"] = _ev["reasons"]
+    return out
+
+
+
+def evaluate_plan(out, last=None):
+    """建仓方案统一可执行判断（实盘、参数包、回测共用同一入口，不重复写门槛）。"""
+    plan = out.get("plan") or {}
+    m = out.get("metrics") or {}
+    warns = out.get("warnings") or []
+    reasons = []
+    trig = plan.get("trigger")
+    stop = plan.get("stop")
+    tp = plan.get("take_profit")
+    shares = plan.get("shares") or 0
+    if not trig or stop is None or not tp or shares <= 0:
+        return {"ok": False, "score": -9.0, "rr": None, "dist_pct": None, "reasons": ["无有效价位或股数为0"]}
+    rr = m.get("risk_reward")
+    if rr is None:
+        return {"ok": False, "score": -9.0, "rr": None, "dist_pct": None, "reasons": ["无赔率"]}
+    ref_last = last if last is not None else out.get("last")
+    op = plan.get("order_price")
+    dist = round((op / ref_last - 1) * 100, 4) if (op and ref_last) else 0.0
+    min_rr = float(PARAMS["min_rr"])
+    max_dist = float(PARAMS["max_order_dist_pct"])
+    if rr <= min_rr:
+        reasons.append("赔率 %.2f ≤ %.2f" % (rr, min_rr))
+    if dist > max_dist:
+        reasons.append("委托价距现价 %.1f%% 超 %.1f%%" % (dist, max_dist))
+    for w in warns:
+        if ("建议放弃" in w) or ("不建议执行" in w) or ("不成立" in w):
+            reasons.append(w)
+    ok = not reasons
+    score = 0.5 * rr - 0.5
+    return {"ok": ok, "score": score, "rr": rr, "dist_pct": round(dist, 2), "reasons": reasons}
+
+
+def main():
+    if len(sys.argv) < 2:
+        fail("用法: python calc_params.py input.json")
+    with open(sys.argv[1], "r", encoding="utf-8") as f:
+        d = json.load(f)
+    try:
+        out = calc_dict(d)
+    except CalcError as e:
+        print(json.dumps({"error": str(e)}, ensure_ascii=False))
+        sys.exit(1)
     print(json.dumps(out, ensure_ascii=False, indent=2))
 
 

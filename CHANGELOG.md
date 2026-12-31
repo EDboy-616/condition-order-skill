@@ -1,5 +1,22 @@
 # 更新记录
 
+## dyn-5 地基改造（M1 工程底座，选窗解耦/参数入表/筛选单源/严格回测引擎；策略版本号仍 dyn-4，2026-12-31，workdev）
+
+- 背景：dyn-5 专项重构的工程底座先行，不在本步调策略超参数；策略版本号 `PARAMS_VERSION` 暂保持 **`dyn-4`**（待 dyn-5 候选在设计段封闭调参冻结后再切为 `dyn-5`）。
+- `scripts/calc_params.py`：
+  - 抽出内存纯函数 `calc_dict(d)`（不读文件、不打印），`main()` 仅读入 JSON、调用 `calc_dict` 并打印；新增 `CalcError(ValueError)` 异常，`main()` 捕获后照旧输出 `{"error": msg}` 并 `sys.exit(1)`，命令行行为与输出字段兼容（建仓输出额外带 `executable` / `exec_reasons` 两键）。
+  - 新增统一筛选入口 `evaluate_plan(out, last=None)`：赔率 `> min_rr`、委托价距现价 `dist_pct`（保留 4 位小数消除浮点误差）`<= max_order_dist_pct`、warnings 不含「建议放弃 / 不建议执行 / 不成立」、价位与股数有效；`backtest.py` 的 `evaluate` 改为直接委托它，消除实盘与回测两套门槛各写一份的问题。
+  - 硬编码常数全部收进 `PARAMS`（默认值等于原写死值）：`min_rr=1.0`、`max_order_dist_pct=8.0`、`observe_step=5`、`pullback_trig_mult=1.003`、`breakout_trig_mult=1.002`、`pullback_use_m60_support=True`、`min_q_samples=50`、`min_hold_samples=30`、`min_stop_hist_bars=120`。
+  - **选窗与四层分位解耦**：`dynamic_hist_window` 内用固定参考分位 `PARAMS["hist_ref_q"]`（默认 `50.0`）算参考 d/m 稳定性判据，不再随 `stop_q` / `tp_q` 变动，消除“改止盈分位连带选窗跳变、进而改止损倍数”的跨层暗串（因此默认选窗可能与旧耦合口径不同，属有意地基修正）。
+  - 修复函数默认参数在 import 时绑定 `PARAMS` 导致 `temp_params` 覆盖 `lo/hi/q/wait` 等不生效的问题：涉及 `stop_width_atr`、`mfe_quantile`、`days_to_hit_quantile`、`days_to_hit_band_quantile`、`dynamic_hold`、`dynamic_risk_budget` 全部改为运行时读 `PARAMS`；自动有效期回退分支也统一受 `[hold_lo, hold_hi]` 护栏约束。
+  - 新增第 3 层备选算法 `hold_mode`：`"target_mfe"`（默认，现行口径不变）或 `"atr_band"`（3B：`days_to_hit_band_quantile`，以 `close + hold_target_atr_mult×ATR14` 为参考波段目标、观察视野 `hold_look_horizon`（默认 30）天，未摸到的起点统一记 H 天，消除只统计摸到者的幸存者偏差；`prior_shrink` 同步按 `hold_mode` 取同口径天数）。
+- `scripts/backtest.py`：
+  - `call_calc` 改为进程内直调 `CP.calc_dict`（去掉临时文件与子进程/伪 stdout 重定向开销），抛 `ValueError` 语义不变。
+  - 新增严格回测引擎 `run_strict(...)`（独立于旧 `main()`，旧入口保留）：真现金账户复利（初始 50 万，精确佣金/最低 5 元/印花税/过户费）、买卖各 0.1% 滑点（可调）、真实交易日历到期（停牌有效期照算；到期日停牌或一字跌停无法卖顺延，实际平仓日 > `end_date` 整期丢弃）、段末封口（`d_exp > end_date` 整期丢弃）、一字涨停不可买/一字跌停不可卖（`precheck.limit_pct`）、逐日可交易性门槛（close≥1 元、20 日日均成交额达 G4 门槛，未过按观察处理）、下一次出卡不早于实际平仓日（新周期 100% 空仓）、逐日收盘账户权益盯市算最大回撤、年均成交笔数按 244 交易日/年、时间桶占比与逐笔明细输出、多进程并行 `eval_stocks_parallel`（子进程隔离 `PARAMS`）与 `temp_params` 上下文管理器。
+- 封闭测试（合成数据 + 固定随机种子，零网络、零真实旧票数据，共三阶段 16 组全部通过）：
+  - 内存直调与命令行 4 模式输出完全一致；选窗解耦断言通过；门槛单源与 `temp_params` 退出恢复通过；3B 分位单调与全起点计数通过；手算费用/滑点与 `pnl=14567.93` 分毫不差、T+1 成交当日不可卖、止盈后空仓到 `d_exp` 再出卡、一字板禁买卖、段末封口超段丢弃通过；无未来函数金标准（篡改截断点之后全部价格与成交额，结果逐字节不变）通过；全参数真生效（护栏固定 [6,6]/[15,15] 实测 `hold_days` 恒等于设定值）通过；多进程与串行完全一致。
+- 未改正式默认策略参数数值，未打开任何盲测数据；未 push。
+
 ## 代码旧标签清理（不改策略数值，2026-12-31，workdev）
 
 - 范围：`scripts/calc_params.py`、`scripts/backtest.py` 的旧变量名 / 参数名 / 注释 / basis 与 warnings 文案，以及 `README.md`、`SKILL.md`、`references/backtest-method.md` 中未标版本的现行规则描述。历史章节与历史日志原样保留。
