@@ -15,10 +15,7 @@ git switch workdev
 git pull --ff-only origin workdev
 
 # 如果要跑/改 dyn-6 实验代码，新建一个本地开发分支指向实验标签（推荐，方便直接在本地 commit）：
-git switch -c dyn6-exp origin/dyn6-exp
-# 或更简单（已推送远程分支 dyn6-exp）：git switch dyn6-exp
-# 注意：v1.3.0-dyn6-exp 是 annotated tag，若上面提示找不到 origin/v1.3.0-dyn6-exp 分支名，直接用标签名：
-# git switch -c workdev-dyn6-exp v1.3.0-dyn6-exp
+git switch dyn6-exp
 ```
 
 - 只想日常出稳定参数包：留在 `workdev`（策略代码就是 dyn-5 稳定版）。
