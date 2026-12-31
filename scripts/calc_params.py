@@ -117,6 +117,16 @@ PARAMS = {
     "max_pos_pct": 30.0,  # 单票仓位上限%（固定30）
 }
 
+# ── 参数档位（不改默认 PARAMS；2026-12-31 第 2 轮）────────────────────────
+# conservative = S02「保守档」：只把第 2 层止盈目标兑现率 0.35 → 0.45，其它沿用 dyn-6 默认。
+# 合成盲测（r2_blind 560 只，2026-12-31）：weak −0.54 → +0.11、worst_mdd 6.29 → 3.67、
+# ann 7.82 → 4.07 笔/年、strong 3.30 → 1.84（强行情少赚近半，故只当保守档、不设默认）。
+# 用法：backtest.temp_params(calc_params.PARAM_PROFILES["conservative"]) 或
+#       backtest.run_strict(..., param_overrides=calc_params.PARAM_PROFILES["conservative"])
+PARAM_PROFILES = {
+    "conservative": {"tp_target_prob": 0.45},
+}
+
 STRUCT_WIN = PARAMS["struct_win"]  # 结构窗口：22 个交易日 ≈ 1 个月（2026-12-30 从 20 改为 22）
 
 

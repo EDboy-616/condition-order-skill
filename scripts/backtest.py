@@ -56,9 +56,12 @@ TRANSFER = 0.00001
 # 到期平仓时刻：到期日 14:50 主动平仓；回测只有日线，价格用到期日收盘价近似
 EXPIRY_FLAT_TIME = "14:50"
 
+# 2026-12-31 第 2 轮 E08（dyn6-exp）：入场只保留「回踩」一条腿，去掉「突破」。
+# 依据（纯合成测试台 v2c，14 类情景）：full / blind1 / blind2 三块面板逐票配对
+# t = 3.61 / 5.33 / 3.55（每只票 3 年 +0.19～0.29pp）；突破腿只占约 3% 成交但系统性偏亏。
+# 突破的 mode 分支（calc_params / sim_core）保留不动，只是不再进候选枚举。
 RULES = [
     ("pullback", "pullback"),
-    ("breakout", "breakout"),
 ]
 RULE_CN = {
     "pullback": "回踩",
@@ -384,7 +387,7 @@ def main():
     ap.add_argument("--out-dir", default="回测报告")
     ap.add_argument("--tag", default=None)
     ap.add_argument("--rules", default=None,
-                    help="逗号分隔规则名（pullback,breakout），缺省两套全跑；参数包「同卡规则」重放用")
+                    help="逗号分隔规则名（第 2 轮 E08 起只剩 pullback；breakout 已移出 RULES），缺省跑全部可用规则；参数包「同卡规则」重放用")
     ap.add_argument("--no-write", action="store_true")
     a = ap.parse_args()
     rules = RULES

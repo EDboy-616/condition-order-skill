@@ -1,5 +1,19 @@
 # 更新记录
 
+## dyn-6 第 2 轮（纯合成测试台 v2c 边测边改）落地：入场只做回踩（E08）+ 增设「保守档」S02（2026-12-31，dyn6-exp 本地）
+
+- 依据与过程：`.workbuddy/dyn6_train/round2/report_round2.md`（gitignored）。第 2 轮先把合成测试台修到「不送钱」（v2a / v2b 基线 mean_med 1.52 / 1.05 偏正 → 回炉；v2c 基线 mean_med 0.18、weak −0.62；纯 GBM 旁证 mean −0.95%），再按预注册的四条尺子（保本 weak_med≥0 且 worst_mdd≤7 / 多赚 strong_med>基线 / 提频 mean_ann≥3 / 底线 violated=0）动两刀 + 一次合并探路。
+- 落地① 入场层（第 2 刀）：`scripts/backtest.py` 的 `RULES` 去掉 `breakout`，只留 `("pullback", "pullback")`（= E08「只做回踩」；`calc_params` / `sim_core` 的 breakout 分支保留不动，只是不再进候选枚举）。证据（三块独立面板，同方向复现）：
+  - full 560 只：w3 −1.26→−0.90，mean_med 0.18→0.44，weak −0.62→0.00，strong 0.79→1.37，worst_mdd 6.19→5.82；逐票配对 mean +0.194pp，t=3.61；
+  - blind1 560 只：w3 −1.74→−1.34，mean_med 0.59→0.72，weak −0.54→−0.21，strong 3.30→3.56，worst_mdd 6.29→6.13；配对 +0.288pp，t=5.33；
+  - 全新 blind2 560 只（seed 790000）：w3 −1.16→−1.14，mean_med 0.16→0.28，weak −0.81→−0.80，strong 1.63→1.95，worst_mdd 6.03 持平；配对 +0.209pp，t=3.55。
+  - 幅度很小（每票 3 年 +0.19～0.29pp；突破腿只占约 3% 成交，但被去掉的这批系统性偏亏）；弱行情仍小亏（保本尺子未过）。
+- 落地② 档位（第 1 刀）：`scripts/calc_params.py` 新增 `PARAM_PROFILES = {"conservative": {"tp_target_prob": 0.45}}`（= S02「保守档」；不改默认 PARAMS，用法 `backtest.temp_params(calc_params.PARAM_PROFILES["conservative"])` 或 `run_strict(..., param_overrides=...)`）。依据（blind1 560 只）：weak −0.54→+0.11、worst_mdd 6.29→3.67、mean_ann 7.82→4.07 笔/年，但 strong 3.30→1.84、mean_med 0.59→0.21、胜率几乎不变（23.97→24.50）→ 只是保守档，不设默认。
+- 否决：S02 + E08 叠加（C01）在全新 blind2 不成立（strong 0.69<1.63、weak −0.21<0）→ 不采用；「只做突破」几乎不出单（ann 0.45、胜率 2.42%）→ 否；tp 0.50 / 0.55 频率不足门槛 → 否；单笔风险 1.5% 未动（1.8% 用户明确先不动）。
+- 默认未改：`PARAMS` 数值与 `PARAMS_VERSION="dyn-6"` 未变（规范化 PARAMS SHA256 仍 `8e2c015ed1fc2da5c22a0c1099ab6d07a2930421676e6871dfa2631b57493a09`）；`workdev` 未动；未 push。
+- 自检：回测内核 `lookahead_violations` 全 0；blind1 被看过两次 → 另造从未用过的 blind2 复验（E08 复现、C01 不成立）；合成 ≠ 真实，真实行情尚未抽查（等候选稳定后全新随机一次性小抽，不据此调参）。
+- 回归：改后代码在 r2_screen 112 只（无 overrides）复跑 = E08 原结果（w3 −2.13 / mean_med 0.73 / weak 2.01 / strong 2.37 / mean_ann 7.34 / worst_mdd 7.17，一致）。
+
 ## dyn-6 实验版随机抽样样例记录（不改策略代码，2026-12-31，本地 dyn6-exp 分支）
 
 - 在不改 dyn-6 任何代码/参数的前提下（分支 `dyn6-exp`，HEAD `6917359`，`PARAMS_VERSION="dyn-6"`），做了 3 轮全 A 新鲜随机抽样 + 1 只用户点名票，走 `fetch_data → precheck → calc_params → backtest.py（同卡、一期一卡）→ 参数包 HTML + 顾问底稿` 正式链路，记录见 `references/dyn6_random_sample_log.md`。
