@@ -195,6 +195,8 @@ def fetch_quote(code):
 # ---------------------------------------------------------------- baostock（备用，可选）
 def _try_baostock():
     try:
+        import socket
+        socket.setdefaulttimeout(15)  # 防 socket 无超时死等
         import baostock as bs
         return bs
     except Exception:      # noqa
@@ -206,7 +208,10 @@ def baostock_daily(code, beg, end):
     if bs is None:
         return None
     bcode = ("sh." if code.startswith("sh") else "sz." if code.startswith("sz") else "bj.") + code[2:]
-    lg = bs.login()
+    try:
+        lg = bs.login()
+    except Exception:
+        return None
     if lg.error_code != "0":
         return None
     try:
@@ -214,13 +219,24 @@ def baostock_daily(code, beg, end):
             bcode, "date,open,high,low,close,volume", start_date=beg.isoformat(),
             end_date=end.isoformat(), frequency="d", adjustflag="2")
         out = []
+        is_kc = code.startswith(("sh688", "sh689"))
         while rs.error_code == "0" and rs.next():
             r = rs.get_row_data()
+            if not r[4] or not r[1]:
+                continue
+            v = float(r[5]) if r[5] else 0.0  # baostock volume 原始单位为股
+            # 与腾讯 volume 口径对齐（供 precheck.volume_to_shares 使用）：科创板存股，其他板块存手
             out.append({"date": r[0], "open": float(r[1]), "high": float(r[2]),
-                        "low": float(r[3]), "close": float(r[4]), "volume": float(r[5])})
+                        "low": float(r[3]), "close": float(r[4]),
+                        "volume": v if is_kc else v / 100.0})
         return out or None
+    except Exception:
+        return None
     finally:
-        bs.logout()
+        try:
+            bs.logout()
+        except Exception:
+            pass
 
 
 def baostock_m60(code, as_of=None):

@@ -434,7 +434,7 @@ def main():
         sys.exit(1)
 
     warm = 21  # 22 根窗口含当天
-    OBSERVE_STEP = 5   # 观察（无方案）→ 5 个交易日后复核，与复核日同节奏
+    OBSERVE_STEP = int(CP.PARAMS.get("observe_step", 5))   # 观察（无方案）后复核间隔，统一读 PARAMS["observe_step"]
     trades = []        # 一期一条（未触发的期也记）
     per_rule_rows = {k: [] for k, _ in RULES}
     per_rule_plans = {k: 0 for k, _ in RULES}
@@ -453,6 +453,7 @@ def main():
             "quote": {"last": last},
             "daily": {"nodes": list(reversed(daily_win))},
             "daily_long": {"nodes": list(reversed(daily_long))},
+            "daily_hist": {"nodes": list(reversed(daily_long))},
             "trade_days": dates,
             "m60": {"nodes": list(reversed(synth_m60(daily_long))) if use_proxy else []},
         }
@@ -635,6 +636,7 @@ def run_strict(bars, trade_days, code="", name="", start_date=None, end_date=Non
         price_floor = float(PC.PRICE_FLOOR)
 
         cash = float(init_equity)
+        cur_hold_shares = 0
         daily_eq_map = {}
         trades = []
         period_count = 0
@@ -680,6 +682,8 @@ def run_strict(bars, trade_days, code="", name="", start_date=None, end_date=Non
             cur_date = None
 
         while cur_date is not None and cur_date <= end_date:
+            if cur_hold_shares != 0:
+                new_period_holding_violations += 1
             i = bidx[cur_date]
             daily_hist = bars_f[:i + 1]
             daily_win = bars_f[max(0, i - 21):i + 1]
@@ -820,6 +824,8 @@ def run_strict(bars, trade_days, code="", name="", start_date=None, end_date=Non
                 cash_after_buy = cash - cost
                 break
 
+            if filled:
+                cur_hold_shares = fill_shares
             period_count += 1
             plan_holds_all.append(hd)
             if hd >= hold_hi:
@@ -894,6 +900,7 @@ def run_strict(bars, trade_days, code="", name="", start_date=None, end_date=Non
                     hold_eq_hi -= 1
                 if hd == 15:
                     hold_eq_15 -= 1
+                cur_hold_shares = 0
                 # 回滚本笔刚累计的计划风险记录（与 period_count 对齐）
                 if all_plan_risk_pcts:
                     all_plan_risk_pcts.pop()
@@ -948,6 +955,7 @@ def run_strict(bars, trade_days, code="", name="", start_date=None, end_date=Non
             t_idle_after_exit += max(0, r_end - start3)
 
             cash = cash_new
+            cur_hold_shares = 0
             trades.append({
                 "signal_date": cur_date, "fill_date": fill_date, "exit_date": exit_date,
                 "rule": rk, "pnl": round(pnl, 2), "ret_pct": pnl / buy_cost * 100.0 if buy_cost else 0.0,

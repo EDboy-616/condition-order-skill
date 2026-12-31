@@ -14,7 +14,8 @@
 
 ## 版本与存档点（Git 标签）
 
-- **`dyn-4`（当前开发版，2026-12-30，workdev 本地）**：`PARAMS_VERSION="dyn-4"`（第 1 层止损 `q60(MAE20/ATR14)` 不动；第 2 层止盈 `q55(MFE60)`；第 3 层有效期到达止盈目标的 30 分位天数 + 2 日等待；回踩候选仅在现价站上 MA20 时执行；第 4 层固定单笔风险 1.5% + 单票上限 30% 不动）。保留段盲测相对 dyn-3：平均总收益 `+0.67% → +1.35%`、平均最大回撤 `-5.23% → -4.31%`、2026 弱行情 `-0.88% → +0.05%`。
+- **`dyn-5`（当前开发版，2026-12-31，workdev 本地，参数逐层封闭调参定稿）**：`PARAMS_VERSION="dyn-5"`（第 1 层止损 `q60(MAE20/ATR14)`、第 4 层固定单笔风险 1.5% + 单票上限 30% 不动；第 2 层止盈 `tp_q` 55→**`q60(MFE60)`**；第 3 层有效期改为 **3B 波段到达天数口径**（20 日视野摸到 `2.4×ATR` 的天数，未摸到记 20 天）取 `35` 分位 + `1` 日等待，clamp **[5, 15]**；回踩坚持纯日线支撑、保留站上 MA20 资格，观察复核间隔 `observe_step` 5→**2**；先验表改用设计票 2018–2020 早段重估消除全局前视，选窗与四层分位解耦）。
+- **`dyn-4`（上一开发版存档）**：`PARAMS_VERSION="dyn-4"`（止盈 `q55(MFE60)`、有效期到达目标 30 分位天数 + 2 日等待 clamp 10–60，回踩须站上 MA20）。历史保留段数字见 `CHANGELOG.md` 历史条目。
 - **`v1.0.0-dyn3`（上一存档点，2026-12-30）**：四层动态参数定稿版，`PARAMS_VERSION="dyn-3"`（止损 `q60(MAE20/ATR14)`、止盈 `q50(MFE60)`、有效期到达中位+3 日、固定单笔风险 1.5% + 单票上限 30%），含全新随机验收、展示/参数包文案同步与代码审计修复。需要回到这个存档点用 `git checkout v1.0.0-dyn3`（或 `git switch -c 新分支 v1.0.0-dyn3`）。
 - **`v0.1.0-demo`（最初 Demo 基线，2026-12-22）**：指向 `c94cdab`（Merge PR #2，对外展示 v1.24 那一版），只作为最初演示版回退点，不再往上面加开发提交。
 - **分支说明**：`workdev` 是当前开发分支（本地提交，领先 `origin/workdev`）；`main` / `origin/main` 当前 `09d5971`（2026-12-30 Merge PR #3，已混入早期动态开发，不是最纯的旧 Demo；要回最初 Demo 请用 `v0.1.0-demo` 标签）。
@@ -154,7 +155,7 @@ python scripts/install.py --agent workbuddy --dry-run
 > [!NOTE]
 > 数据源：`python scripts/fetch_data.py --code sh600887 --as-of YYYY-MM-DD` 一键取数——**主力**为腾讯前复权日线 + 60 分钟 + 新浪实时报价（免费、免注册、纯标准库）；**备用**为 baostock（自动兜底）、eltdx、akshare 腾讯/新浪函数、东财 push2 快照；**东财 push2his K 线已被限流，不作主源**。分级与实测记录见 `references/pack-data-pipeline.md` 第二节。前复权（`qfq`）日线 22 根 + 长历史 120 根 + 60 分钟线，**禁止 hfq**，盘中取 23 根并剔除未收盘那根。
 >
-> 有效期（2026-12-30 第 3 层，dyn-4）：在动态选出的历史窗里（`dynamic_hist_window()`：250→1250 根逐档，加长一档变化 ≤15% 即停；`daily_hist` 传近 5 年全量）统计「从任意起点走到止盈目标（m55）」所需交易日的 30 分位天数（只取 60 日内摸到的起点），再加 2 个交易日等待触发缓冲，clamp [10, 60]，最后按真实交易日历换算到期日；样本 <30 退回旧公式。回踩候选另要求信号日现价（收盘）站上 MA20（`pullback_above_ma20`），突破候选不变；止盈目标用 MFE60 的 55 分位（`tp_q=55`）。
+> 有效期（2026-12-31 第 3 层，dyn-5）：采用 3B 波段到达天数口径（`hold_mode="atr_band"`），在动态选出的历史窗（`dynamic_hist_window()`：250→1250 根逐档，加长一档固定参考分位 `hist_ref_q=50` 的 d 与 m 变化 ≤15% 即停，选窗与 `tp_q/stop_q` 解耦；`daily_hist` 传近 5 年全量）里统计「20 个交易日视野内首次摸到 `收盘价+2.4×ATR14` 的天数（未摸到记 20 天）」的 35 分位（`hold_q=35`），再加 1 个交易日等待缓冲（`hold_wait=1`），clamp [5, 15]，最后按真实交易日历换算到期日；样本不足退回旧公式并夹入 [5, 15]。回踩候选要求信号日现价（收盘）站上 MA20（`pullback_above_ma20`）且支撑只取日线（`pullback_use_m60_support=False`），突破候选不变；止盈目标用 MFE60 的 60 分位（`tp_q=60`）。
 >
 > 仓位（2026-12-30 第 4 层复核）：默认固定单笔风险预算 1.5%（硬上限 1.5%，不随赔率放大），单票上限维持 30%；初筛 G4 的流动性门槛仍按 30% 计算（50 万账户 2000 万→3000 万）。所有价格只取计算器输出，不手工改数。
 
@@ -179,7 +180,7 @@ python scripts/install.py --agent workbuddy --dry-run
 | [calc_params.py](scripts/calc_params.py) | 确定性参数计算器 |
 | [fetch_data.py](scripts/fetch_data.py) | 取数脚本：主力腾讯前复权日线 / 60 分钟 + 新浪报价 + 交易日历（纯标准库）；腾讯失败自动切 baostock 备用 |
 | [precheck.py](scripts/precheck.py) · [precheck.md](references/precheck.md) | 第一步准入体检：ST / 北交所 / 停牌 / 流动性 / 1 元面值线 五条硬拦（G1–G5）+ 9 条软提醒（W1–W9），写 `precheck.json`，退出码 2 = 不做 |
-| [dynamic-params.md](references/dynamic-params.md) | 动态参数（按层推进）+ 动态回看窗口 + 次新股先验收缩（`PARAMS` 参数总表 `dyn-4`）——第 1 层止损宽度：`d = q60(该股所选历史窗 MAE20÷ATR14)`，止损 = 触发价 − d×ATR14（clamp 1.2–3.0）；第 2 层止盈：MFE60 的 55 分位；第 3 层有效期：到达 m50 的 30 分位天数 + 2 日等待，clamp 10–60；回踩须站上 MA20；第 4 层仓位：固定单笔风险 1.5%（硬上限）、单票 ≤30% |
+| [dynamic-params.md](references/dynamic-params.md) | 动态参数（按层推进）+ 动态回看窗口 + 次新股先验收缩（`PARAMS` 参数总表 `dyn-5`）——第 1 层止损宽度：`d = q60(该股所选历史窗 MAE20÷ATR14)`，止损 = 触发价 − d×ATR14（clamp 1.2–3.0）；第 2 层止盈：MFE60 的 60 分位；第 3 层有效期：20 日视野摸到 2.4×ATR 天数（未达记 20 天）的 35 分位 + 1 日等待，clamp 5–15；回踩纯日线支撑且须站上 MA20；第 4 层仓位：固定单笔风险 1.5%（硬上限）、单票 ≤30% |
 | [install.py](scripts/install.py) | 一键安装到各 agent skills 目录 |
 | [broker-matrix.md](references/broker-matrix.md) | 券商条件单能力矩阵、一创智富通字段映射 |
 | [agent-adapters.md](references/agent-adapters.md) | 跨 agent 安装、工具名映射、无 MCP 降级 |

@@ -55,57 +55,46 @@ class CalcError(ValueError):
 
 # ── 参数总表（可调常数只在这里改；改完记 CHANGELOG）────────────────────
 # 每次改动 PARAMS 的数值/含义：PARAMS_VERSION +1，并在 CHANGELOG 写一行原因与验收结果。
-PARAMS_VERSION = "dyn-4"
+PARAMS_VERSION = "dyn-5"
 PARAMS = {
-    # 结构
-    "struct_win": 22,            # 结构窗口（交易日）
-    "pullback_above_ma20": True, # 回踩候选只在现价站上 MA20 时允许执行（2026-12-30 dyn-4）
-    # 历史回看（根数：250≈1年，750≈3年，1250≈5年）
-    "hist_max_bars": 1250,       # 上限：5 年（动态窗口不会超过它）
-    "hist_min_bars": 250,        # 下限：1 年（不足则不选窗，走次新股先验收缩）
-    "hist_stability_tol": 0.15,  # 加长一档后参考 d / m 相对变化的容忍线（超过就换更长的窗）
-    "hist_ref_q": 50.0,          # 选窗稳定性专用参考分位（与四层实际 stop_q/tp_q 解耦，防止改止盈带动止损跳窗）
-    # 入场/观察/触发结构常数（全部收进总表，筛选只此一处）
-    "min_rr": 1.0,               # 赔率下限（rr 必须 > min_rr）
-    "max_order_dist_pct": 8.0,   # 委托价距现价最大百分比（≤ 该值）
-    "observe_step": 5,           # 观察空仓后多少个交易日复核
-    "pullback_trig_mult": 1.003, # 回踩触发价相对支撑的倍数
-    "breakout_trig_mult": 1.002, # 突破触发价相对 22 日高/现价的倍数
-    "pullback_use_m60_support": True,  # 回踩候选是否纳入 60 分钟摆动低点（dyn-5 将切为 False 保证回测实盘同源）
-    "min_q_samples": 50,         # 止损/止盈分位最小样本数
-    "min_hold_samples": 30,      # 有效期天数分位最小样本数
-    "min_stop_hist_bars": 120,   # 计算自身止损宽度所需最少历史根数
-    # 次新股先验（2026-12-30）：全 A 5,062 只 × 4 年本地日线，按 ATR14% 中位五等分档 → 各档中位
-    "prior_atr_cuts": [3.18, 3.72, 4.18, 4.71],   # 档位边界（ATR14% 中位，%）
-    "prior_d": [2.38, 2.38, 2.36, 2.31, 2.21],     # d 先验（MAE20/ATR 的 q60）
-    "prior_tp": [9.8, 13.3, 15.2, 18.1, 22.7],     # 止盈涨幅先验（%，数值沿用原 MFE60 q50 先验表，未改数值）
-    "prior_hold": [20, 20, 20, 20, 21],            # 到达目标天数先验（数值沿用原中位天数先验）
-    "prior_k": 120,              # 收缩强度（伪样本数）：w = n / (n + k)
-    # 第 1 层 · 止损宽度  d = quantile(MAE / ATR)
-    "stop_q": 60.0,
-    "stop_mae_win": 20,
-    "stop_d_lo": 1.2,
-    "stop_d_hi": 3.0,
-    # 第 2 层 · 止盈目标  m = quantile(MFE)
-    # 2026-12-30 dyn-4：tp_q 50→55（保留段盲测：收益和回撤均优于 dyn-3，放弃少部分弱回踩）
-    "tp_q": 55.0,
-    "tp_horizon": 60,
-    # 第 3 层 · 有效期
-    # 2026-12-30 dyn-4：hold_q 50→30、hold_wait 3→2，缩短有效期、提高周转
-    "hold_q": 30.0,
-    "hold_wait": 2,
-    "hold_lo": 10,
-    "hold_hi": 60,
-    # 有效期结构模式：target_mfe（现行到达止盈目标天数分位）| atr_band（3B：固定 ATR 目标波段到达天数，含未到达记 H 天）
-    "hold_mode": "target_mfe",
-    "hold_look_horizon": 30,       # atr_band 模式的观察视野（交易日）
-    "hold_target_atr_mult": 2.0,   # atr_band 模式的参考波段涨幅倍数（× 当日 ATR14）
-    # 第 4 层 · 仓位（2026-12-30 复核：默认固定 1.5%，风险预算硬上限 2.5→1.5）
-    "risk_pct": 1.5,
-    "risk_budget_lo": 0.5,
-    "risk_budget_hi": 1.5,
-    "risk_mode": "fixed",
-    "max_pos_pct": 30.0,
+    "struct_win": 22,  # 结构窗口（交易日）
+    "pullback_above_ma20": True,  # 回踩候选只在现价站上 MA20 时允许执行（dyn-5 逐层封闭测试保留）
+    "pullback_use_m60_support": False,  # 回踩是否纳入60分钟摆动低点：dyn-5 固定 False，纯日线支撑，回测与实盘100%同源
+    "hist_max_bars": 1250,  # 动态历史窗口上限（根）
+    "hist_min_bars": 250,  # 动态历史窗口下限（根），不足走先验收缩
+    "hist_stability_tol": 0.15,  # 选窗稳定性容忍线
+    "hist_ref_q": 50.0,  # 选窗稳定性固定参考分位（与 stop_q/tp_q 解耦）
+    "prior_atr_cuts": [],  # 先验波动分档边界（dyn-5 单档全局中位先验，无需分档）
+    "prior_d": [2.4],  # 先验止损倍数（5只设计票 2018-01-01~2020-12-31 早段重估，无前视）
+    "prior_tp": [18.5],  # 先验止盈涨幅%（同早段、与 tp_q/tp_horizon 同口径重估）
+    "prior_hold": [14],  # 先验有效期天数（同早段、与 hold_mode 同口径重估）
+    "prior_k": 120,  # 先验收缩伪样本数
+    "stop_q": 60.0,  # 第1层 止损 MAE/ATR 分位（dyn-5 封闭调参保持60）
+    "stop_mae_win": 20,  # 止损 MAE 观察窗口
+    "stop_d_lo": 1.2,  # 止损倍数下限
+    "stop_d_hi": 3.0,  # 止损倍数上限
+    "tp_q": 60.0,  # 第2层 止盈 MFE 分位（dyn-5 封闭冻结 55→60）
+    "tp_horizon": 60,  # 第2层 止盈 MFE 视野（交易日，dyn-5 封闭保持60）
+    "hold_q": 35,  # 第3层 有效期分位（dyn-5 冻结为35，配合 atr_band）
+    "hold_wait": 1,  # 第3层 有效期等待缓冲（dyn-5 冻结为1）
+    "hold_lo": 5,  # 第3层 有效期下限（交易日，dyn-5 压入5-15）
+    "hold_hi": 15,  # 第3层 有效期上限（交易日，dyn-5 压入5-15）
+    "hold_mode": 'atr_band',  # 第3层 有效期结构：dyn-5 封闭选 3B atr_band（含未达记H天，无幸存者偏差）
+    "hold_look_horizon": 20,  # 第3层 atr_band 观察视野（交易日）
+    "hold_target_atr_mult": 2.4,  # 第3层 atr_band 波段目标倍数（×当日ATR14）
+    "min_rr": 1.0,  # 粗筛赔率下限（>该值可执行）
+    "max_order_dist_pct": 8.0,  # 委托价距现价最大百分比
+    "observe_step": 2,  # 观察复核间隔（交易日，dyn-5 封闭冻结 5→2）
+    "pullback_trig_mult": 1.003,  # 回踩触发价相对支撑倍数
+    "breakout_trig_mult": 1.002,  # 突破触发价相对22日高倍数
+    "min_q_samples": 50,  # 分位最小样本数
+    "min_hold_samples": 30,  # 天数分位最小样本数
+    "min_stop_hist_bars": 120,  # 自身止损最小历史根数
+    "risk_pct": 1.5,  # 第4层 单笔固定风险预算%（硬上限内，不动）
+    "risk_budget_lo": 0.5,  # 风险预算下限
+    "risk_budget_hi": 1.5,  # 风险预算硬上限1.5%（不动）
+    "risk_mode": 'fixed',  # 风险预算模式 fixed
+    "max_pos_pct": 30.0,  # 单票仓位上限%（30不动）
 }
 
 STRUCT_WIN = PARAMS["struct_win"]  # 结构窗口：22 个交易日 ≈ 1 个月（2026-12-30 从 20 改为 22）
@@ -1339,6 +1328,7 @@ def calc_dict(d):
         ],
     }
     _ev = evaluate_plan(out, last)
+    out["params_version"] = PARAMS_VERSION
     out["executable"] = _ev["ok"]
     out["exec_reasons"] = _ev["reasons"]
     return out
