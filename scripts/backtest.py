@@ -145,11 +145,11 @@ def target_rate(daily_long_bars, target_pct):
 
 
 def evaluate(out, daily_long, last):
-    """第 2 层止盈后的「可执行」粗筛（2026-12-30）。
+    """建仓方案的「可执行」粗筛。
 
-    止盈 = 该股 MFE60 的 50 分位 → 隐含先到概率约 50%；
-    期望（单位 R）≈ 0.5×rr − 0.5 → 只要 赔率 > 1 即为正（且脚本没说「建议放弃/不成立」）。
-    返回 (ok, ev_R, note)；ev_R 只用于两套都过时比大小（取赔率高的一套）。
+    条件：赔率 rr > 1、委托价距现价 ≤ 8%，且 warnings 不含「建议放弃 / 不建议执行 / 不成立」。
+    返回 (ok, score, note)；score = 0.5×rr − 0.5 只是赔率的单调映射，仅用于两套都过门时排序
+    （等价于选赔率更高的一套），不代表真实期望收益或胜率，也不假设止盈胜率为 50%。
     """
     plan, m = out["plan"], out["metrics"]
     warns = out.get("warnings") or []
@@ -164,10 +164,10 @@ def evaluate(out, daily_long, last):
         return False, None, "无赔率"
     op = plan.get("order_price")
     dist = (op / last - 1) * 100 if (op and last) else 0.0
-    # 触发价离现价太远（>8%，主要是突破单离得远）→ 有效期内多半摸不到，机会成本大，不算可执行
+    # 委托价离现价太远（>8%，主要是突破单离得远）→ 有效期内多半摸不到，机会成本大，不算可执行
     ok = rr > 1.0 and dist <= 8.0 and not hard_bad
     ev = 0.5 * rr - 0.5
-    return ok, ev, "q50"
+    return ok, ev, "tp_q%g" % float(CP.PARAMS["tp_q"])
 
 
 # ---------------------------------------------------------------- 单笔回放

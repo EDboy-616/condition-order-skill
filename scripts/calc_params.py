@@ -12,7 +12,7 @@
     mode        breakout | pullback | protect | swing_t（必填）
     equity      账户总权益，元（必填）
     risk_pct    基准风险预算 %，默认 1.5；单笔风险硬上限 1.5%，传入更高也按 1.5% 封顶
-    max_pos_pct 单票最大仓位占总权益百分比，默认 30（第 4 层 20→30）
+    max_pos_pct 单票最大仓位占总权益百分比，默认 30（硬上限 30%）
     risk_mode   风险预算模式：fixed（默认，固定用 risk_pct，封顶 1.5%）|
                 dynamic（可选，按赔率动态：2×risk_pct×(1−1/rr)，限制 0.5%–1.5%）
     daily       日线数组，时间升序，至少 22 根，字段 date/open/high/low/close
@@ -24,7 +24,12 @@
     quote       {last, prev_close}（可选，缺省取 daily 最后一根 close）
     entry       protect / swing_t 模式必填：持仓成本价
     shares      protect / swing_t 模式必填：持仓股数
-    hold_days   条件单有效期（交易日），默认 10
+    hold_days   条件单有效期（交易日）：建仓（pullback/breakout）不填则由第 3 层动态计算，
+                显式传入才用手动天数；protect / swing_t 默认 10
+    stop_q      止损宽度分位（MAE20/ATR14，%），默认 60
+    tp_q        止盈目标分位（MFE60，%），默认 55
+    hold_q      有效期天数分位（到达止盈目标所需天数，%），默认 30
+    hold_wait   有效期等待触发缓冲（交易日），默认 2（总有效期 clamp [10, 60]）
 
     swing_t 专用可选字段:
     t_ratio         做T股数占底仓比例，默认 0.4
@@ -53,12 +58,12 @@ PARAMS = {
     # 历史回看（根数：250≈1年，750≈3年，1250≈5年）
     "hist_max_bars": 1250,       # 上限：5 年（动态窗口不会超过它）
     "hist_min_bars": 250,        # 下限：1 年（不足则不选窗，走次新股先验收缩）
-    "hist_stability_tol": 0.15,  # 加长一档后 d / m50 相对变化的容忍线（超过就换更长的窗）
+    "hist_stability_tol": 0.15,  # 加长一档后 d / m（止损倍数与止盈涨幅）相对变化的容忍线（超过就换更长的窗）
     # 次新股先验（2026-12-30）：全 A 5,062 只 × 4 年本地日线，按 ATR14% 中位五等分档 → 各档中位
     "prior_atr_cuts": [3.18, 3.72, 4.18, 4.71],   # 档位边界（ATR14% 中位，%）
     "prior_d": [2.38, 2.38, 2.36, 2.31, 2.21],     # d 先验（MAE20/ATR 的 q60）
-    "prior_m50": [9.8, 13.3, 15.2, 18.1, 22.7],    # m50 先验（MFE60 的 q50，%）
-    "prior_hold": [20, 20, 20, 20, 21],            # 到达 m50 中位天数先验
+    "prior_tp": [9.8, 13.3, 15.2, 18.1, 22.7],     # 止盈涨幅先验（%，数值沿用原 MFE60 q50 先验表，未改数值）
+    "prior_hold": [20, 20, 20, 20, 21],            # 到达目标天数先验（数值沿用原中位天数先验）
     "prior_k": 120,              # 收缩强度（伪样本数）：w = n / (n + k)
     # 第 1 层 · 止损宽度  d = quantile(MAE / ATR)
     "stop_q": 60.0,
@@ -116,7 +121,7 @@ def atr_wilder(bars, n=14):
 
 
 def stop_width_atr(hist_bars, q=PARAMS["stop_q"], max_bars=PARAMS["hist_max_bars"]):
-    """动态止损宽度（第 1 层）：该股自己的「20 日噪音边界」= 过去 3 年 MAE20/ATR14 的 q 分位。
+    """动态止损宽度（第 1 层）：该股自己的「20 日噪音边界」= 所选历史窗内 MAE20/ATR14 的 q 分位。
 
     MAE20_i = (close_i − min(low[i+1..i+20])) / close_i，再除以当日 ATR14_i；
     只取 i+20 ≤ 最后一根 的样本（回放时不含未来）。
@@ -220,13 +225,13 @@ def mfe_quantile(hist_bars, q=PARAMS["tp_q"], horizon=PARAMS["tp_horizon"], max_
 
 def dynamic_take_profit(trigger, r_unit, hist_bars, q, warnings, prior=None):
     """止盈 = 触发价 × (1 + MFE60 的 q 分位)；长历史不足退回 2R。
-    传 prior（次新股先验收缩结果）时直接用收缩后的 m50。
+    传 prior（次新股先验收缩结果）时直接用收缩后的止盈涨幅。
     返回 (tp_price, m, n_samples, basis_text)。"""
     if prior is not None:
-        m = prior["m50"]
-        own = ("%.1f%%" % (prior["own_m50"] * 100)) if prior["own_m50"] is not None else "无"
+        m = prior["tp"]
+        own = ("%.1f%%" % (prior["own_tp"] * 100)) if prior["own_tp"] is not None else "无"
         basis = "次新股先验收缩 %.1f%%（自身 %s，同档先验 %.1f%%，权重 %.0f%%）" % (
-            m * 100, own, prior["prior_m50"] * 100, prior["w"] * 100)
+            m * 100, own, prior["prior_tp"] * 100, prior["w"] * 100)
         return price_of(trigger * (1.0 + m)), m, prior["n_m"], basis
     m, n_tp = mfe_quantile(hist_bars, q=q)
     if m is None:
@@ -237,9 +242,9 @@ def dynamic_take_profit(trigger, r_unit, hist_bars, q, warnings, prior=None):
 
 
 def days_to_hit_quantile(hist_bars, target_pct, q=PARAMS["hold_q"], horizon=PARAMS["tp_horizon"], max_bars=PARAMS["hist_max_bars"]):
-    """第 3 层·有效期：该股过去 3 年里「从收盘价出发，首次摸到 +target_pct」所需天数。
+    """第 3 层·有效期：该股所选历史窗内「从收盘价出发，首次摸到 +target_pct」所需天数。
 
-    只统计 horizon 内摸到的起点（m50 目标下约一半起点能到，与 MFE60 同口径）。
+    只统计 horizon 内摸到 target_pct 的起点（未摸到的起点不计入天数分位）。
     返回 (days, n_hits, n_starts)；样本 <30 返回 (None, n_hits, n_starts)。
     """
     bars = hist_bars[-max_bars:] if hist_bars else []
@@ -268,8 +273,8 @@ def days_to_hit_quantile(hist_bars, target_pct, q=PARAMS["hold_q"], horizon=PARA
     return days[idx], len(days), starts
 
 
-def dynamic_hold(hist_bars, m50, q=PARAMS["hold_q"], wait=PARAMS["hold_wait"], lo=PARAMS["hold_lo"], hi=PARAMS["hold_hi"], prior=None):
-    """第 3 层·有效期 = 该股到达 m50 目标的天数分位 + 等待触发的缓冲（现行 q=30、wait=2 日）。
+def dynamic_hold(hist_bars, target_pct, q=PARAMS["hold_q"], wait=PARAMS["hold_wait"], lo=PARAMS["hold_lo"], hi=PARAMS["hold_hi"], prior=None):
+    """第 3 层·有效期 = 到达 target_pct（第 2 层止盈涨幅）的 q 分位天数 + 等待缓冲 wait（默认取 PARAMS 的 hold_q / hold_wait）。
 
     返回 (hold_days, basis, target_days, n_hits, n_starts)；数据不足时 hold_days=None。
     传 prior（次新股先验收缩结果）时直接用收缩后的目标天数。
@@ -278,17 +283,17 @@ def dynamic_hold(hist_bars, m50, q=PARAMS["hold_q"], wait=PARAMS["hold_wait"], l
         days = prior["hold"]
         h = int(round(days)) + int(wait)
         h = max(int(lo), min(int(hi), h))
-        basis = "次新股先验：到达 m50 约 %.0f 日 + 等待 %d 日（同档先验 %d 日，权重 %.0f%%）" % (
+        basis = "次新股先验：到达止盈目标约 %.0f 日 + 等待 %d 日（同档先验 %d 日，权重 %.0f%%）" % (
             days, int(wait), prior["prior_hold"], prior["w"] * 100)
         return h, basis, round(days, 1), prior.get("n_hits", 0), prior.get("n_hold", 0)
-    days, n_hits, n_starts = days_to_hit_quantile(hist_bars, m50, q=q)
+    days, n_hits, n_starts = days_to_hit_quantile(hist_bars, target_pct, q=q)
     if days is None:
-        basis = "到达 m50 样本不足（%d/%d），有效期改用旧公式" % (n_hits, n_starts)
+        basis = "到达止盈目标样本不足（%d/%d），有效期改用旧公式" % (n_hits, n_starts)
         return None, basis, None, n_hits, n_starts
     h = int(round(days)) + int(wait)
     h = max(int(lo), min(int(hi), h))
     qlab = "中位" if abs(q - 50) < 1e-9 else "%g分位" % q
-    basis = "到达 m50 %s %d 日 + 等待 %d 日（样本 %d/%d）" % (qlab, days, int(wait), n_hits, n_starts)
+    basis = "到达止盈目标 %s %d 日 + 等待 %d 日（样本 %d/%d）" % (qlab, days, int(wait), n_hits, n_starts)
     return h, basis, days, n_hits, n_starts
 
 
@@ -388,7 +393,7 @@ def prior_shrink(hist_bars, stop_q=None, tp_q=None, hold_q=None):
 
         w = n / (n + prior_k)；估计 = w × 自身估计 + (1 − w) × 同档先验
 
-    自身算不出来时直接用先验。返回 dict（bucket / atr_pct / w / d / m50 / hold ...）。
+    自身算不出来时直接用先验。返回 dict（bucket / atr_pct / w / d / tp / hold ...）。
     """
     stop_q = PARAMS["stop_q"] if stop_q is None else stop_q
     tp_q = PARAMS["tp_q"] if tp_q is None else tp_q
@@ -403,7 +408,7 @@ def prior_shrink(hist_bars, stop_q=None, tp_q=None, hold_q=None):
         else:
             break
     pd = float(PARAMS["prior_d"][bucket])
-    pm = float(PARAMS["prior_m50"][bucket]) / 100.0
+    pm = float(PARAMS["prior_tp"][bucket]) / 100.0
     ph = float(PARAMS["prior_hold"][bucket])
     n = len(hist_bars)
     w = n / (n + float(PARAMS["prior_k"]))
@@ -413,9 +418,9 @@ def prior_shrink(hist_bars, stop_q=None, tp_q=None, hold_q=None):
     m = pm if own_m is None else w * own_m + (1.0 - w) * pm
     days, nh, ns = days_to_hit_quantile(hist_bars, m, q=hold_q)
     h = ph if days is None else w * days + (1.0 - w) * ph
-    return {"bucket": bucket, "atr_pct": ap, "w": w, "d": d, "m50": m, "hold": h,
-            "own_d": own_d, "own_m50": own_m, "own_hold": days,
-            "prior_d": pd, "prior_m50": pm, "prior_hold": ph,
+    return {"bucket": bucket, "atr_pct": ap, "w": w, "d": d, "tp": m, "hold": h,
+            "own_d": own_d, "own_tp": own_m, "own_hold": days,
+            "prior_d": pd, "prior_tp": pm, "prior_hold": ph,
             "n_d": nd, "n_m": nm, "n_hits": nh, "n_hold": ns}
 
 
@@ -585,7 +590,7 @@ def dynamic_risk_budget(risk_pct, rr, lo=PARAMS["risk_budget_lo"], hi=PARAMS["ri
 
     rr = (止盈 − 触发) ÷ (触发 − 止损)；默认 risk_pct=1.5、hi=1.5 时：
       rr=1.5 → 1.0%，rr=2 → 1.5%，rr≥2 → 1.5%（封顶），下限 0.5%。
-    来历：q50 目标隐含先到概率约 50%，凯利比例 0.5×(1−1/rr)，这里只取很小一档；
+    公式：按盈亏比 rr 折算的凯利比例缩放 0.5×(1−1/rr)（历史公式保留，作为可选模式）；
     默认已改为固定 1.5%（见 fixed 分支），dynamic 仅作可选模式且受 1.5% 硬上限约束。
     返回 (风险预算%, 说明文字)。
     """
@@ -678,7 +683,7 @@ def main():
     daily = normalize_bars(need(d, "daily", "日线数组"))
     m60 = normalize_bars(d["m60"]) if d.get("m60") else []
     daily_long = normalize_bars(d["daily_long"]) if d.get("daily_long") else []
-    # daily_hist：止损宽度用的长历史（近 3 年 ≈750 根）；不传时退回 daily_long
+    # daily_hist：止损/止盈/有效期共用的长历史（建议传近 5 年全量，自动选窗 250–1250 根）；不传时退回 daily_long
     daily_hist = normalize_bars(d["daily_hist"]) if d.get("daily_hist") else []
     stop_q = float(d.get("stop_q", PARAMS["stop_q"]))
     tp_q = float(d.get("tp_q", PARAMS["tp_q"]))
@@ -725,14 +730,14 @@ def main():
         if hist_info.get("note"):
             if prior_info is not None:
                 warnings.append(
-                    "长历史 %d 根（不足 1 年）：d/m50/有效期已向全 A 同波动档先验收缩（自身权重 %.0f%%）"
+                    "长历史 %d 根（不足 1 年）：止损/止盈/有效期已向全 A 同波动档先验收缩（自身权重 %.0f%%）"
                     % (hist_info["available_bars"], prior_info["w"] * 100))
             else:
                 warnings.append("长历史 %d 根（不足 1 年）：动态参数走回退口径，参考性弱"
                                 % hist_info["available_bars"])
         elif hist_info.get("stable") is False and hist_info.get("max_diff_pct") is not None:
             warnings.append(
-                "历史窗口 %d 根：加长一档后 d/m50 仍变化 %.1f%%（>%.0f%%），窗口还在漂，参数稳定性差，建议轻仓或观察"
+                "历史窗口 %d 根：加长一档后止损/止盈分位仍变化 %.1f%%（>%.0f%%），窗口还在漂，参数稳定性差，建议轻仓或观察"
                 % (hist_info["window_bars"], hist_info["max_diff_pct"],
                    float(PARAMS["hist_stability_tol"]) * 100))
     if not s["long_ok"]:
@@ -1112,8 +1117,8 @@ def main():
     r_unit = trigger - stop
     rr = (tp - trigger) / r_unit if r_unit > 0 else 0
 
-    # 第 3 层·有效期（2026-12-30）：该股到达 m50 目标的中位天数 + 等触发缓冲。
-    # 显式给了 hold_days 才用手动值；长历史不够（次新股）退回旧 auto_hold_days。
+    # 第 3 层·有效期：到达第 2 层止盈目标（tp_mfe）的 hold_q 分位天数 + hold_wait 等触发缓冲。
+    # 显式给了 hold_days 才用手动值；长历史样本不足时退回旧 auto_hold_days。
     hold_basis = None
     hold_source = "manual" if d.get("hold_days") is not None else "auto"
     if hold_source == "auto" and mode in ("pullback", "breakout"):
@@ -1134,10 +1139,9 @@ def main():
         plan["hold_days"] = hold_days
 
     if mode != "protect":
-        # 第 2 层筛选（临时口径）：目标 = 该股 MFE60 的 50 分位 → 隐含先到概率约 50%
-        # 期望 = 50%×rr − 50%；赔率 ≤ 1 时不为正 → 放弃
+        # 建仓粗筛：赔率 rr = (止盈 − 触发) / (触发 − 止损) 必须 > 1（不假设止盈胜率为 50%）
         if rr <= 1.0:
-            warnings.append("赔率 %.2f ≤ 1.0（q50 目标隐含胜率 50%% 时期望不为正），按纪律应放弃该笔" % rr)
+            warnings.append("赔率 %.2f ≤ 1.0（赔率不大于 1，粗筛不过），建议放弃该笔" % rr)
         dist = (order_price / last - 1) * 100
         if dist > 8:
             warnings.append("委托价距现价 %.1f%%，触发概率低且追高风险大，不建议执行" % dist)

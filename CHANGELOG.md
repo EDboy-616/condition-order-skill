@@ -1,5 +1,14 @@
 # 更新记录
 
+## 代码旧标签清理（不改策略数值，2026-12-31，workdev）
+
+- 范围：`scripts/calc_params.py`、`scripts/backtest.py` 的旧变量名 / 参数名 / 注释 / basis 与 warnings 文案，以及 `README.md`、`SKILL.md`、`references/backtest-method.md` 中未标版本的现行规则描述。历史章节与历史日志原样保留。
+- 改名不改值：`PARAMS["prior_m50"]` 更名为 `PARAMS["prior_tp"]`（先验数组数值未动，注释注明数值仍沿用原 MFE60 q50 先验表）；`dynamic_hold(hist_bars, target_pct, ...)` 形参 `m50` 更名 `target_pct`；`prior_shrink` 内部字典键 `m50 / own_m50 / prior_m50` 更名 `tp / own_tp / prior_tp`（不进入输出 JSON）。
+- 文案对齐现状：有效期 `hold_basis` 写“到达止盈目标”而不再写 m50；止损/窗口说明去掉“固定 3 年 / 750 根 / d/m50”旧字样；文件头 docstring 补 `stop_q / tp_q / hold_q / hold_wait` 与建仓 `hold_days` 自动计算的说明；`backtest.py` 的 `evaluate()` 说明改为“赔率 >1 粗筛 + 排序分仅为赔率单调映射（不假设 50% 胜率）”，返回 `note` 改为按 `PARAMS["tp_q"]` 动态生成。
+- 警告词对齐：赔率 `rr ≤ 1` 的警告统一含硬筛关键词“建议放弃”（原为“应放弃”，与 `evaluate` / `SKILL.md` 识别的“建议放弃”不一致）。该情形本来就因 `rr > 1` 不成立被筛掉，筛选结果不变。
+- `PARAMS_VERSION` 保持 **`dyn-4`** 不变（所有参数数值、公式、回测口径零改动）。
+- 回归验证：347 个用例（340 个计算用例覆盖 45–1250 根短/长历史、4 模式、fixed/dynamic、手动/自动 hold_days、tp_q/hold_q 非默认值、盘中 `drop_incomplete`；7 个回测用例含 4 只缓存票完整 5 年逐笔回放）清理前后对比：所有价格、股数、天数、日期、metrics 数值差异 **0**，`evaluate` 的 `ok` 与 `ev` 差异 **0**，完整回测逐笔明细与净值曲线全字段严格相等差异 **0**。未 push。
+
 ## dyn-4 保留段盲测版：回踩站上 MA20 + 止盈 q55 + 有效期 q30/wait2（2026-12-30，workdev，本地）
 
 - 改动：`PARAMS_VERSION` dyn-3 → **dyn-4**；第 1 层 q60(MAE20/ATR14) clamp 1.2–3.0、第 4 层固定风险 1.5%/单票 30% 不变；第 2 层 `tp_q` 50→**55**；第 3 层 `hold_q` 50→**30**、`hold_wait` 3→**2**（clamp 10–60）；新增 `pullback_above_ma20=True`——回踩候选仅在信号日现价（收盘）> MA20 时允许执行，否则 warnings 写“本单不建议执行”（突破候选不变，仍只用个股自身日线）。
