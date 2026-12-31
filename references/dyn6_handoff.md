@@ -46,7 +46,8 @@ git switch dyn6-exp
 ## 四、当前开发停在哪一步（下次接着做的第一件事）
 
 - **已完成**：M1 纯本地合成测试 20/20 通过；M2 五步封闭调参零回退冻结；10 份文档同步；样本外一次性验证与如实记录；按规则回退 `workdev` 策略代码至 dyn-5；M1/M2/验证证据归档；实验标签推送。
-- **中途暂停未完成**：实验版正式参数包 HTML + 顾问底稿样例尚未产出（随机候选观望多 + 指定历史 `as_of` 时 `fetch_data.py` 走历史报价回填慢通道）。详细已验/未验清单见 `references/dyn6_development_report.md` 第六节。
+- **已补齐（2026-12-31，见 `references/dyn6_random_sample_log.md`）**：实验版参数包 HTML + 顾问底稿样例已产出 3 份（`sh603713` 密尔克卫 突破 / `sz301550` 斯菱智驱 回踩 / `sz301358` 湖南裕能 回踩，随机抽），另用户点名 `sz002460` 赣锋锂业两套观望、不出包；走的是 `fetch_data → precheck → calc_params → backtest（同卡一期一卡）→ 参数包` 全链路，本地脚本与数据在 `.workbuddy/dyn6_exp_pack/`（gitignored）。原“未产出样例 / 未跑完安装自检”的记录是当天早些时候的状态，保留在 `references/dyn6_development_report.md` 第六节。
+- **下一步**：用户 2026-12-31 看完 3 只随机样例（密尔克卫 5 年 5 期 3 笔、斯菱智驱 31 期 22 笔 +9.08%、湖南裕能 13 期 10 笔 −0.20%）后，决定另开会话继续对策略做优化；开工前先读本文件、`references/dyn6_random_sample_log.md` 与 `references/dyn6_development_report.md`。红线不变：样本外验证已锁死不能重跑，10 只被污染票（设计 5 + 验证 5）不得再用于任何新版本样本外验收；新版本须另开编号、重新抽全新设计票/验证票。
 - **下一步建议顺序**（待用户拍板顶层方向后再动）：
   1. 用户先定方向（是保留 dyn-5 只动态化部分非风险参数，还是重做止盈宽度思路另开 `dyn-7` 新编号重新抽样）；
   2. 若只想验证 dyn-6 实验版出卡包长相：在实验分支上用最近收盘日 `as_of` 挑 5～10 只候选跑 `calc_params.py` → `backtest.py` → `pack_builder.py`（脚本在 `references/dyn6_evidence/` 提示下重建或本机原 `.workbuddy/dyn6/` 里），记得明确标“实验版未过样本外”。
