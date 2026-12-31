@@ -1,5 +1,18 @@
 # 更新记录
 
+## dyn-6 第 3/4 轮（纯合成测试台 v2c）实验记录：默认未改；候选 R01（回踩触发价 1.000）待拍板（2026-12-31，dyn6-exp 本地）
+
+- 两轮报告（gitignored）：`.workbuddy/dyn6_train/round3/report_round3.md`、`.workbuddy/dyn6_train/round4/report_round4.md`。沿用第 2 轮预注册口径（闸门 no_violation / active_all_scenarios / hold_ok / freq_ok + 四条尺子 保本 weak≥0 且 worst_mdd≤7、多赚 strong>同一面板基线、提频 ann≥3、底线 viol=0；排序 (passed, w3, mean_med)；全员新面板，候选只经 `temp_params` 内存覆盖）。
+- 第 3 轮（面板 r3_screen 112 / r3_full 560 / r3_blind 560，种子 810000 / 820000 / 830000；两刀均不晋级，r3_blind 未用）：
+  - 有效期层 `hold_hi` 15→12/10/8、`hold_lo` 5→4：full 上 H02/H03 的 w3 −1.05/−1.11 好于基线 −1.22、worst_mdd 5.89/5.41 低于 6.83，但 weak −0.16/+0.02 低于基线 +0.09、strong 2.65/1.62 低于 3.19 → 不晋级；hold_lo 4 更差。
+  - 止损宽度护栏 `stop_d_lo` 1.2→1.0/0.9/0.8、`stop_d_hi` 3.0→2.0（探针：raw 止损倍数中位 1.10，下限 1.2 把 67% 计划顶宽、上限 3.0 从不触边）：screen 上 0.9/0.8 进 full，full 上 w3 −1.45/−1.48 反比基线差 → 不晋级。
+- 第 4 轮（面板 r4_screen 112 / r4_full 560 / r4_blind 560，种子 840000 / 870000 / 890000）：
+  - 止盈层：`min_tp_atr` 0.6/1.0 与基线逐位相同（空转，止盈地板从不咬合）；`tp_target_prob` 0.38 更差、0.42 过 screen 但 full weak −0.34 < 0.55 → 否。
+  - 入场层：`dist_lo_pct` 2.0/4.0、`dist_hi_pct` 5.0、`struct_win` 30/16 与基线逐位相同（空转：`dist` 为负、`max_dist` 为正，`if dist > max_dist` 在回踩单上永远不成立；`struct_win` 只改 high22/low22，几乎不影响支撑选择）。
+  - 仓位层：`risk_mode="balance_scale"`（`delta` 0.5/0.3/1.0）过 screen，full 上 w3 −0.35~−0.49 好于 −1.10、mdd 3.97~5.00 好于 6.29，但 weak −0.04/−0.05/+0.07 低于 0.55、strong 0.59~0.71 低于 1.27 → 否（只是押得更轻）。
+  - 入场触发价：`pullback_trig_mult` 1.006 否；**1.003→1.000（R01，触发价=支撑本身）** 在 r4_full 首次四条尺子 4/4（w3 −0.79 vs −1.10、mean_med 0.74 vs 0.47、strong 1.58 vs 1.27、mean_ret 1.51 vs 1.13、win 25.58 vs 24.82；weak 0.35 < 0.55、mdd 6.44 vs 6.29 小落后）；严格按预注册晋级线不过（weak<基线）→ 补充预注册（`prereg_round4_step5_confirm.json`）后在未用过的 r4_blind 上一次性确认：R01 再胜（w3 −0.56 vs −1.62、weak +0.79 vs −0.40、mdd 6.69 vs 6.88、ret 2.21 vs 1.85；strong 2.73 vs 3.10 略输）；逐票配对 mean +0.378pp（t=2.18）/ +0.351pp（t=2.29）。
+- 状态：以上两轮**均未改默认**（`PARAMS_VERSION="dyn-6"`、PARAMS 规范化 SHA256 仍 `8e2c015e…57493a09`、`RULES` 仍只 `pullback`、`PARAM_PROFILES["conservative"]` 不变）；**R01（`pullback_trig_mult` 1.000）为待用户拍板的候选**（若定为默认按仓库规矩需 `PARAMS_VERSION`+1 并重记 SHA 锁）。未改策略代码、未 push。
+
 ## dyn-6 第 2 轮（纯合成测试台 v2c 边测边改）落地：入场只做回踩（E08）+ 增设「保守档」S02（2026-12-31，dyn6-exp 本地）
 
 - 依据与过程：`.workbuddy/dyn6_train/round2/report_round2.md`（gitignored）。第 2 轮先把合成测试台修到「不送钱」（v2a / v2b 基线 mean_med 1.52 / 1.05 偏正 → 回炉；v2c 基线 mean_med 0.18、weak −0.62；纯 GBM 旁证 mean −0.95%），再按预注册的四条尺子（保本 weak_med≥0 且 worst_mdd≤7 / 多赚 strong_med>基线 / 提频 mean_ann≥3 / 底线 violated=0）动两刀 + 一次合并探路。

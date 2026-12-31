@@ -40,6 +40,7 @@
 - 当前代码 `PARAMS_VERSION="dyn-6"`（同源路径自洽定价，2026-12-31 本地冻结）：止损为 H 天已成交路径平均不利回撤 ATR 倍数（护栏 1.2～3.0）× 当前 ATR，止盈为目标止盈兑现率 `tp_target_prob=0.35` 下精确先后顺序重演最大止盈空间（以委托价为固定基准，历史按各自当时 ATR 计算）；有效期 5～15 天首个赔率 `≥ rr_req=1.2` 的最短 H；第 4 层固定单笔风险预算 1.5%（硬上限 1.5%）、单票上限 30%（`risk_mode="fixed"`）。
 - 入场与观察：回踩纯日线支撑且收盘站上 MA20（`pullback_above_ma20=True`, `pullback_use_m60_support=False`）；委托距离上限动态 `clamp(k_dist×ATR%, 3%, 6%)`（`k_dist=1.2`）；观察复核间隔 `observe_step=1`；筛选单源 `calc_params.evaluate_plan()`。共用撮合内核在 `scripts/sim_core.py`（历史重演、旧 CLI 与 `run_strict` 同源）。
 - `dyn6-exp` 第 2 轮（2026-12-31，纯合成台 v2c）：`backtest.RULES` 只留 `pullback`（E08 只做回踩，去掉 breakout 入场腿）；`calc_params.PARAM_PROFILES["conservative"]`（`tp_target_prob` 0.45）为「保守档」；`PARAMS` 数值与 `PARAMS_VERSION="dyn-6"` 未动。
+- `dyn6-exp` 第 3/4 轮（2026-12-31，纯合成台 v2c，记录见 CHANGELOG 顶部与 `.workbuddy/dyn6_train/round3|round4/report_round*.md`）：有效期/止损护栏/止盈/仓位/入场距离各刀均未晋级；`min_tp_atr`、`dist_lo_pct`、`dist_hi_pct`、`struct_win` 实测为空转参数（改了逐位不变）；**候选 R01 = `pullback_trig_mult` 1.000（替代默认 1.003）** 在 r4_full 四条尺子 4/4 + r4_blind 盲测确认（逐票 t≈2.2），**待用户拍板**；默认未改。
 - 数据分工：M1 纯本地合成测试先行；M2 仅用 5 只全新设计票（≤2025-06-30）严格一次只调 1 个参数封闭冻结；样本外另抽 5 只全新验证票（2025-07-01～2026-12-30），预注册锁 commit 与参数哈希后只跑一次，绝不复用历史旧票。
 - 本地存档标签：`v1.2.0-dyn5` 等历史标签保留；`v1.2.0-dyn5` = dyn-5 小样本逐层封闭调参版（`PARAMS_VERSION="dyn-5"`）；`v1.1.0-dyn4` = dyn-4 保留段盲测版（`PARAMS_VERSION="dyn-4"`）；`v1.0.0-dyn3` = 上一版四层动态定稿版（`PARAMS_VERSION="dyn-3"`）；`v0.1.0-demo` = 最初 Demo 基线 `c94cdab`。标签只留本地。
 - `.workbuddy/` 是 gitignored 研究/设计区，草稿不要冒充正式交付。
