@@ -66,22 +66,22 @@ PARAMS = {
     "hist_ref_q": 50.0,  # 选窗稳定性固定参考分位（与 stop_q/tp_q 解耦）
     "prior_atr_cuts": [],  # 先验波动分档边界（dyn-5 单档全局中位先验，无需分档）
     "prior_d": [2.4],  # 先验止损倍数（5只设计票 2018-01-01~2020-12-31 早段重估，无前视）
-    "prior_tp": [18.5],  # 先验止盈涨幅%（同早段、与 tp_q/tp_horizon 同口径重估）
-    "prior_hold": [14],  # 先验有效期天数（同早段、与 hold_mode 同口径重估）
+    "prior_tp": [15.2],  # 先验止盈涨幅%（同早段、与 tp_q/tp_horizon 同口径重估）
+    "prior_hold": [13],  # 先验有效期天数（同早段、与 hold_mode 同口径重估）
     "prior_k": 120,  # 先验收缩伪样本数
     "stop_q": 60.0,  # 第1层 止损 MAE/ATR 分位（dyn-5 封闭调参保持60）
     "stop_mae_win": 20,  # 止损 MAE 观察窗口
     "stop_d_lo": 1.2,  # 止损倍数下限
     "stop_d_hi": 3.0,  # 止损倍数上限
-    "tp_q": 60.0,  # 第2层 止盈 MFE 分位（dyn-5 封闭冻结 55→60）
-    "tp_horizon": 60,  # 第2层 止盈 MFE 视野（交易日，dyn-5 封闭保持60）
-    "hold_q": 35,  # 第3层 有效期分位（dyn-5 冻结为35，配合 atr_band）
+    "tp_q": 55.0,  # 第2层 止盈 MFE 分位（dyn-5 封闭冻结 55→60）
+    "tp_horizon": 55,  # 第2层 止盈 MFE 视野（交易日，dyn-5 封闭保持60）
+    "hold_q": 40.0,  # 第3层 有效期分位（dyn-5 冻结为35，配合 atr_band）
     "hold_wait": 1,  # 第3层 有效期等待缓冲（dyn-5 冻结为1）
     "hold_lo": 5,  # 第3层 有效期下限（交易日，dyn-5 压入5-15）
     "hold_hi": 15,  # 第3层 有效期上限（交易日，dyn-5 压入5-15）
     "hold_mode": 'atr_band',  # 第3层 有效期结构：dyn-5 封闭选 3B atr_band（含未达记H天，无幸存者偏差）
     "hold_look_horizon": 20,  # 第3层 atr_band 观察视野（交易日）
-    "hold_target_atr_mult": 2.4,  # 第3层 atr_band 波段目标倍数（×当日ATR14）
+    "hold_target_atr_mult": 2.0,  # 第3层 atr_band 波段目标倍数（×当日ATR14）
     "min_rr": 1.0,  # 粗筛赔率下限（>该值可执行）
     "max_order_dist_pct": 8.0,  # 委托价距现价最大百分比
     "observe_step": 2,  # 观察复核间隔（交易日，dyn-5 封闭冻结 5→2）

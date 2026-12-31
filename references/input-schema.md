@@ -49,8 +49,8 @@
 | daily_long | 否 | 长历史日线（120 根），用于 MA60 等结构；有效期回退旧公式时才用 |
 | daily_hist | 否 | 长历史日线（近 5 年，最多 1250 根；建议传 daily_full 全量），用于**止损宽度 / 止盈目标 / 有效期**；脚本 `dynamic_hist_window()` 自动选窗（250/500/750/1000/1250 逐档，加长一档变化 ≤15% 即停），结果写 `metrics.hist_window_bars / hist_stable / hist_stability_pct`；不传时退回 daily_long |
 | stop_q | 否 | 止损宽度的分位，默认 60（单位 %） |
-| tp_q | 否 | 止盈目标的分位（MFE60 分位），默认 **60**（dyn-5，单位 %）；选窗与 `tp_q` 已解耦 |
-| hold_q | 否 | 有效期的分位（dyn-5 `hold_mode="atr_band"` 下为波段到达天数分位），默认 **35** |
+| tp_q | 否 | 止盈目标的分位（MFE`tp_horizon` 分位，`tp_horizon` 默认 55），默认 **55**（dyn-5，单位 %）；选窗与 `tp_q` 已解耦 |
+| hold_q | 否 | 有效期的分位（dyn-5 `hold_mode="atr_band"` 下为波段到达天数分位），默认 **40** |
 | hold_wait | 否 | 有效期的「等待触发」缓冲天数，默认 **1**（总有效期 clamp [5, 15]） |
 | trade_days | 否 | 交易日历日期数组（升序，≥45 个自然日），用于算 expire_date / review_date |
 | t_ratio | 否 | swing_t 做 T 股数占底仓比例，默认 0.4 |

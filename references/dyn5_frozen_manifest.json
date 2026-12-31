@@ -1,0 +1,53 @@
+{
+  "params_version": "dyn-5",
+  "track_start": "2027-01-04",
+  "frozen_at": "2026-12-31",
+  "frozen_params": {
+    "struct_win": 22,
+    "pullback_above_ma20": true,
+    "pullback_use_m60_support": false,
+    "hist_max_bars": 1250,
+    "hist_min_bars": 250,
+    "hist_stability_tol": 0.15,
+    "hist_ref_q": 50.0,
+    "prior_atr_cuts": [],
+    "prior_d": [
+      2.4
+    ],
+    "prior_tp": [
+      15.2
+    ],
+    "prior_hold": [
+      13
+    ],
+    "prior_k": 120,
+    "stop_q": 60.0,
+    "stop_mae_win": 20,
+    "stop_d_lo": 1.2,
+    "stop_d_hi": 3.0,
+    "tp_q": 55.0,
+    "tp_horizon": 55,
+    "hold_q": 40.0,
+    "hold_wait": 1,
+    "hold_lo": 5,
+    "hold_hi": 15,
+    "hold_mode": "atr_band",
+    "hold_look_horizon": 20,
+    "hold_target_atr_mult": 2.0,
+    "min_rr": 1.0,
+    "max_order_dist_pct": 8.0,
+    "observe_step": 2,
+    "pullback_trig_mult": 1.003,
+    "breakout_trig_mult": 1.002,
+    "min_q_samples": 50,
+    "min_hold_samples": 30,
+    "min_stop_hist_bars": 120,
+    "risk_pct": 1.5,
+    "risk_budget_lo": 0.5,
+    "risk_budget_hi": 1.5,
+    "risk_mode": "fixed",
+    "max_pos_pct": 30.0
+  },
+  "frozen_params_sha256": "be15625f3c472995868c08ba9836b0f8c404d9fc1554c6ce58f36ad6e747be6c",
+  "note": "dyn-5 高原中心定稿参数只读锁定；跟踪期改动任意 PARAMS 键前瞻跟踪器立即报错停机。"
+}
